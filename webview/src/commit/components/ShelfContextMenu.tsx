@@ -10,6 +10,7 @@ import {
   IconUnshelve,
 } from "../../shared/components/icons";
 import "../../shared/components/ContextMenu.css";
+import { t } from "../../shared/i18n";
 import {
   useDeleteShortcutLabel,
   useUnshelveShortcutLabel,
@@ -56,11 +57,11 @@ export function ShelfContextMenu({
         icon={<IconUnshelve />}
         shortcut={unshelveLabel}
       >
-        Unshelve...
+        {t("shelf.unshelve")}
       </ContextMenuItem>
 
       <ContextMenuItem onClick={handleApply} icon={<IconApply />}>
-        Restore
+        {t("shelf.restore")}
       </ContextMenuItem>
 
       <ContextMenuSeparator />
@@ -70,7 +71,7 @@ export function ShelfContextMenu({
         icon={<IconDelete />}
         shortcut={deleteLabel}
       >
-        Delete...
+        {t("shelf.delete")}
       </ContextMenuItem>
     </ContextMenu>
   );

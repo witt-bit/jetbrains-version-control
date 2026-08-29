@@ -12,6 +12,7 @@ import {
   IconUnshelve,
 } from "../../shared/components/icons";
 import "../../shared/components/ContextMenu.css";
+import { t } from "../../shared/i18n";
 import { useShowDiffShortcutLabel } from "../../shared/shortcuts";
 
 interface ShelfFileContextMenuProps {
@@ -54,7 +55,7 @@ export function ShelfFileContextMenu({
   return (
     <ContextMenu x={x} y={y} minWidth={200} onClose={onClose}>
       <ContextMenuItem onClick={handleUnshelveFile} icon={<IconUnshelve />}>
-        Unshelve This File
+        {t("shelf.unshelveFile")}
       </ContextMenuItem>
 
       <ContextMenuSeparator />
@@ -64,17 +65,17 @@ export function ShelfFileContextMenu({
         icon={<IconDiff />}
         shortcut={showDiffLabel}
       >
-        Show Diff
+        {t("shelf.showDiff")}
       </ContextMenuItem>
 
       <ContextMenuItem onClick={handleJumpToSource} icon={<IconJump />}>
-        Jump to Source
+        {t("shelf.jumpToSource")}
       </ContextMenuItem>
 
       <ContextMenuSeparator />
 
       <ContextMenuItem onClick={handleCopyPath} icon={<IconCopyPath />}>
-        Copy Path
+        {t("shelf.copyPath")}
       </ContextMenuItem>
     </ContextMenu>
   );

@@ -9,6 +9,7 @@ import {
 } from "../../shared/components/ContextMenu";
 import "../../shared/components/ContextMenu.css";
 import { useModifierClickSelection } from "../../shared/hooks/useModifierClickSelection";
+import { t } from "../../shared/i18n";
 import { usePanelStore } from "../../shared/store/panel-store";
 import type { Commit } from "../../shared/types/git";
 import { CommitContextMenu } from "./CommitContextMenu";
@@ -366,7 +367,9 @@ export function CommitList({
           background: "var(--app-bg, #1e1e1e)",
         }}
       >
-        <span style={{ flex: 1, paddingRight: 4 }}>Message</span>
+        <span style={{ flex: 1, paddingRight: 4 }}>
+          {t("panel.colMessage")}
+        </span>
         {visibleColumns.author && (
           <>
             <ColumnResizeHandle
@@ -498,9 +501,11 @@ export function CommitList({
         {createBranchDialog &&
           createPortal(
             <CreateBranchDialog
-              title={`Create Branch from ${createBranchDialog.shortHash}`}
+              title={t("panel.list.createBranchFrom", {
+                hash: createBranchDialog.shortHash,
+              })}
               defaultName=""
-              placeholder="branch-name"
+              placeholder={t("panel.placeholderBranchName")}
               onClose={() => setCreateBranchDialog(null)}
               onConfirm={async ({ branchName, checkout, force }) => {
                 const hash = createBranchDialog.hash;
@@ -599,14 +604,14 @@ function HeaderColumnMenu({
   onClose: () => void;
 }) {
   const columns: { key: keyof VisibleColumns; label: string }[] = [
-    { key: "author", label: "Author" },
-    { key: "date", label: "Date" },
-    { key: "hash", label: "Hash" },
+    { key: "author", label: t("panel.colAuthor") },
+    { key: "date", label: t("panel.colDate") },
+    { key: "hash", label: t("panel.colHash") },
   ];
 
   return (
     <ContextMenu x={x} y={y} minWidth={160} onClose={onClose}>
-      <ContextMenuHeader>Columns</ContextMenuHeader>
+      <ContextMenuHeader>{t("panel.columns")}</ContextMenuHeader>
       {columns.map((col) => (
         <ContextMenuItem
           key={col.key}

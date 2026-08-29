@@ -16,6 +16,7 @@ import {
   IconShelve,
 } from "../../shared/components/icons";
 import "../../shared/components/ContextMenu.css";
+import { t } from "../../shared/i18n";
 import {
   useDeleteShortcutLabel,
   useJumpToSourceShortcutLabel,
@@ -120,7 +121,7 @@ export function CommitFileContextMenu({
         icon={<IconDiff />}
         shortcut={showDiffLabel}
       >
-        Show Diff
+        {t("commit.fileMenu.showDiff")}
       </ContextMenuItem>
 
       <ContextMenuItem
@@ -128,21 +129,21 @@ export function CommitFileContextMenu({
         icon={<IconJump />}
         shortcut={jumpToSourceLabel}
       >
-        Jump to Source
+        {t("commit.fileMenu.jumpToSource")}
       </ContextMenuItem>
 
       <ContextMenuItem
         onClick={handleOpenInSystemFolder}
         icon={<IconFolderOpen />}
       >
-        Open in System Folder
+        {t("commit.fileMenu.openInSystemFolder")}
       </ContextMenuItem>
 
       <ContextMenuSeparator />
 
       {file.staged ? (
         <ContextMenuItem onClick={handleUnstage} icon={<IconRemove />}>
-          Unstage
+          {t("commit.fileMenu.unstage")}
         </ContextMenuItem>
       ) : (
         <ContextMenuItem
@@ -150,7 +151,7 @@ export function CommitFileContextMenu({
           icon={<IconAdd />}
           shortcut={stageFileLabel}
         >
-          Add to VCS
+          {t("commit.fileMenu.addToVcs")}
         </ContextMenuItem>
       )}
 
@@ -159,13 +160,13 @@ export function CommitFileContextMenu({
         icon={<IconRollback />}
         shortcut={rollbackLabel}
       >
-        Rollback...
+        {t("commit.fileMenu.rollback")}
       </ContextMenuItem>
 
       <ContextMenuSeparator />
 
       <ContextMenuItem onClick={handleShelve} icon={<IconShelve />}>
-        Shelve Changes...
+        {t("commit.fileMenu.shelveChanges")}
       </ContextMenuItem>
 
       <ContextMenuSeparator />
@@ -175,7 +176,7 @@ export function CommitFileContextMenu({
         icon={<IconDelete />}
         shortcut={deleteLabel}
       >
-        Delete...
+        {t("commit.fileMenu.delete")}
       </ContextMenuItem>
     </ContextMenu>
   );

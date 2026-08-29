@@ -14,6 +14,7 @@ import {
 } from "../../shared/components/icons";
 import { Tooltip } from "../../shared/components/Tooltip";
 import "../../shared/components/Tooltip.css";
+import { t } from "../../shared/i18n";
 import { useToggleGroupByDirectoryShortcutLabel } from "../../shared/shortcuts";
 import { useCommitStore } from "../../shared/store/commit-store";
 
@@ -57,7 +58,7 @@ export function Toolbar({
 
   return (
     <div className="commit-toolbar">
-      <Tooltip text="Refresh">
+      <Tooltip text={t("commit.toolbar.refresh")}>
         <button
           type="button"
           className="commit-toolbar-btn"
@@ -66,7 +67,7 @@ export function Toolbar({
           <RefreshIcon />
         </button>
       </Tooltip>
-      <Tooltip text="Rollback">
+      <Tooltip text={t("commit.toolbar.rollback")}>
         <button
           type="button"
           className="commit-toolbar-btn"

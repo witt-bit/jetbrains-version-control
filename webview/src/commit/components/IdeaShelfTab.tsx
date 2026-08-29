@@ -7,6 +7,7 @@ import {
   ContextMenuItem,
 } from "../../shared/components/ContextMenu";
 import "../../shared/components/ContextMenu.css";
+import { t } from "../../shared/i18n";
 import {
   type IdeaShelfEntry,
   useCommitStore,
@@ -96,10 +97,9 @@ export function IdeaShelfTab() {
     return (
       <div className="shelf-list" onContextMenu={handleBgContextMenu}>
         <div className="shelf-empty">
-          <p>No shelved changes</p>
+          <p>{t("shelf.noShelvedChanges")}</p>
           <p style={{ fontSize: 11, marginTop: 8 }}>
-            Use the shelf icon in the Commit tab toolbar to shelve changes to
-            .idea/shelf/ (IDEA-compatible format).
+            {t("shelf.emptyHintIdea")}
           </p>
         </div>
         {bgContextMenu && (
@@ -285,7 +285,7 @@ function ShelfBgContextMenu({
   return (
     <ContextMenu x={x} y={y} minWidth={220} onClose={onClose}>
       <ContextMenuItem onClick={handleImport} icon={<CodiconDesktopDownload />}>
-        Import Patches...
+        {t("shelf.importPatches")}
       </ContextMenuItem>
       <ContextMenuItem
         onClick={() => {

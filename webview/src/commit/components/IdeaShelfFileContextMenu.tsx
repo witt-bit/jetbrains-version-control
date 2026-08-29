@@ -11,6 +11,7 @@ import {
   IconJump,
 } from "../../shared/components/icons";
 import "../../shared/components/ContextMenu.css";
+import { t } from "../../shared/i18n";
 import { useShowDiffShortcutLabel } from "../../shared/shortcuts";
 
 interface IdeaShelfFileContextMenuProps {
@@ -52,17 +53,17 @@ export function IdeaShelfFileContextMenu({
         icon={<IconDiff />}
         shortcut={showDiffLabel}
       >
-        Show Diff
+        {t("shelf.showDiff")}
       </ContextMenuItem>
 
       <ContextMenuItem onClick={handleJumpToSource} icon={<IconJump />}>
-        Jump to Source
+        {t("shelf.jumpToSource")}
       </ContextMenuItem>
 
       <ContextMenuSeparator />
 
       <ContextMenuItem onClick={handleCopyPath} icon={<IconCopyPath />}>
-        Copy Path
+        {t("shelf.copyPath")}
       </ContextMenuItem>
     </ContextMenu>
   );

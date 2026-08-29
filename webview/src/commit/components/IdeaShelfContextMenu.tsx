@@ -15,6 +15,7 @@ import {
   IconUnshelve,
 } from "../../shared/components/icons";
 import "../../shared/components/ContextMenu.css";
+import { t } from "../../shared/i18n";
 import {
   useDeleteShortcutLabel,
   useUnshelveShortcutLabel,
@@ -81,32 +82,32 @@ export function IdeaShelfContextMenu({
         icon={<IconUnshelve />}
         shortcut={unshelveLabel}
       >
-        Unshelve...
+        {t("shelf.unshelve")}
       </ContextMenuItem>
 
       <ContextMenuItem onClick={handleApply} icon={<IconApply />}>
-        Restore
+        {t("shelf.restore")}
       </ContextMenuItem>
 
       <ContextMenuSeparator />
 
       <ContextMenuItem onClick={handleCreatePatch} icon={<IconPatch />}>
-        Create Patch...
+        {t("shelf.createPatch")}
       </ContextMenuItem>
 
       <ContextMenuItem onClick={handleCopyPatch} icon={<IconCopyPath />}>
-        Copy as Patch to Clipboard
+        {t("shelf.copyPatchToClipboard")}
       </ContextMenuItem>
 
       <ContextMenuItem onClick={handleImportPatches} icon={<IconImport />}>
-        Import Patches...
+        {t("shelf.importPatches")}
       </ContextMenuItem>
 
       <ContextMenuItem
         onClick={handleImportFromClipboard}
         icon={<IconClipboardImport />}
       >
-        Import Patches from Clipboard
+        {t("shelf.importPatchesFromClipboard")}
       </ContextMenuItem>
 
       <ContextMenuSeparator />
@@ -116,7 +117,7 @@ export function IdeaShelfContextMenu({
         icon={<IconDelete />}
         shortcut={deleteLabel}
       >
-        Delete...
+        {t("shelf.delete")}
       </ContextMenuItem>
     </ContextMenu>
   );

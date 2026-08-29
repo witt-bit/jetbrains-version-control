@@ -14,6 +14,7 @@ import {
   type SelectionMode,
   useModifierClickSelection,
 } from "../../shared/hooks/useModifierClickSelection";
+import { t } from "../../shared/i18n";
 import { useDeleteShortcutLabel } from "../../shared/shortcuts";
 import {
   useCommitStore,
@@ -262,7 +263,7 @@ export function CommitTab() {
                 role="button"
                 tabIndex={0}
               >
-                Resolve
+                {t("commit.resolve")}
               </span>
             }
           />
@@ -271,7 +272,7 @@ export function CommitTab() {
         {/* Changes (tracked, modified) */}
         {changedFiles.length > 0 && (
           <FileGroup
-            label="Changes"
+            label={t("commit.group.changes")}
             files={changedFiles}
             count={changedFiles.length}
             expanded={expandedGroups.has("changes")}
@@ -293,7 +294,7 @@ export function CommitTab() {
         {/* Staged files */}
         {stagedFiles.length > 0 && (
           <FileGroup
-            label="Staged"
+            label={t("commit.group.staged")}
             files={stagedFiles}
             count={stagedFiles.length}
             expanded={expandedGroups.has("staged")}

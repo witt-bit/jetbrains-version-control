@@ -20,6 +20,7 @@ import {
   IconTag,
 } from "../../shared/components/icons";
 import "../../shared/components/ContextMenu.css";
+import { t } from "../../shared/i18n";
 import { usePanelStore } from "../../shared/store/panel-store";
 import type { Commit } from "../../shared/types/git";
 
@@ -119,8 +120,11 @@ export function CommitContextMenu({
     onClose();
     try {
       const result = (await bridge.request("showConfirmMessage", {
-        message: `Drop commit ${shortHash} "${commit.subject}"?\n\nThis will remove the commit from history but keep its changes as unstaged modifications.\n\nThis operation cannot be undone.`,
-        confirmLabel: "Drop Commit",
+        message: t("panel.menu.dropConfirm", {
+          hash: shortHash,
+          subject: commit.subject,
+        }),
+        confirmLabel: t("panel.menu.dropCommit"),
       })) as { confirmed: boolean };
       if (!result.confirmed) return;
       await bridgeWithProgress("dropCommit", { hash: commit.hash });
@@ -142,8 +146,8 @@ export function CommitContextMenu({
     }
     // Fallback to showInputBox if no dialog handler provided
     const result = (await bridge.request("showInputBox", {
-      prompt: `Create new branch from ${shortHash}:`,
-      placeHolder: "branch-name",
+      prompt: t("panel.menu.createBranchPrompt", { hash: shortHash }),
+      placeHolder: t("panel.placeholderBranchName"),
     })) as { value: string | null };
     if (!result.value || !result.value.trim()) return;
     try {
@@ -159,8 +163,8 @@ export function CommitContextMenu({
   const handleNewTag = async () => {
     onClose();
     const result = (await bridge.request("showInputBox", {
-      prompt: `Create tag at ${shortHash}:`,
-      placeHolder: "tag-name",
+      prompt: t("panel.menu.createTagPrompt", { hash: shortHash }),
+      placeHolder: t("panel.placeholderTagName"),
     })) as { value: string | null };
     if (!result.value || !result.value.trim()) return;
     try {
@@ -219,17 +223,17 @@ export function CommitContextMenu({
   return (
     <ContextMenu x={x} y={y} minWidth={200} onClose={onClose}>
       <ContextMenuItem onClick={handleCopyHash} icon={<IconCopy />}>
-        Copy Revision Number
+        {t("panel.menu.copyRevision")}
       </ContextMenuItem>
       <ContextMenuItem onClick={handleCherryPick} icon={<IconCherryPick />}>
-        Cherry-Pick
+        {t("panel.menu.cherryPick")}
       </ContextMenuItem>
       <ContextMenuItem onClick={handleCreatePatch} icon={<IconPatch />}>
         Create Patch...
       </ContextMenuItem>
       <ContextMenuSeparator />
       <ContextMenuItem onClick={handleCheckoutRevision}>
-        Checkout Revision
+        {t("panel.menu.checkoutRevision")}
       </ContextMenuItem>
       <ContextMenuItem onClick={handleShowRepoAtRevision}>
         Show Repository at Revision
@@ -242,7 +246,7 @@ export function CommitContextMenu({
         Reset Current Branch to Here...
       </ContextMenuItem>
       <ContextMenuItem onClick={handleRevert} icon={<IconRevert />}>
-        Revert Commit
+        {t("panel.menu.revertCommit")}
       </ContextMenuItem>
       <ContextMenuItem
         onClick={handleUndoCommit}
@@ -264,10 +268,10 @@ export function CommitContextMenu({
       </ContextMenuItem>
       <ContextMenuSeparator />
       <ContextMenuItem onClick={handleNewBranch} icon={<IconBranch />}>
-        New Branch...
+        {t("panel.menu.newBranch")}
       </ContextMenuItem>
       <ContextMenuItem onClick={handleNewTag} icon={<IconTag />}>
-        New Tag...
+        {t("panel.menu.newTag")}
       </ContextMenuItem>
       <ContextMenuSeparator />
       <ContextMenuItem onClick={handleGoToChild} icon={<IconLeft />}>
@@ -280,7 +284,7 @@ export function CommitContextMenu({
         <>
           <ContextMenuSeparator />
           <ContextMenuItem onClick={handleShowInGitLog} icon={<IconBranch />}>
-            Show in Git Log
+            {t("panel.menu.showInGitLog")}
           </ContextMenuItem>
         </>
       )}

@@ -15,6 +15,7 @@ import {
   IconEdit,
 } from "../../shared/components/icons";
 import "../../shared/components/ContextMenu.css";
+import { t } from "../../shared/i18n";
 import { useJumpToSourceShortcutLabel } from "../../shared/shortcuts";
 import { usePanelStore } from "../../shared/store/panel-store";
 import type { DiffFile } from "../../shared/types/git";
@@ -71,8 +72,10 @@ export function FileContextMenu({ x, y, file, onClose }: FileContextMenuProps) {
     onClose();
     if (!selectedCommitHash) return;
     const result = (await bridge.request("showConfirmMessage", {
-      message: `Revert changes to '${filePath.split("/").pop()}' from this commit?`,
-      confirmLabel: "Revert",
+      message: t("panel.filesMenu.revertConfirm", {
+        file: filePath.split("/").pop() ?? filePath,
+      }),
+      confirmLabel: t("panel.filesMenu.revert"),
     })) as { confirmed: boolean };
     if (!result.confirmed) return;
     try {
@@ -90,8 +93,10 @@ export function FileContextMenu({ x, y, file, onClose }: FileContextMenuProps) {
     onClose();
     if (!selectedCommitHash) return;
     const result = (await bridge.request("showConfirmMessage", {
-      message: `Apply changes to '${filePath.split("/").pop()}' from this commit to working tree?`,
-      confirmLabel: "Apply",
+      message: t("panel.filesMenu.applyConfirm", {
+        file: filePath.split("/").pop() ?? filePath,
+      }),
+      confirmLabel: t("panel.filesMenu.apply"),
     })) as { confirmed: boolean };
     if (!result.confirmed) return;
     try {
@@ -112,7 +117,7 @@ export function FileContextMenu({ x, y, file, onClose }: FileContextMenuProps) {
   return (
     <ContextMenu x={x} y={y} minWidth={200} onClose={onClose}>
       <ContextMenuItem onClick={handleShowDiff} icon={<IconDiff />}>
-        Show Diff
+        {t("panel.filesMenu.showDiff")}
       </ContextMenuItem>
       <ContextMenuSeparator />
       <ContextMenuItem
@@ -120,31 +125,31 @@ export function FileContextMenu({ x, y, file, onClose }: FileContextMenuProps) {
         icon={<IconEdit />}
         shortcut={jumpToSourceLabel}
       >
-        Edit Source
+        {t("panel.filesMenu.editSource")}
       </ContextMenuItem>
       <ContextMenuItem onClick={handleOpenRepoVersion}>
-        Open Repository Version
+        {t("panel.filesMenu.openRepoVersion")}
       </ContextMenuItem>
       <ContextMenuSeparator />
       <ContextMenuItem onClick={handleRevertFileChanges} icon={<IconRevert />}>
-        Revert Selected Changes
+        {t("panel.filesMenu.revertSelected")}
       </ContextMenuItem>
       <ContextMenuItem
         onClick={handleCherryPickFileChanges}
         icon={<IconCherryPick />}
       >
-        Cherry-Pick Selected Changes
+        {t("panel.filesMenu.cherryPickSelected")}
       </ContextMenuItem>
       <ContextMenuSeparator />
       <ContextMenuItem onClick={handleCopyPath} icon={<IconCopy />}>
-        Copy Path
+        {t("panel.filesMenu.copyPath")}
       </ContextMenuItem>
       <ContextMenuItem onClick={handleCopyFileName} icon={<IconCopy />}>
-        Copy File Name
+        {t("panel.filesMenu.copyFileName")}
       </ContextMenuItem>
       <ContextMenuSeparator />
       <ContextMenuItem onClick={handleHistoryUpToHere}>
-        History Up to Here
+        {t("panel.filesMenu.historyUpToHere")}
       </ContextMenuItem>
     </ContextMenu>
   );

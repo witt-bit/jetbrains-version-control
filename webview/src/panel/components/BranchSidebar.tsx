@@ -9,6 +9,7 @@ import {
 import "../../shared/components/ContextMenu.css";
 import { Tooltip } from "../../shared/components/Tooltip";
 import "../../shared/components/Tooltip.css";
+import { t } from "../../shared/i18n";
 import { usePanelStore } from "../../shared/store/panel-store";
 
 export function BranchSidebar({
@@ -83,7 +84,7 @@ export function BranchSidebar({
   return (
     <div className="branch-sidebar">
       {onTogglePanel && (
-        <Tooltip text="Hide Branches">
+        <Tooltip text={t("panel.sidebar.hideBranches")}>
           <button
             type="button"
             className="branch-sidebar-btn"
@@ -93,7 +94,7 @@ export function BranchSidebar({
           </button>
         </Tooltip>
       )}
-      <Tooltip text="New Branch">
+      <Tooltip text={t("panel.sidebar.newBranch")}>
         <button
           type="button"
           className="branch-sidebar-btn"
@@ -102,7 +103,7 @@ export function BranchSidebar({
           <IconAdd />
         </button>
       </Tooltip>
-      <Tooltip text="Update Selected">
+      <Tooltip text={t("panel.sidebar.updateSelected")}>
         <button
           type="button"
           className="branch-sidebar-btn"
@@ -112,7 +113,7 @@ export function BranchSidebar({
           <IconUpdate />
         </button>
       </Tooltip>
-      <Tooltip text="Delete Branch">
+      <Tooltip text={t("panel.sidebar.deleteBranch")}>
         <button
           type="button"
           className="branch-sidebar-btn"
@@ -122,7 +123,7 @@ export function BranchSidebar({
           <IconDelete />
         </button>
       </Tooltip>
-      <Tooltip text="Compare with Current">
+      <Tooltip text={t("panel.sidebar.compareWithCurrent")}>
         <button
           type="button"
           className="branch-sidebar-btn"
@@ -132,7 +133,7 @@ export function BranchSidebar({
           <IconCompare />
         </button>
       </Tooltip>
-      <Tooltip text="Show My Branches">
+      <Tooltip text={t("panel.sidebar.showMyBranches")}>
         <button
           type="button"
           className="branch-sidebar-btn"
@@ -141,7 +142,7 @@ export function BranchSidebar({
           <IconSearch />
         </button>
       </Tooltip>
-      <Tooltip text="Fetch">
+      <Tooltip text={t("panel.sidebar.fetch")}>
         <button
           type="button"
           className="branch-sidebar-btn"
@@ -150,7 +151,7 @@ export function BranchSidebar({
           <IconFetch />
         </button>
       </Tooltip>
-      <Tooltip text="Mark/Unmark As Favorite">
+      <Tooltip text={t("panel.sidebar.favorite")}>
         <button
           type="button"
           className="branch-sidebar-btn"
@@ -160,7 +161,7 @@ export function BranchSidebar({
           <IconStar />
         </button>
       </Tooltip>
-      <Tooltip text="Navigate Log to Selected Branch Head">
+      <Tooltip text={t("panel.sidebar.navigateToHead")}>
         <button
           type="button"
           className="branch-sidebar-btn"
@@ -172,7 +173,11 @@ export function BranchSidebar({
       </Tooltip>
       <SettingsButton />
       <Tooltip
-        text={branchGroupByDirectory ? "Flatten List" : "Group By Directory"}
+        text={
+          branchGroupByDirectory
+            ? t("panel.sidebar.flattenList")
+            : t("panel.sidebar.groupByDirectory")
+        }
       >
         <button
           type="button"
@@ -185,7 +190,7 @@ export function BranchSidebar({
 
       <div className="branch-sidebar-spacer" />
 
-      <Tooltip text="Expand All">
+      <Tooltip text={t("panel.sidebar.expandAll")}>
         <button
           type="button"
           className="branch-sidebar-btn"
@@ -194,7 +199,7 @@ export function BranchSidebar({
           <IconExpandAll />
         </button>
       </Tooltip>
-      <Tooltip text="Collapse All">
+      <Tooltip text={t("panel.sidebar.collapseAll")}>
         <button
           type="button"
           className="branch-sidebar-btn"
@@ -215,7 +220,7 @@ function SettingsButton() {
 
   return (
     <>
-      <Tooltip text="Settings">
+      <Tooltip text={t("panel.sidebar.settings")}>
         <button
           type="button"
           className="branch-sidebar-btn"
@@ -238,7 +243,7 @@ function SettingsMenu({ onClose }: { onClose: () => void }) {
       minWidth={200}
       onClose={onClose}
     >
-      <ContextMenuHeader>On Single Click</ContextMenuHeader>
+      <ContextMenuHeader>{t("panel.sidebar.onSingleClick")}</ContextMenuHeader>
       <ContextMenuItem
         onClick={() => {
           bridge.request("setSingleClickAction", {
@@ -247,7 +252,7 @@ function SettingsMenu({ onClose }: { onClose: () => void }) {
           onClose();
         }}
       >
-        Update Branch Filter
+        {t("panel.sidebar.updateBranchFilter")}
       </ContextMenuItem>
       <ContextMenuItem
         onClick={() => {
@@ -257,7 +262,7 @@ function SettingsMenu({ onClose }: { onClose: () => void }) {
           onClose();
         }}
       >
-        Navigate Log to Branch Head
+        {t("panel.sidebar.navigateToHead")}
       </ContextMenuItem>
       <ContextMenuSeparator />
       <ShowTagsItem onClose={onClose} />
@@ -278,7 +283,7 @@ function ShowTagsItem({ onClose }: { onClose: () => void }) {
         onClose();
       }}
     >
-      Show Tags
+      {t("panel.sidebar.showTags")}
     </ContextMenuItem>
   );
 }
