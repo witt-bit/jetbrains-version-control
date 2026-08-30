@@ -137,6 +137,13 @@ Releases before 1.0.0 are archived in [CHANGELOG-archive.md](https://github.com/
   - Opening a worktree can cancel, reuse the current window or open a new one, defaulting to the `jgc.worktree.openBehavior` setting.
   - It includes a Prune button and a collapsible sidebar, defaults the location to the repository root and remembers it per repository.
 
+- **Multi-language support (i18n)** — The extension follows the VS Code display language on every surface.
+  - Webview panels (Git Log / Commit / Push / Rollback / Conflicts / Worktree) are localized through a custom `t()/tpl()` helper whose dictionaries ship inside the extension.
+  - VS Code contribution points (views, commands and the configuration title) are localized through `package.nls.<locale>.json`.
+  - Extension notifications are localized with the `vscode.l10n` API and `l10n/bundle.l10n.<locale>.json`.
+  - Shipped locales are English and Simplified Chinese; `jgc.locale` can force a language.
+  - Adding a language is a single-file change (`webview/src/l10n/<locale>.json`) followed by `pnpm run generate:nls`.
+
 ## [1.0.0] - 2026-08-28
 
 ### Added
