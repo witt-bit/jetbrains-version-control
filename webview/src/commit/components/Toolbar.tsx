@@ -189,10 +189,10 @@ function ViewOptionsMenu({ onClose }: { onClose: () => void }) {
           onClose();
         }}
       >
-        Directory
+        {t("commit.toolbar.directory")}
       </ContextMenuItem>
       <ContextMenuSeparator />
-      <ContextMenuHeader>Show</ContextMenuHeader>
+      <ContextMenuHeader>{t("commit.toolbar.show")}</ContextMenuHeader>
       <ContextMenuItem
         checked={showUnversioned}
         onClick={() => {
@@ -200,7 +200,7 @@ function ViewOptionsMenu({ onClose }: { onClose: () => void }) {
           onClose();
         }}
       >
-        Unversioned Files
+        {t("commit.toolbar.unversionedFiles")}
       </ContextMenuItem>
     </div>
   );

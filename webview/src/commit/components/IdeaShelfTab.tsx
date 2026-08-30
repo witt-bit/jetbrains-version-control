@@ -294,7 +294,7 @@ function ShelfBgContextMenu({
         }}
         icon={<CodiconClippy />}
       >
-        Import Patches from Clipboard
+        {t("shelf.importPatchesFromClipboard")}
       </ContextMenuItem>
     </ContextMenu>
   );
