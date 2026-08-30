@@ -180,7 +180,7 @@ function ViewOptionsMenu({ onClose }: { onClose: () => void }) {
         zIndex: 1000,
       }}
     >
-      <ContextMenuHeader>Group By</ContextMenuHeader>
+      <ContextMenuHeader>{t("commit.toolbar.groupBy")}</ContextMenuHeader>
       <ContextMenuItem
         checked={groupByDirectory}
         shortcut={dirLabel}

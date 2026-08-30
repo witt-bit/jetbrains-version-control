@@ -1,6 +1,6 @@
 {
   "name": "jetbrains-git-control",
-  "displayName": "JetBrains Git Control",
+  "displayName": "%contrib.app.panel%",
   "publisher": "witt-bit",
   "description": "Bring IntelliJ IDEA / JetBrains Git experience to VS Code & Cursor: Git graph visualization, IDEA-style commit panel with shelf/stash, branch management, cherry-pick, rebase, merge, 3-way merge editor, inline git blame annotations, and context menus. The best JetBrains Git alternative for Visual Studio Code.",
   "version": "1.2.0",
@@ -106,48 +106,48 @@
       {
         "command": "jgc.marker.prevChange",
         "title": "Previous Change",
-        "category": "JGC"
+        "category": "%contrib.cmd.category%"
       },
       {
         "command": "jgc.marker.nextChange",
         "title": "Next Change",
-        "category": "JGC"
+        "category": "%contrib.cmd.category%"
       },
       {
         "command": "jgc.marker.rollbackLines",
         "title": "Rollback Lines",
-        "category": "JGC"
+        "category": "%contrib.cmd.category%"
       },
       {
         "command": "jgc.marker.showDiffForLines",
         "title": "Show Diff for Lines",
-        "category": "JGC"
+        "category": "%contrib.cmd.category%"
       },
       {
         "command": "jgc.marker.copyBlock",
         "title": "Copy Change Block",
-        "category": "JGC"
+        "category": "%contrib.cmd.category%"
       },
       {
         "command": "jgc.marker.commitBlock",
         "title": "Commit this Change",
-        "category": "JGC"
+        "category": "%contrib.cmd.category%"
       },
       {
         "command": "jgc.marker.manageSelection",
         "title": "Manage Selection...",
-        "category": "JGC"
+        "category": "%contrib.cmd.category%"
       },
       {
         "command": "jgc.marker.closePopup",
         "title": "Close Change Popup",
-        "category": "JGC"
+        "category": "%contrib.cmd.category%"
       },
       {
         "command": "git-brains.status.menu",
         "title": "Git Actions",
         "icon": "$(git-branch)",
-        "category": "JGC"
+        "category": "%contrib.cmd.category%"
       },
       {
         "command": "git-brains.status.openPanel",
@@ -230,7 +230,7 @@
         "command": "git-brains.commit.jumpToSource",
         "title": "Jump to Source",
         "icon": "$(go-to-file)",
-        "category": "JGC"
+        "category": "%contrib.cmd.category%"
       },
       {
         "command": "git-brains.openPushPanel",
@@ -500,7 +500,7 @@
         "jgc.locale": {
           "type": "string",
           "default": "",
-          "markdownDescription": "User-interface language for the JGC panels. Leave empty to follow the VS Code display language automatically (recommended). Set a value such as `en` or `zh-cn` to force a language. Requires a window reload to take effect."
+          "markdownDescription": "%contrib.config.locale%"
         },
         "jgc.blame.columns": {
           "type": "array",
@@ -513,10 +513,10 @@
               "commitNumber"
             ],
             "enumDescriptions": [
-              "Short commit hash",
-              "Author date",
-              "Author name",
-              "Commit number (1 = newest)"
+              "%contrib.config.blame.columns.revision%",
+              "%contrib.config.blame.columns.date%",
+              "%contrib.config.blame.columns.author%",
+              "%contrib.config.blame.columns.commitNumber%"
             ]
           },
           "uniqueItems": true,
@@ -534,12 +534,12 @@
             "hide"
           ],
           "enumDescriptions": [
-            "A distinct color per author",
-            "JetBrains-style coloring by commit age: recent commits stand out, old ones fade",
-            "Hide coloring: fixed foreground colors (#jgc.blame.foregroundColorLight# / #jgc.blame.foregroundColorDark#)"
+            "%contrib.config.blame.colorMode.author%",
+            "%contrib.config.blame.colorMode.order%",
+            "%contrib.config.blame.colorMode.hide%"
           ],
           "default": "order",
-          "description": "How inline Git blame annotations are colored."
+          "description": "%contrib.config.blame.colorMode.desc%"
         },
         "jgc.blame.nameStyle": {
           "type": "string",
@@ -551,29 +551,29 @@
             "email"
           ],
           "enumDescriptions": [
-            "Author initials (e.g. ZS)",
-            "Last name only",
-            "First name only",
-            "Full name",
-            "Author email"
+            "%contrib.config.blame.nameStyle.initials%",
+            "%contrib.config.blame.nameStyle.lastName%",
+            "%contrib.config.blame.nameStyle.firstName%",
+            "%contrib.config.blame.nameStyle.fullName%",
+            "%contrib.config.blame.nameStyle.email%"
           ],
           "default": "fullName",
-          "description": "How the author name is displayed in inline Git blame annotations."
+          "description": "%contrib.config.blame.nameStyle.desc%"
         },
         "jgc.blame.dateFormat": {
           "type": "string",
           "default": "yyyy-MM-dd HH:mm",
-          "description": "Date format for inline blame annotations. Tokens: yyyy MM dd HH mm ss."
+          "description": "%contrib.config.blame.dateFormat.desc%"
         },
         "jgc.blame.foregroundColorLight": {
           "type": "string",
           "default": "#57606a",
-          "description": "Inline blame annotation color for light themes."
+          "description": "%contrib.config.blame.light.desc%"
         },
         "jgc.blame.foregroundColorDark": {
           "type": "string",
           "default": "#8b949e",
-          "description": "Inline blame annotation color for dark themes."
+          "description": "%contrib.config.blame.dark.desc%"
         },
         "jgc.caretBlame.enabled": {
           "type": "boolean",
@@ -598,12 +598,12 @@
             "newWindow"
           ],
           "enumDescriptions": [
-            "Always ask which window to open in",
-            "Always open in the current window",
-            "Always open in a new window"
+            "%contrib.config.worktree.ask%",
+            "%contrib.config.worktree.thisWindow%",
+            "%contrib.config.worktree.newWindow%"
           ],
           "default": "ask",
-          "description": "Controls how projects are opened from Git worktrees."
+          "description": "%contrib.config.worktree.openBehavior.desc%"
         },
         "jgc.onboarding.builtinGitPrompt": {
           "type": "string",
