@@ -15,6 +15,7 @@ import {
   SearchableSelect,
   type SearchableSelectOption,
 } from "./SearchableSelect";
+import { t } from "../shared/i18n";
 
 const LOCATION_STORAGE_PREFIX = "jgc.worktree.lastLocation.";
 const SETUP_STORAGE_PREFIX = "jgc.worktree.setup.";
@@ -341,7 +342,7 @@ export function NewWorktreeDialog({ onClose }: Props) {
     } else {
       setStatus({
         type: "error",
-        message: result.error || "Failed to create worktree",
+        message: result.error || t("worktree.createFailed"),
       });
     }
   };
@@ -385,7 +386,7 @@ export function NewWorktreeDialog({ onClose }: Props) {
                 <SearchableSelect
                   options={branchOptions}
                   value={selectedBranch}
-                  placeholder="Select branch..."
+                  placeholder={t("worktree.selectBranch")}
                   onChange={setSelectedBranch}
                   selectedSuffix={selectedBranchWorktree}
                 />
@@ -404,7 +405,7 @@ export function NewWorktreeDialog({ onClose }: Props) {
                     checked={useNewBranch}
                     onChange={(e) => setUseNewBranch(e.target.checked)}
                   />
-                  New Branch:
+                  {t("worktree.newBranch")}
                 </label>
                 <input
                   type="text"
@@ -452,7 +453,7 @@ export function NewWorktreeDialog({ onClose }: Props) {
                   />
                   <button
                     className="worktree-dialog-btn-browse"
-                    title="Browse..."
+                    title={t("worktree.browse")}
                     onClick={handlePickFolder}
                   >
                     <CodiconFolderOpened />
@@ -462,7 +463,7 @@ export function NewWorktreeDialog({ onClose }: Props) {
 
               {previewPath && (
                 <div className="worktree-dialog-preview">
-                  The worktree will be created in:
+                  {t("worktree.createPreview")}
                   <br />
                   <code>{previewPath}</code>
                 </div>
@@ -590,7 +591,7 @@ export function NewWorktreeDialog({ onClose }: Props) {
 
         <div className="worktree-dialog-footer">
           <button className="worktree-dialog-btn-cancel" onClick={onClose}>
-            Cancel
+            {t("common.cancel")}
           </button>
           <button
             className="worktree-dialog-btn-create"
@@ -610,7 +611,7 @@ export function NewWorktreeDialog({ onClose }: Props) {
               )
             }
           >
-            {creating ? "Creating..." : "Create and Open Worktree"}
+            {creating ? t("worktree.creating") : "Create and Open Worktree"}
           </button>
         </div>
       </div>
