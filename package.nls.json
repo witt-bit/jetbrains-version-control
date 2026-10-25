@@ -4,6 +4,7 @@
   "contrib.view.gitLog": "Git Log",
   "contrib.view.worktrees": "Worktrees",
   "contrib.view.commitPanel": "Commit",
+  "contrib.view.worktrees": "Worktrees",
   "contrib.cmd.category": "JGC",
   "contrib.cmd.refreshLog": "Refresh Git Log",
   "contrib.cmd.openMergeEditor": "Open Merge Editor",

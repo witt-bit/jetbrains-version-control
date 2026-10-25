@@ -4,6 +4,7 @@
   "contrib.view.gitLog": "Git Log",
   "contrib.view.worktrees": "工作树",
   "contrib.view.commitPanel": "提交",
+  "contrib.view.worktrees": "工作树",
   "contrib.cmd.category": "JGC",
   "contrib.cmd.refreshLog": "刷新 Git Log",
   "contrib.cmd.openMergeEditor": "打开合并编辑器",
