@@ -10,6 +10,7 @@ import {
 import "../../shared/components/ContextMenu.css";
 import { useModifierClickSelection } from "../../shared/hooks/useModifierClickSelection";
 import { t } from "../../shared/i18n";
+import { isPlainArrowKey } from "../../shared/keyboard";
 import { usePanelStore } from "../../shared/store/panel-store";
 import type { Commit } from "../../shared/types/git";
 import { CommitContextMenu } from "./CommitContextMenu";

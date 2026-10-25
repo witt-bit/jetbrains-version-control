@@ -240,6 +240,7 @@
   "contrib.app.panel": "JetBrains Git Control",
   "contrib.app.activity": "提交",
   "contrib.view.gitLog": "Git Log",
+  "contrib.view.worktrees": "工作树",
   "contrib.view.commitPanel": "提交",
   "contrib.cmd.category": "JGC",
   "contrib.cmd.refreshLog": "刷新 Git Log",
