@@ -218,6 +218,7 @@ export class CaretBlameController implements vscode.Disposable {
                       blame.authorTime > 0
                         ? formatBlameDate(blame.authorTime, this.dateFormat)
                         : undefined,
+                    youLabel: vscode.l10n.t("You"),
                   }),
                 },
               },

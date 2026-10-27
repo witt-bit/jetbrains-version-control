@@ -19,10 +19,12 @@ export interface CaretBlameRenderOptions {
   format?: string;
   /** Cap on the ${message} part; other parts are never truncated. */
   messageMaxLength?: number;
-  /** The line is authored by the current committer — ${who} resolves to "You". */
+  /** The line is authored by the current committer — ${who} resolves to `youLabel`. */
   self?: boolean;
   /** Pre-formatted date replacing ${date}; defaults to the BlameLine's own. */
   dateLabel?: string;
+  /** Localized word for the committer's own commits (e.g. "You" / "你"). */
+  youLabel?: string;
 }
 
 /**
@@ -39,9 +41,10 @@ export function caretBlameText(
     messageMaxLength = CARET_BLAME_MAX_MESSAGE_CHARS,
     self = false,
     dateLabel,
+    youLabel = "You",
   } = options;
 
-  const who = line.uncommitted || self ? "You" : line.authorName || "unknown";
+  const who = line.uncommitted || self ? youLabel : line.authorName || "unknown";
   const date = dateLabel ?? (line.uncommitted ? "now" : line.authorDate);
   const rawMessage = line.uncommitted
     ? "uncommitted changes"
