@@ -1,11 +1,11 @@
 {
   "contrib.app.panel": "JetBrains Git Control",
   "contrib.app.activity": "提交",
-  "contrib.view.gitLog": "Git Log",
+  "contrib.view.gitLog": "Git 历史",
   "contrib.view.worktrees": "工作树",
   "contrib.view.commitPanel": "提交",
   "contrib.cmd.category": "JGC",
-  "contrib.cmd.refreshLog": "刷新 Git Log",
+  "contrib.cmd.refreshLog": "刷新 Git 历史",
   "contrib.cmd.openMergeEditor": "打开合并编辑器",
   "contrib.cmd.openConflicts": "冲突",
   "contrib.cmd.openMergeEditorFromSCM": "在 JGC 合并编辑器中打开",
