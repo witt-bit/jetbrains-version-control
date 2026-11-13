@@ -62,7 +62,7 @@
         },
         {
           "id": "git-brains-changes",
-          "title": "Changes",
+          "title": "%contrib.view.changes%",
           "icon": "images/changes.svg"
         }
       ]
@@ -84,7 +84,7 @@
         {
           "type": "webview",
           "id": "git-brains.changes",
-          "name": "Changes",
+          "name": "%contrib.view.changes%",
           "when": "jgc.changesViewVisible"
         }
       ],
@@ -105,47 +105,47 @@
     "commands": [
       {
         "command": "jgc.marker.prevChange",
-        "title": "Previous Change",
+        "title": "%contrib.cmd.prevChange%",
         "category": "%contrib.cmd.category%"
       },
       {
         "command": "jgc.marker.nextChange",
-        "title": "Next Change",
+        "title": "%contrib.cmd.nextChange%",
         "category": "%contrib.cmd.category%"
       },
       {
         "command": "jgc.marker.rollbackLines",
-        "title": "Rollback Lines",
+        "title": "%contrib.cmd.rollbackLines%",
         "category": "%contrib.cmd.category%"
       },
       {
         "command": "jgc.marker.showDiffForLines",
-        "title": "Show Diff for Lines",
+        "title": "%contrib.cmd.showDiffForLines%",
         "category": "%contrib.cmd.category%"
       },
       {
         "command": "jgc.marker.copyBlock",
-        "title": "Copy Change Block",
+        "title": "%contrib.cmd.copyChangeBlock%",
         "category": "%contrib.cmd.category%"
       },
       {
         "command": "jgc.marker.commitBlock",
-        "title": "Commit this Change",
+        "title": "%contrib.cmd.commitChange%",
         "category": "%contrib.cmd.category%"
       },
       {
         "command": "jgc.marker.manageSelection",
-        "title": "Manage Selection...",
+        "title": "%contrib.cmd.manageSelection%",
         "category": "%contrib.cmd.category%"
       },
       {
         "command": "jgc.marker.closePopup",
-        "title": "Close Change Popup",
+        "title": "%contrib.cmd.closeChangePopup%",
         "category": "%contrib.cmd.category%"
       },
       {
         "command": "git-brains.status.menu",
-        "title": "Git Actions",
+        "title": "%contrib.cmd.gitActions%",
         "icon": "$(git-branch)",
         "category": "%contrib.cmd.category%"
       },
@@ -228,7 +228,7 @@
       },
       {
         "command": "git-brains.commit.jumpToSource",
-        "title": "Jump to Source",
+        "title": "%contrib.cmd.jumpToSource%",
         "icon": "$(go-to-file)",
         "category": "%contrib.cmd.category%"
       },
@@ -420,7 +420,7 @@
     "colors": [
       {
         "id": "jgc.decoration.added",
-        "description": "Color of added files and lines (File Status: Added)",
+        "description": "%contrib.color.added%",
         "defaults": {
           "dark": "#6bae71",
           "light": "#6bae71",
@@ -430,7 +430,7 @@
       },
       {
         "id": "jgc.decoration.modified",
-        "description": "Color of modified files and lines (File Status: Modified)",
+        "description": "%contrib.color.modified%",
         "defaults": {
           "dark": "#6da9f8",
           "light": "#6da9f8",
@@ -440,7 +440,7 @@
       },
       {
         "id": "jgc.decoration.deleted",
-        "description": "Color of deleted files and lines (File Status: Deleted)",
+        "description": "%contrib.color.deleted%",
         "defaults": {
           "dark": "#6f737a",
           "light": "#6f737a",
@@ -450,7 +450,7 @@
       },
       {
         "id": "jgc.decoration.untracked",
-        "description": "Color of files not yet tracked by Git (File Status: unversioned)",
+        "description": "%contrib.color.untracked%",
         "defaults": {
           "dark": "#6bae71",
           "light": "#6bae71",
@@ -460,7 +460,7 @@
       },
       {
         "id": "jgc.decoration.ignored",
-        "description": "Color of Git-ignored files (File Status: Ignored)",
+        "description": "%contrib.color.ignored%",
         "defaults": {
           "dark": "#a17554",
           "light": "#a17554",
@@ -470,7 +470,7 @@
       },
       {
         "id": "jgc.decoration.conflict",
-        "description": "Color of files with unresolved merge conflicts (File Status: Merged with conflicts)",
+        "description": "%contrib.color.conflict%",
         "defaults": {
           "dark": "#de6b66",
           "light": "#de6b66",
@@ -485,17 +485,17 @@
         "jgc.decorations.enabled": {
           "type": "boolean",
           "default": true,
-          "markdownDescription": "Show Git decorations: file colors in the Explorer and change markers in the line-number gutter. Turn this off to fall back to VS Code's built-in Git decorations alone."
+          "markdownDescription": "%contrib.config.decorations.enabled.desc%"
         },
         "jgc.decorations.fileColors": {
           "type": "boolean",
           "default": true,
-          "markdownDescription": "Color file names in the Explorer by Git status. Colors are the `jgc.decoration.*` entries under **Color Customizations**."
+          "markdownDescription": "%contrib.config.decorations.fileColors.desc%"
         },
         "jgc.decorations.gutterMarkers": {
           "type": "boolean",
           "default": true,
-          "markdownDescription": "Draw a colored marker in the line-number gutter for every added, modified or deleted line."
+          "markdownDescription": "%contrib.config.decorations.gutterMarkers.desc%"
         },
         "jgc.locale": {
           "type": "string",
@@ -534,7 +534,7 @@
             "date",
             "author"
           ],
-          "description": "Which columns to show in inline Git blame annotations. Display order is always: Revision → Date → Author → Commit Number."
+          "description": "%contrib.config.blame.columns.desc%"
         },
         "jgc.blame.colorMode": {
           "type": "string",
@@ -588,17 +588,17 @@
         "jgc.caretBlame.enabled": {
           "type": "boolean",
           "default": true,
-          "description": "Enable the caret line-end blame: `Who, date * summary` at the end of the line the caret is on. Turn off to hide it and keep the full inline blame annotations."
+          "description": "%contrib.config.caretBlame.enabled.desc%"
         },
         "jgc.caretBlame.format": {
           "type": "string",
           "default": "${who}, ${date} * ${message}",
-          "description": "Template for the caret blame text. Tokens: ${who} (author name, or You for your own commits and uncommitted lines), ${date} (formatted by jgc.blame.dateFormat, default yyyy-MM-dd HH:mm), ${message} (commit summary), ${hash} (short hash)."
+          "description": "%contrib.config.caretBlame.format.desc%"
         },
         "jgc.caretBlame.messageMaxLength": {
           "type": "number",
           "default": 50,
-          "description": "Maximum number of characters of the commit summary (${message}); longer summaries end with an ellipsis. Other parts of the template are never truncated."
+          "description": "%contrib.config.caretBlame.messageMaxLength.desc%"
         },
         "jgc.worktree.openBehavior": {
           "type": "string",

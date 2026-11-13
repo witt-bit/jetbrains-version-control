@@ -982,7 +982,7 @@ export function activate(context: vscode.ExtensionContext) {
   messageRouter.handle("openPushPanel", async () => {
     if (!gitService) return NOT_GIT_REPO;
     const branch = await gitService.getCurrentBranch();
-    if (!branch) return { error: "No current branch" };
+    if (!branch) return { error: vscode.l10n.t("No current branch") };
     const remote = await gitService.getDefaultRemote(branch);
     pushPanel.open(branch, remote);
     return { success: true };
@@ -1202,7 +1202,9 @@ export function activate(context: vscode.ExtensionContext) {
       ]);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
-      void vscode.window.showErrorMessage(`Could not create patch: ${msg}`);
+      void vscode.window.showErrorMessage(
+        vscode.l10n.t("Could not create patch: {0}", msg),
+      );
       return { success: false, error: msg };
     }
     // Ask where to put it. The old implementation wrote into the repo root,
@@ -1210,8 +1212,11 @@ export function activate(context: vscode.ExtensionContext) {
     const defaultName = patchFileName(label.short, label.subject);
     const saveUri = await vscode.window.showSaveDialog({
       defaultUri: vscode.Uri.file(path.join(workspaceRoot, defaultName)),
-      filters: { "Patch files": ["patch", "diff"], "All files": ["*"] },
-      title: "Save Patch File",
+      filters: {
+        [vscode.l10n.t("Patch files")]: ["patch", "diff"],
+        [vscode.l10n.t("All files")]: ["*"],
+      },
+      title: vscode.l10n.t("Save Patch File"),
     });
     if (!saveUri) {
       return { success: false, cancelled: true };
@@ -1219,12 +1224,14 @@ export function activate(context: vscode.ExtensionContext) {
     try {
       await nodefs.writeFile(saveUri.fsPath, patch, "utf-8");
       void vscode.window.showInformationMessage(
-        `Patch saved to ${saveUri.fsPath}`,
+        vscode.l10n.t("Patch saved to {0}", saveUri.fsPath),
       );
       return { success: true, path: saveUri.fsPath };
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
-      void vscode.window.showErrorMessage(`Could not save patch: ${msg}`);
+      void vscode.window.showErrorMessage(
+        vscode.l10n.t("Could not save patch: {0}", msg),
+      );
       return { success: false, error: msg };
     }
   });
@@ -1239,7 +1246,7 @@ export function activate(context: vscode.ExtensionContext) {
       ]);
       if (paths.length === 0) {
         void vscode.window.showInformationMessage(
-          "That revision has no tracked files.",
+          vscode.l10n.t("That revision has no tracked files."),
         );
         return { success: false, error: "empty revision" };
       }
@@ -1258,7 +1265,7 @@ export function activate(context: vscode.ExtensionContext) {
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
       void vscode.window.showErrorMessage(
-        `Could not show repository at revision: ${msg}`,
+        vscode.l10n.t("Could not show repository at revision: {0}", msg),
       );
       return { success: false, error: msg };
     }
@@ -1274,7 +1281,10 @@ export function activate(context: vscode.ExtensionContext) {
       ]);
       if (!diff.trim()) {
         void vscode.window.showInformationMessage(
-          `No differences between ${label.short} and your working tree.`,
+          vscode.l10n.t(
+            "No differences between {0} and your working tree.",
+            label.short,
+          ),
         );
         return { success: true, empty: true };
       }
@@ -1287,7 +1297,7 @@ export function activate(context: vscode.ExtensionContext) {
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
       void vscode.window.showErrorMessage(
-        `Could not compare with local: ${msg}`,
+        vscode.l10n.t("Could not compare with local: {0}", msg),
       );
       return { success: false, error: msg };
     }
@@ -1309,7 +1319,7 @@ export function activate(context: vscode.ExtensionContext) {
     const remotes = (await gitService.getRemoteUrls().catch(() => [])) ?? [];
     if (remotes.length === 0) {
       void vscode.window.showErrorMessage(
-        "No remote configured — nothing to push to.",
+        vscode.l10n.t("No remote configured — nothing to push to."),
       );
       return { success: false, error: "no remote" };
     }
@@ -1317,7 +1327,7 @@ export function activate(context: vscode.ExtensionContext) {
     if (remotes.length > 1) {
       const picked = await vscode.window.showQuickPick(
         remotes.map((r) => r.name),
-        { placeHolder: "Push to which remote?" },
+        { placeHolder: vscode.l10n.t("Push to which remote?") },
       );
       if (!picked) return { success: false, cancelled: true };
       remote = picked;
@@ -1620,14 +1630,17 @@ export function activate(context: vscode.ExtensionContext) {
   messageRouter.handle("generateCommitMessage", async (params) => {
     if (!gitService || !aiCommit) return NOT_GIT_REPO;
     if (aiCommit.busy) {
-      return { success: false, error: "A generation is already in progress" };
+      return {
+        success: false,
+        error: vscode.l10n.t("A generation is already in progress"),
+      };
     }
     const files =
       (params.files as
         | { path: string; staged: boolean; status: string }[]
         | undefined) ?? [];
     if (files.length === 0) {
-      return { success: false, error: "No files are checked" };
+      return { success: false, error: vscode.l10n.t("No files are checked") };
     }
 
     try {
@@ -2461,8 +2474,8 @@ export function activate(context: vscode.ExtensionContext) {
         const scriptResult = await runSetupScript(setupScript, worktreePath);
         if (!scriptResult.ok) {
           scriptError = scriptResult.started
-            ? scriptResult.output || "The setup script failed."
-            : `Could not run ${setupScript}.`;
+            ? scriptResult.output || vscode.l10n.t("The setup script failed.")
+            : vscode.l10n.t("Could not run {0}.", setupScript);
         }
       }
 
@@ -2525,7 +2538,10 @@ export function activate(context: vscode.ExtensionContext) {
     const worktrees = await gitService.listWorktrees();
     const wt = worktrees.find((w) => w.path === worktreePath);
     if (wt?.isMain) {
-      return { success: false, error: "Cannot delete the main worktree" };
+      return {
+        success: false,
+        error: vscode.l10n.t("Cannot delete the main worktree"),
+      };
     }
     try {
       await gitService.removeWorktree(worktreePath);

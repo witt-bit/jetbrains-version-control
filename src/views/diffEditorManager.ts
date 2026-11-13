@@ -36,7 +36,7 @@ export class DiffEditorManager {
   async nextDiff(): Promise<boolean> {
     if (this.diffFiles.length === 0) {
       void vscode.window.setStatusBarMessage(
-        "$(info) No file list available. Open a diff from Changed Files first.",
+        `$(info) ${vscode.l10n.t("No file list available. Open a diff from Changed Files first.")}`,
         3000,
       );
       return false;
@@ -69,7 +69,12 @@ export class DiffEditorManager {
     const total = this.diffFiles.length;
     const current = this.diffIndex + 1;
     void vscode.window.setStatusBarMessage(
-      `$(arrow-right) File ${current}/${total}: ${filePath.split("/").pop()}  —  Press again to go to the next file`,
+      `$(arrow-right) ${vscode.l10n.t(
+        "File {0}/{1}: {2}  —  Press again to go to the next file",
+        current,
+        total,
+        filePath.split("/").pop() ?? filePath,
+      )}`,
       5000,
     );
 

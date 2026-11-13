@@ -11,6 +11,7 @@ import {
   ContextMenuSeparator,
 } from "../../shared/components/ContextMenu";
 import "../../shared/components/ContextMenu.css";
+import { t, tpl } from "../../shared/i18n";
 import { usePanelStore } from "../../shared/store/panel-store";
 import type { TagInfo } from "../../shared/types/git";
 
@@ -35,7 +36,7 @@ export function TagContextMenu({
 
   const handleCheckout = useCallback(
     () =>
-      runMenuAction(onClose, "Checkout tag", () =>
+      runMenuAction(onClose, t("panel.tagMenu.checkoutFailed"), () =>
         bridgeWithProgress("checkoutTag", { tagName: tag.name }),
       ),
     [tag.name, onClose],
@@ -43,7 +44,7 @@ export function TagContextMenu({
 
   const handleShowDiff = useCallback(
     () =>
-      runMenuAction(onClose, "Show tag diff", () =>
+      runMenuAction(onClose, t("panel.tagMenu.showDiffFailed"), () =>
         bridge.request("showTagDiff", { tagName: tag.name }),
       ),
     [tag.name, onClose],
@@ -52,21 +53,24 @@ export function TagContextMenu({
   const handleMerge = useCallback(async () => {
     onClose();
     const result = (await bridge.request("showConfirmMessage", {
-      message: `Merge '${tag.name}' into '${currentBranch}'?`,
-      confirmLabel: "Merge",
+      message: t("panel.menu.mergeTagConfirm", {
+        tag: tag.name,
+        current: currentBranch,
+      }),
+      confirmLabel: t("panel.menu.merge"),
     })) as { confirmed: boolean };
     if (!result.confirmed) return;
     try {
       await bridgeWithProgress("mergeTag", { tagName: tag.name });
     } catch (err) {
-      await reportActionError("Merge tag", err);
+      await reportActionError(t("panel.tagMenu.mergeFailed"), err);
     }
   }, [tag.name, currentBranch, onClose]);
 
   const handleNewWorktree = useCallback(async () => {
     onClose();
     const result = (await bridge.request("showInputBox", {
-      prompt: `New worktree path for tag '${tag.name}':`,
+      prompt: t("panel.menu.newWorktreePathFor", { name: tag.name }),
       placeHolder: "../my-worktree",
     })) as { value: string | null };
     if (!result.value || !result.value.trim()) return;
@@ -76,7 +80,7 @@ export function TagContextMenu({
         branch: tag.name,
       });
     } catch (err) {
-      await reportActionError("Create worktree from tag", err);
+      await reportActionError(t("panel.tagMenu.worktreeFailed"), err);
     }
   }, [tag.name, onClose]);
 
@@ -92,14 +96,14 @@ export function TagContextMenu({
       // Nothing to push to — tell the user where remotes are managed.
       await bridge
         .request("showErrorNotification", {
-          message: "No remotes configured — add one under Manage Remotes.",
+          message: t("panel.remotes.noneConfigured"),
         })
         .catch(() => undefined);
       return;
     }
     const pick = (await bridge.request("showQuickPick", {
       items: names,
-      placeHolder: `Push tag '${tag.name}' to which remote?`,
+      placeHolder: t("panel.menu.pushTagToWhich", { tag: tag.name }),
     })) as { value: string | null };
     if (!pick.value) return;
     try {
@@ -108,7 +112,7 @@ export function TagContextMenu({
         remote: pick.value,
       });
     } catch (err) {
-      await reportActionError("Push tag", err);
+      await reportActionError(t("panel.tagMenu.pushFailed"), err);
     }
   }, [tag.name, onClose]);
 
@@ -116,11 +120,10 @@ export function TagContextMenu({
     onClose();
     const tagsToDelete = isMultiSelect ? selectedTags : [tag.name];
     const result = (await bridge.request("showConfirmMessage", {
-      message:
-        tagsToDelete.length > 1
-          ? `Delete ${tagsToDelete.length} tags?`
-          : `Delete tag '${tagsToDelete[0]}'?`,
-      confirmLabel: "Delete",
+      message: tpl("panel.menu.tagDeleteConfirm", tagsToDelete.length, {
+        tag: tagsToDelete[0],
+      }),
+      confirmLabel: t("panel.menu.delete"),
     })) as { confirmed: boolean };
     if (!result.confirmed) return;
     try {
@@ -128,7 +131,7 @@ export function TagContextMenu({
         await bridgeWithProgress("deleteTag", { tagName: t });
       }
     } catch (err) {
-      await reportActionError("Delete tag", err);
+      await reportActionError(t("panel.tagMenu.deleteFailed"), err);
     }
   }, [tag.name, selectedTags, isMultiSelect, onClose]);
 
@@ -136,26 +139,37 @@ export function TagContextMenu({
   if (isMultiSelect) {
     return (
       <ContextMenu x={x} y={y} minWidth={160} onClose={onClose}>
-        <ContextMenuItem onClick={handleDelete}>Delete</ContextMenuItem>
+        <ContextMenuItem onClick={handleDelete}>
+          {t("panel.menu.delete")}
+        </ContextMenuItem>
       </ContextMenu>
     );
   }
 
   return (
     <ContextMenu x={x} y={y} minWidth={200} onClose={onClose}>
-      <ContextMenuItem onClick={handleCheckout}>Checkout</ContextMenuItem>
+      <ContextMenuItem onClick={handleCheckout}>
+        {t("panel.menu.checkout")}
+      </ContextMenuItem>
       <ContextMenuItem onClick={handleShowDiff}>
-        Show Diff with Working Tree
+        {t("panel.menu.showDiffWithWorkingTree")}
       </ContextMenuItem>
       <ContextMenuItem onClick={handleMerge}>
-        Merge '{tag.name}' into '{currentBranch}'
+        {t("panel.menu.mergeTagInto", {
+          tag: tag.name,
+          current: currentBranch,
+        })}
       </ContextMenuItem>
       <ContextMenuItem onClick={handleNewWorktree}>
-        New Worktree from '{tag.name}'...
+        {t("panel.menu.newWorktreeFrom", { name: tag.name })}
       </ContextMenuItem>
-      <ContextMenuItem onClick={handlePush}>Push to remote...</ContextMenuItem>
+      <ContextMenuItem onClick={handlePush}>
+        {t("panel.menu.pushToRemote")}
+      </ContextMenuItem>
       <ContextMenuSeparator />
-      <ContextMenuItem onClick={handleDelete}>Delete</ContextMenuItem>
+      <ContextMenuItem onClick={handleDelete}>
+        {t("panel.menu.delete")}
+      </ContextMenuItem>
     </ContextMenu>
   );
 }

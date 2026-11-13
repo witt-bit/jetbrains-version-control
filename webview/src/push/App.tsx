@@ -107,7 +107,7 @@ export function PushApp() {
           setSelectedHash(list[0].hash);
         }
       } catch (err) {
-        await reportActionError("Failed to load ahead commits", err);
+        await reportActionError(t("push.loadAheadFailed"), err);
       }
     }
     load();
@@ -125,7 +125,7 @@ export function PushApp() {
         })) as DiffFile[] | null;
         setFiles(result ?? []);
       } catch (err) {
-        await reportActionError("Failed to load commit files", err);
+        await reportActionError(t("push.loadFilesFailed"), err);
       }
     }
     load();

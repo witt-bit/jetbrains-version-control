@@ -17,6 +17,7 @@ import {
 } from "../shared/components/icons";
 import { Tooltip } from "../shared/components/Tooltip";
 import { useSuppressContextMenu } from "../shared/hooks/useSuppressContextMenu";
+import { t } from "../shared/i18n";
 import type { WorkingTreeFile } from "../shared/store/commit-store";
 import "./changes.css";
 
@@ -116,20 +117,22 @@ export function ChangesApp() {
       } else if (isNotGitRepo(result)) {
         setState({
           kind: "error",
-          message: "No Git repository in this workspace",
+          message: t("changes.noGitRepo"),
         });
       } else {
         // Never fall back to "No changes" here: an unexpected payload means the
         // list is broken, not empty, and saying so is what makes it fixable.
         setState({
           kind: "error",
-          message: `Unexpected response from the extension: ${JSON.stringify(result)}`,
+          message: t("changes.unexpectedResponse", {
+            detail: JSON.stringify(result),
+          }),
         });
       }
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       setState({ kind: "error", message });
-      await reportActionError("Load changes", err);
+      await reportActionError(t("changes.loadFailed"), err);
     }
   }, []);
 
@@ -173,7 +176,7 @@ export function ChangesApp() {
           requireExistingTab: replaceOnly,
         });
       } catch (err) {
-        await reportActionError("Show diff", err);
+        await reportActionError(t("changes.showDiffFailed"), err);
       }
     },
     [baseRef],
@@ -223,7 +226,7 @@ export function ChangesApp() {
   }, [allExpanded, allKeys]);
 
   if (state.kind === "loading") {
-    return <div className="changes-empty">Loading…</div>;
+    return <div className="changes-empty">{t("changes.loading")}</div>;
   }
 
   if (state.kind === "error") {
@@ -235,18 +238,18 @@ export function ChangesApp() {
           className="changes-retry"
           onClick={() => void load()}
         >
-          Retry
+          {t("changes.retry")}
         </button>
       </div>
     );
   }
 
-  const baseLabel = baseRef ? `Diff with '${baseRef}'` : null;
+  const baseLabel = baseRef ? t("changes.diffWith", { ref: baseRef }) : null;
 
   return (
     <div className="changes-root">
       <div className="changes-toolbar">
-        <Tooltip text="View Options">
+        <Tooltip text={t("commit.toolbar.viewOptions")}>
           <button
             type="button"
             className="changes-tool-btn"
@@ -262,7 +265,13 @@ export function ChangesApp() {
           </button>
         </Tooltip>
         <div className="changes-toolbar-spacer" />
-        <Tooltip text={allExpanded ? "Collapse All" : "Expand All"}>
+        <Tooltip
+          text={
+            allExpanded
+              ? t("commit.toolbar.collapseAll")
+              : t("commit.toolbar.expandAll")
+          }
+        >
           <button
             type="button"
             className="changes-tool-btn"
@@ -272,13 +281,13 @@ export function ChangesApp() {
             {allExpanded ? <IconCollapseAll /> : <IconExpandAll />}
           </button>
         </Tooltip>
-        <Tooltip text="Close">
+        <Tooltip text={t("common.close")}>
           <button
             type="button"
             className="changes-tool-btn"
             onClick={() => {
               bridge.request("closeChangesView").catch((err) => {
-                void reportActionError("Close Changes", err);
+                void reportActionError(t("changes.closeFailed"), err);
               });
             }}
           >
@@ -290,7 +299,7 @@ export function ChangesApp() {
       {state.files.length === 0 ? (
         <div className="changes-empty">
           {baseLabel && <div className="changes-group-title">{baseLabel}</div>}
-          <div>No changes</div>
+          <div>{t("changes.noChanges")}</div>
         </div>
       ) : (
         <div className="changes-list">
@@ -329,7 +338,7 @@ export function ChangesApp() {
           minWidth={180}
           onClose={() => setMenuAt(null)}
         >
-          <ContextMenuHeader>Group By</ContextMenuHeader>
+          <ContextMenuHeader>{t("commit.toolbar.groupBy")}</ContextMenuHeader>
           <ContextMenuItem
             checked={groupByModule}
             onClick={() => {
@@ -337,7 +346,7 @@ export function ChangesApp() {
               setMenuAt(null);
             }}
           >
-            Module
+            {t("changes.module")}
           </ContextMenuItem>
           <ContextMenuItem
             checked={groupByDirectory}
@@ -346,7 +355,7 @@ export function ChangesApp() {
               setMenuAt(null);
             }}
           >
-            Directory
+            {t("commit.toolbar.directory")}
           </ContextMenuItem>
         </ContextMenu>
       )}

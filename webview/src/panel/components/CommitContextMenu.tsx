@@ -70,32 +70,32 @@ export function CommitContextMenu({
   const shortHash = commit.shortHash || commit.hash.slice(0, 8);
 
   const handleCopyHash = () =>
-    runMenuAction(onClose, "Copy revision number", () =>
+    runMenuAction(onClose, t("panel.menu.copyRevision"), () =>
       bridge.request("copyToClipboard", { text: commit.hash }),
     );
 
   const handleCherryPick = () =>
-    runMenuAction(onClose, "Cherry-pick", () =>
+    runMenuAction(onClose, t("panel.menu.cherryPick"), () =>
       bridgeWithProgress("cherryPick", { hash: commit.hash }),
     );
 
   const handleCreatePatch = () =>
-    runMenuAction(onClose, "Create patch", () =>
+    runMenuAction(onClose, t("panel.action.createPatch"), () =>
       bridge.request("createPatchFromCommit", { hash: commit.hash }),
     );
 
   const handleCheckoutRevision = () =>
-    runMenuAction(onClose, "Checkout revision", () =>
+    runMenuAction(onClose, t("panel.menu.checkoutRevision"), () =>
       bridgeWithProgress("checkoutCommit", { hash: commit.hash }),
     );
 
   const handleShowRepoAtRevision = () =>
-    runMenuAction(onClose, "Show repository at revision", () =>
+    runMenuAction(onClose, t("panel.action.showRepositoryAtRevision"), () =>
       bridge.request("showRepositoryAtRevision", { hash: commit.hash }),
     );
 
   const handleCompareWithLocal = () =>
-    runMenuAction(onClose, "Compare with local", () =>
+    runMenuAction(onClose, t("panel.action.compareWithLocal"), () =>
       bridge.request("compareWithLocal", { hash: commit.hash }),
     );
 
@@ -107,12 +107,12 @@ export function CommitContextMenu({
   };
 
   const handleRevert = () =>
-    runMenuAction(onClose, "Revert commit", () =>
+    runMenuAction(onClose, t("panel.action.revertCommit"), () =>
       bridgeWithProgress("revertCommit", { hash: commit.hash }),
     );
 
   const handleUndoCommit = () =>
-    runMenuAction(onClose, "Undo commit", () =>
+    runMenuAction(onClose, t("panel.action.undoCommit"), () =>
       bridgeWithProgress("undoCommit", { hash: commit.hash }),
     );
 
@@ -129,12 +129,12 @@ export function CommitContextMenu({
       if (!result.confirmed) return;
       await bridgeWithProgress("dropCommit", { hash: commit.hash });
     } catch (err) {
-      await reportActionError("Drop commit", err);
+      await reportActionError(t("panel.menu.dropCommit"), err);
     }
   };
 
   const handlePushAllUpToHere = () =>
-    runMenuAction(onClose, "Push all up to here", () =>
+    runMenuAction(onClose, t("panel.action.pushAllUpToHere"), () =>
       bridgeWithProgress("pushAllUpToHere", { hash: commit.hash }),
     );
 
@@ -156,7 +156,7 @@ export function CommitContextMenu({
         hash: commit.hash,
       });
     } catch (err) {
-      await reportActionError("Create branch", err);
+      await reportActionError(t("panel.action.createBranch"), err);
     }
   };
 
@@ -173,7 +173,7 @@ export function CommitContextMenu({
         hash: commit.hash,
       });
     } catch (err) {
-      await reportActionError("Create tag", err);
+      await reportActionError(t("panel.action.createTag"), err);
     }
   };
 
@@ -229,21 +229,21 @@ export function CommitContextMenu({
         {t("panel.menu.cherryPick")}
       </ContextMenuItem>
       <ContextMenuItem onClick={handleCreatePatch} icon={<IconPatch />}>
-        Create Patch...
+        {t("panel.menu.createPatch")}
       </ContextMenuItem>
       <ContextMenuSeparator />
       <ContextMenuItem onClick={handleCheckoutRevision}>
         {t("panel.menu.checkoutRevision")}
       </ContextMenuItem>
       <ContextMenuItem onClick={handleShowRepoAtRevision}>
-        Show Repository at Revision
+        {t("panel.menu.showRepositoryAtRevision")}
       </ContextMenuItem>
       <ContextMenuItem onClick={handleCompareWithLocal}>
-        Compare with Local
+        {t("panel.menu.compareWithLocal")}
       </ContextMenuItem>
       <ContextMenuSeparator />
       <ContextMenuItem onClick={handleOpenResetDialog} icon={<IconRevert />}>
-        Reset Current Branch to Here...
+        {t("panel.menu.reset")}
       </ContextMenuItem>
       <ContextMenuItem onClick={handleRevert} icon={<IconRevert />}>
         {t("panel.menu.revertCommit")}
@@ -253,7 +253,7 @@ export function CommitContextMenu({
         icon={<IconRevert />}
         disabled={isUndoCommitDisabled}
       >
-        Undo Commit...
+        {t("panel.menu.undoCommit")}
       </ContextMenuItem>
       <ContextMenuSeparator />
       <ContextMenuItem
@@ -261,10 +261,10 @@ export function CommitContextMenu({
         icon={<IconDelete />}
         disabled={isDropCommitDisabled}
       >
-        Drop Commit
+        {t("panel.menu.dropCommit")}
       </ContextMenuItem>
       <ContextMenuItem onClick={handlePushAllUpToHere} icon={<IconBranch />}>
-        Push All up to Here...
+        {t("panel.menu.pushAllUpToHere")}
       </ContextMenuItem>
       <ContextMenuSeparator />
       <ContextMenuItem onClick={handleNewBranch} icon={<IconBranch />}>
@@ -275,10 +275,10 @@ export function CommitContextMenu({
       </ContextMenuItem>
       <ContextMenuSeparator />
       <ContextMenuItem onClick={handleGoToChild} icon={<IconLeft />}>
-        Go to Child Commit
+        {t("panel.menu.goToChild")}
       </ContextMenuItem>
       <ContextMenuItem onClick={handleGoToParent} icon={<IconRight />}>
-        Go to Parent Commit
+        {t("panel.menu.goToParent")}
       </ContextMenuItem>
       {filter.file && (
         <>

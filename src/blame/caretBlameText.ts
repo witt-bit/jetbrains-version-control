@@ -44,7 +44,8 @@ export function caretBlameText(
     youLabel = "You",
   } = options;
 
-  const who = line.uncommitted || self ? youLabel : line.authorName || "unknown";
+  const who =
+    line.uncommitted || self ? youLabel : line.authorName || "unknown";
   const date = dateLabel ?? (line.uncommitted ? "now" : line.authorDate);
   const rawMessage = line.uncommitted
     ? "uncommitted changes"

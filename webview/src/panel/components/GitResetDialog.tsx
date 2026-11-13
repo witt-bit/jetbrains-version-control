@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { bridgeWithProgress, reportActionError } from "../../shared/bridge";
+import { t } from "../../shared/i18n";
 import type { Commit } from "../../shared/types/git";
 import "./GitResetDialog.css";
 
@@ -11,11 +12,12 @@ interface GitResetDialogProps {
   onClose: () => void;
 }
 
-const MODE_DESCRIPTIONS: Record<ResetMode, string> = {
-  soft: "Files won't change, differences will be staged for commit.",
-  mixed: "Files won't change, differences won't be staged.",
-  hard: "Files will be reverted to the state of the selected commit. Warning: any local changes will be lost.",
-  keep: "Files will be reverted to the state of the selected commit, but local changes will be kept intact.",
+/** Reset modes are git flags, so their names stay untranslated. */
+const MODE_DESCRIPTION_KEYS: Record<ResetMode, string> = {
+  soft: "panel.reset.soft",
+  mixed: "panel.reset.mixed",
+  hard: "panel.reset.hard",
+  keep: "panel.reset.keep",
 };
 
 const MODE_ORDER: ResetMode[] = ["soft", "mixed", "hard", "keep"];
@@ -58,7 +60,9 @@ export function GitResetDialog({
     void bridgeWithProgress("resetToCommit", {
       hash: commit.hash,
       mode,
-    }).catch((err) => reportActionError(`Reset (${mode})`, err));
+    }).catch((err) =>
+      reportActionError(t("panel.reset.action", { mode }), err),
+    );
   };
 
   const containerStyle: React.CSSProperties = {
@@ -127,7 +131,9 @@ export function GitResetDialog({
       <div style={dialogStyle}>
         {/* Title */}
         <div style={titleStyle}>
-          <span style={{ fontSize: "15px", fontWeight: 600 }}>Git Reset</span>
+          <span style={{ fontSize: "15px", fontWeight: 600 }}>
+            {t("panel.reset.title")}
+          </span>
         </div>
 
         {/* Commit info */}
@@ -145,8 +151,7 @@ export function GitResetDialog({
             lineHeight: 1.5,
           }}
         >
-          This will reset the current branch head to the selected commit, and
-          update the working tree and the index according to the selected mode:
+          {t("panel.reset.description")}
         </div>
 
         {/* Mode selection */}
@@ -163,7 +168,9 @@ export function GitResetDialog({
                 <div style={modeNameStyle}>
                   {mode.charAt(0).toUpperCase() + mode.slice(1)}
                 </div>
-                <div style={modeDescStyle}>{MODE_DESCRIPTIONS[mode]}</div>
+                <div style={modeDescStyle}>
+                  {t(MODE_DESCRIPTION_KEYS[mode])}
+                </div>
               </div>
             </label>
           ))}
@@ -192,7 +199,7 @@ export function GitResetDialog({
               fontSize: "13px",
             }}
           >
-            Cancel
+            {t("common.cancel")}
           </button>
           <button
             type="button"
@@ -207,7 +214,7 @@ export function GitResetDialog({
               fontSize: "13px",
             }}
           >
-            Reset
+            {t("panel.reset.reset")}
           </button>
         </div>
       </div>

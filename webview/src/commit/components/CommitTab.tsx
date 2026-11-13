@@ -236,7 +236,7 @@ export function CommitTab() {
         {/* Merge Conflicts */}
         {conflictedFiles.length > 0 && (
           <FileGroup
-            label="Merge Conflicts"
+            label={t("commit.group.conflicts")}
             files={conflictedFiles}
             count={conflictedFiles.length}
             expanded={expandedGroups.has("conflicts")}
@@ -316,7 +316,7 @@ export function CommitTab() {
         {/* Unversioned Files */}
         {showUnversioned && untrackedFiles.length > 0 && (
           <FileGroup
-            label="Unversioned Files"
+            label={t("commit.group.unversioned")}
             files={untrackedFiles}
             count={untrackedFiles.length}
             expanded={expandedGroups.has("unversioned")}
@@ -336,7 +336,7 @@ export function CommitTab() {
         )}
 
         {changes.length === 0 && (
-          <div className="shelf-empty">No changes detected</div>
+          <div className="shelf-empty">{t("commit.noChanges")}</div>
         )}
       </div>
 
@@ -867,7 +867,7 @@ function DirContextMenu({
   return (
     <ContextMenu x={x} y={y} minWidth={200} onClose={onClose}>
       <ContextMenuItem onClick={handleRollback} icon={<CodiconDiscard />}>
-        Rollback...
+        {t("commit.dirMenu.rollback")}
       </ContextMenuItem>
 
       <ContextMenuSeparator />
@@ -876,7 +876,7 @@ function DirContextMenu({
         onClick={handleOpenInSystemFolder}
         icon={<CodiconFolderActive />}
       >
-        Open in System Folder
+        {t("commit.dirMenu.openInSystemFolder")}
       </ContextMenuItem>
 
       <ContextMenuSeparator />
@@ -886,7 +886,7 @@ function DirContextMenu({
         icon={<CodiconTrash />}
         shortcut={deleteLabel}
       >
-        Delete "{dirName}"...
+        {t("commit.dirMenu.deleteDir", { dir: dirName })}
       </ContextMenuItem>
     </ContextMenu>
   );

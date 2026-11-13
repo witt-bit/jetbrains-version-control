@@ -10,12 +10,12 @@ import {
   IconTreeTag,
 } from "../shared/components/icons";
 import { useDialogDrag } from "../shared/hooks/useDialogDrag";
+import { t } from "../shared/i18n";
 import { useWorktreeStore } from "../shared/store/worktree-store";
 import {
   SearchableSelect,
   type SearchableSelectOption,
 } from "./SearchableSelect";
-import { t } from "../shared/i18n";
 
 const LOCATION_STORAGE_PREFIX = "jgc.worktree.lastLocation.";
 const SETUP_STORAGE_PREFIX = "jgc.worktree.setup.";
@@ -268,7 +268,7 @@ export function NewWorktreeDialog({ onClose }: Props) {
   const handlePickScript = async () => {
     const result = (await bridge.request("pickFile", {
       defaultUri: workspaceRoot || undefined,
-      title: "Select setup script",
+      title: t("worktree.setupScriptTitle"),
     })) as { success: boolean; path?: string };
     if (result.success && result.path) {
       setScriptPath(result.path);
@@ -328,15 +328,23 @@ export function NewWorktreeDialog({ onClose }: Props) {
         // failed, which the hint text promises is not fatal.
         setStatus({
           type: "error",
-          message: `Worktree created, but the setup script failed: ${result.scriptError}`,
+          message: t("worktree.setupScriptFailed", {
+            error: result.scriptError,
+          }),
         });
       } else if (result.copied) {
         setStatus({
           type: "success",
-          message: `Worktree created at ${path} (${result.copied} local files copied)`,
+          message: t("worktree.createdWithFiles", {
+            path,
+            count: result.copied,
+          }),
         });
       } else {
-        setStatus({ type: "success", message: `Worktree created at ${path}` });
+        setStatus({
+          type: "success",
+          message: t("worktree.createdAt", { path }),
+        });
       }
       await bridge.request("openWorktree", { path });
     } else {
@@ -370,19 +378,27 @@ export function NewWorktreeDialog({ onClose }: Props) {
         {...drag.handlers}
       >
         <div className="worktree-dialog-header">
-          <span className="worktree-dialog-title">New Worktree</span>
-          <button className="worktree-dialog-close" onClick={onClose}>
+          <span className="worktree-dialog-title">
+            {t("worktree.dialogTitle")}
+          </span>
+          <button
+            className="worktree-dialog-close"
+            aria-label={t("common.close")}
+            onClick={onClose}
+          >
             x
           </button>
         </div>
 
         <div className="worktree-dialog-body">
           {!loaded ? (
-            <div className="worktree-dialog-loading">Loading...</div>
+            <div className="worktree-dialog-loading">
+              {t("worktree.dialogLoading")}
+            </div>
           ) : (
             <>
               <div className="worktree-dialog-field">
-                <label>From branch:</label>
+                <label>{t("worktree.fromBranch")}</label>
                 <SearchableSelect
                   options={branchOptions}
                   value={selectedBranch}
@@ -394,7 +410,7 @@ export function NewWorktreeDialog({ onClose }: Props) {
 
               {selectedWorktree && (
                 <div className="worktree-setup-warning">
-                  Selected branch is already checked out in another worktree
+                  {t("worktree.branchCheckedOutElsewhere")}
                 </div>
               )}
 
@@ -429,13 +445,13 @@ export function NewWorktreeDialog({ onClose }: Props) {
                 />
                 {newBranch && existingBranchNames.has(newBranch) && (
                   <div className="worktree-dialog-field-error">
-                    Branch '{newBranch}' already exists
+                    {t("worktree.branchExists", { branch: newBranch })}
                   </div>
                 )}
               </div>
 
               <div className="worktree-dialog-field">
-                <label>Project name:</label>
+                <label>{t("worktree.projectName")}</label>
                 <input
                   type="text"
                   value={projectName}
@@ -444,7 +460,7 @@ export function NewWorktreeDialog({ onClose }: Props) {
               </div>
 
               <div className="worktree-dialog-field">
-                <label>Location:</label>
+                <label>{t("worktree.location")}</label>
                 <div className="worktree-dialog-location-row">
                   <input
                     type="text"
@@ -479,10 +495,10 @@ export function NewWorktreeDialog({ onClose }: Props) {
                     {setupExpanded ? <IconChevronDown /> : <IconChevronRight />}
                   </span>
                   <span className="worktree-setup-title">
-                    Copy local project setup
+                    {t("worktree.setupTitle")}
                   </span>
                   <span className="worktree-setup-count">
-                    {settingsOn} of 2 settings on
+                    {t("worktree.setupCount", { on: settingsOn, total: 2 })}
                   </span>
                 </button>
 
@@ -502,7 +518,7 @@ export function NewWorktreeDialog({ onClose }: Props) {
                         }}
                       />
                       <span className="worktree-setup-option-label">
-                        Copy files listed in .worktreeinclude
+                        {t("worktree.setupCopyIncludes")}
                         {includePatternCount > 0 && (
                           <span className="worktree-setup-badge">
                             {includePatternCount}
@@ -517,11 +533,11 @@ export function NewWorktreeDialog({ onClose }: Props) {
                           void handleEditInclude();
                         }}
                       >
-                        Edit
+                        {t("worktree.setupEdit")}
                       </button>
                     </label>
                     <div className="worktree-setup-hint">
-                      List one file pattern per line, using .gitignore syntax.
+                      {t("worktree.setupIncludeHint")}
                     </div>
 
                     <label className="worktree-setup-option">
@@ -538,12 +554,12 @@ export function NewWorktreeDialog({ onClose }: Props) {
                         }}
                       />
                       <span className="worktree-setup-option-label">
-                        Run setup script
+                        {t("worktree.setupRunScript")}
                       </span>
                       <button
                         type="button"
                         className="worktree-setup-action worktree-setup-script"
-                        title={scriptPath || "Select a script..."}
+                        title={scriptPath || t("worktree.setupSelectScript")}
                         onClick={(e) => {
                           e.preventDefault();
                           void handlePickScript();
@@ -560,8 +576,8 @@ export function NewWorktreeDialog({ onClose }: Props) {
                         <button
                           type="button"
                           className="worktree-setup-clear"
-                          title="Clear"
-                          aria-label="Clear setup script"
+                          title={t("worktree.setupClear")}
+                          aria-label={t("worktree.setupClearAria")}
                           onClick={(e) => {
                             e.preventDefault();
                             handleClearScript();
@@ -572,9 +588,7 @@ export function NewWorktreeDialog({ onClose }: Props) {
                       )}
                     </label>
                     <div className="worktree-setup-hint">
-                      The IDE runs the script once, with the new worktree path
-                      as the argument, before it opens the project. The worktree
-                      stays even if the script fails.
+                      {t("worktree.setupScriptHint")}
                     </div>
                   </div>
                 )}
@@ -611,7 +625,7 @@ export function NewWorktreeDialog({ onClose }: Props) {
               )
             }
           >
-            {creating ? t("worktree.creating") : "Create and Open Worktree"}
+            {creating ? t("worktree.creating") : t("worktree.createAndOpen")}
           </button>
         </div>
       </div>

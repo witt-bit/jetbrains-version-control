@@ -11,13 +11,20 @@ import type { MarkerCard } from "./markerCard";
  */
 
 /** The command-link label for a card action. */
-const ACTION_LABELS: Record<MarkerCard["actions"][number], string> = {
-  prev: "Prev Change",
-  next: "Next Change",
-  rollback: "Rollback Lines",
-  showDiff: "Show Diff for Lines",
-  copy: "Copy",
-};
+function actionLabel(action: MarkerCard["actions"][number]): string {
+  switch (action) {
+    case "prev":
+      return vscode.l10n.t("Prev Change");
+    case "next":
+      return vscode.l10n.t("Next Change");
+    case "rollback":
+      return vscode.l10n.t("Rollback Lines");
+    case "showDiff":
+      return vscode.l10n.t("Show Diff for Lines");
+    case "copy":
+      return vscode.l10n.t("Copy");
+  }
+}
 
 const COMMANDS: Record<MarkerCard["actions"][number], string> = {
   prev: "jgc.marker.prevChange",
@@ -27,11 +34,16 @@ const COMMANDS: Record<MarkerCard["actions"][number], string> = {
   copy: "jgc.marker.copyBlock",
 };
 
-const STATE_LABELS: Record<MarkerCard["state"], string> = {
-  added: "Added",
-  modified: "Modified",
-  deleted: "Deleted",
-};
+function stateLabel(state: MarkerCard["state"]): string {
+  switch (state) {
+    case "added":
+      return vscode.l10n.t("Added");
+    case "modified":
+      return vscode.l10n.t("Modified");
+    case "deleted":
+      return vscode.l10n.t("Deleted");
+  }
+}
 
 /** The git-decoration theme token that colors each state, as in the gutter. */
 const STATE_COLORS: Record<MarkerCard["state"], string> = {
@@ -114,7 +126,7 @@ function iconRow(card: MarkerCard, args: string): string {
   return card.actions
     .map(
       (action) =>
-        `[![${ACTION_LABELS[action]}](${iconFor(action)})](command:${COMMANDS[action]}?${args})`,
+        `[![${actionLabel(action)}](${iconFor(action)})](command:${COMMANDS[action]}?${args})`,
     )
     .join("&#8195;");
 }
@@ -168,7 +180,7 @@ export function hoverFor(
   const span =
     card.to > card.from ? `lines ${card.from}–${card.to}` : `line ${card.from}`;
   const title =
-    `<span style="color:var(--vscode-gitDecoration-${STATE_COLORS[card.state]});">${STATE_LABELS[card.state]}</span>` +
+    `<span style="color:var(--vscode-gitDecoration-${STATE_COLORS[card.state]});">${stateLabel(card.state)}</span>` +
     ` · ${span}${card.state === "deleted" ? " (in HEAD)" : ""}`;
 
   const args = encodeURIComponent(

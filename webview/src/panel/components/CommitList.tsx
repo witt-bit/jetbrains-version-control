@@ -383,7 +383,7 @@ export function CommitList({
                 paddingLeft: 8,
               }}
             >
-              Author
+              {t("panel.colAuthor")}
             </span>
           </>
         )}
@@ -401,7 +401,7 @@ export function CommitList({
                 paddingLeft: 8,
               }}
             >
-              Date
+              {t("panel.colDate")}
             </span>
           </>
         )}
@@ -418,7 +418,7 @@ export function CommitList({
                 paddingLeft: 8,
               }}
             >
-              Hash
+              {t("panel.colHash")}
             </span>
           </>
         )}
@@ -523,7 +523,7 @@ export function CommitList({
                   const match = msg.match(/fatal:\s*(.+)/);
                   return match
                     ? match[1]
-                    : `Branch '${branchName}' already exists.\nChange the name or overwrite existing branch.`;
+                    : t("panel.list.branchExistsHint", { branch: branchName });
                 }
               }}
             />,

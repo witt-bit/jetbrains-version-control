@@ -399,7 +399,7 @@ export function BranchTree({
     try {
       await bridge.request("removeRemote", { name: target.name });
     } catch (err) {
-      await reportActionError("Remove remote", err);
+      await reportActionError(t("panel.remoteMenu.removeFailed"), err);
     }
   }, [removeRemoteDialog]);
 
@@ -422,7 +422,7 @@ export function BranchTree({
           await bridge.request("fetchAll");
         }
       } catch (err) {
-        await reportActionError("Edit remote", err);
+        await reportActionError(t("panel.action.editRemote"), err);
       }
     },
     [editRemoteDialog],
@@ -708,7 +708,7 @@ export function BranchTree({
                 : "var(--description-fg)",
             }}
           >
-            HEAD (Current Branch)
+            {t("panel.tree.headCurrentBranch")}
           </div>
         )}
 
@@ -897,7 +897,7 @@ export function BranchTree({
                   const match = msg.match(/fatal:\s*(.+)/);
                   return match
                     ? match[1]
-                    : `Branch '${branchName}' already exists.\nChange the name or overwrite existing branch.`;
+                    : t("panel.list.branchExistsHint", { branch: branchName });
                 }
               }}
             />,
@@ -947,7 +947,7 @@ export function BranchTree({
                     "var(--vscode-menu-foreground, #ccc)";
                 }}
               >
-                Manage Remotes...
+                {t("panel.remotes.manage")}
               </div>
             </div>,
             document.body,
@@ -995,10 +995,13 @@ export function BranchTree({
         {removeRemoteDialog &&
           createPortal(
             <ConfirmDialog
-              title="Remove Remote"
-              message={`Remove remote ${removeRemoteDialog.name} '${removeRemoteDialog.url}'?`}
-              confirmLabel="Yes"
-              cancelLabel="No"
+              title={t("panel.remotes.removeTitle")}
+              message={t("panel.remotes.removeConfirm", {
+                name: removeRemoteDialog.name,
+                url: removeRemoteDialog.url,
+              })}
+              confirmLabel={t("common.yes")}
+              cancelLabel={t("common.no")}
               onConfirm={() => {
                 void confirmRemoveRemote();
               }}
@@ -1021,7 +1024,7 @@ export function BranchTree({
                     force,
                   });
                 } catch (err) {
-                  await reportActionError("Push", err);
+                  await reportActionError(t("panel.menu.push"), err);
                 }
               }}
             />,
@@ -1515,7 +1518,7 @@ function BranchContextMenu({
         await bridgeWithProgress("checkoutBranch", { branchName: branch.name });
       }
     } catch (err) {
-      await reportActionError("Checkout", err);
+      await reportActionError(t("panel.menu.checkout"), err);
     }
   };
 
@@ -1554,7 +1557,7 @@ function BranchContextMenu({
             force: true,
           });
         } catch (err2) {
-          await reportActionError("Force delete", err2);
+          await reportActionError(t("panel.menu.forceDelete"), err2);
         }
       }
     }
@@ -1578,7 +1581,7 @@ function BranchContextMenu({
         newName: result.value.trim(),
       });
     } catch (err) {
-      await reportActionError("Rename", err);
+      await reportActionError(t("panel.menu.rename"), err);
     }
   };
 
@@ -1591,7 +1594,7 @@ function BranchContextMenu({
     try {
       await bridgeWithProgress("pullBranch", { branchName: branch.name });
     } catch (err) {
-      await reportActionError("Update", err);
+      await reportActionError(t("panel.menu.update"), err);
     }
   };
 
@@ -1608,7 +1611,7 @@ function BranchContextMenu({
     try {
       await bridgeWithProgress("mergeBranch", { branchName: branch.name });
     } catch (err) {
-      await reportActionError("Merge", err);
+      await reportActionError(t("panel.menu.merge"), err);
     }
   };
 
@@ -1625,7 +1628,7 @@ function BranchContextMenu({
     try {
       await bridgeWithProgress("rebaseBranch", { onto: branch.name });
     } catch (err) {
-      await reportActionError("Rebase", err);
+      await reportActionError(t("panel.menu.rebase"), err);
     }
   };
 
@@ -1637,12 +1640,12 @@ function BranchContextMenu({
         rebaseOnto: currentBranch,
       });
     } catch (err) {
-      await reportActionError("Checkout and rebase", err);
+      await reportActionError(t("panel.action.checkoutAndRebase"), err);
     }
   };
 
   const handleShowDiffWithWorkingTree = () =>
-    runMenuAction(onClose, "Show diff with working tree", () =>
+    runMenuAction(onClose, t("panel.action.showDiffWithWorkingTree"), () =>
       bridge.request("showChangesView", { baseRef: branch.name }),
     );
 
@@ -1669,7 +1672,7 @@ function BranchContextMenu({
 
   items.push({ label: "", action: () => {}, separator: true });
   items.push({
-    label: "Show Diff with Working Tree",
+    label: t("panel.menu.showDiffWithWorkingTree"),
     action: handleShowDiffWithWorkingTree,
   });
 

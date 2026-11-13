@@ -104,12 +104,12 @@ export class StatusBarController implements vscode.Disposable {
         this.logoItem.hide();
         return;
       }
-      this.item.text = "$(git-commit) detached HEAD";
+      this.item.text = `$(git-commit) ${vscode.l10n.t("detached HEAD")}`;
       this.item.tooltip = new vscode.MarkdownString(
-        `**JetBrains Git Control**\n\nDetached HEAD at \`${detached.slice(
-          0,
-          7,
-        )}\`\n\nClick for Git actions`,
+        vscode.l10n.t(
+          "**JetBrains Git Control**\n\nDetached HEAD at `{0}`\n\nClick for Git actions",
+          detached.slice(0, 7),
+        ),
       );
       this.item.show();
       this.logoItem.show();
@@ -133,13 +133,15 @@ export class StatusBarController implements vscode.Disposable {
 
     this.item.text = text;
     const counts = [
-      ahead > 0 ? `${ahead} to push` : "",
-      behind > 0 ? `${behind} to pull` : "",
+      ahead > 0 ? vscode.l10n.t("{0} to push", ahead) : "",
+      behind > 0 ? vscode.l10n.t("{0} to pull", behind) : "",
     ].filter(Boolean);
     this.item.tooltip = new vscode.MarkdownString(
-      `**JetBrains Git Control**\n\nBranch \`${branch}\`${
-        counts.length ? ` — ${counts.join(", ")}` : ""
-      }\n\nClick for Git actions`,
+      vscode.l10n.t(
+        "**JetBrains Git Control**\n\nBranch `{0}`{1}\n\nClick for Git actions",
+        branch,
+        counts.length ? ` — ${counts.join(", ")}` : "",
+      ),
     );
     this.item.show();
     this.logoItem.show();

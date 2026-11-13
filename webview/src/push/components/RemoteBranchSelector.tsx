@@ -44,7 +44,7 @@ export function RemoteBranchSelector({
         const remoteNames = (result ?? []).map((g) => g.remote);
         setRemotes(remoteNames);
       } catch (err) {
-        await reportActionError("Failed to fetch remotes", err);
+        await reportActionError(t("push.fetchRemotesFailed"), err);
       } finally {
         setLoading(false);
       }

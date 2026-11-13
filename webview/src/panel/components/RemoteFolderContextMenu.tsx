@@ -5,6 +5,7 @@ import {
   ContextMenuItem,
   ContextMenuSeparator,
 } from "../../shared/components/ContextMenu";
+import { t } from "../../shared/i18n";
 
 interface RemoteFolderContextMenuProps {
   x: number;
@@ -53,15 +54,19 @@ export function RemoteFolderContextMenu({
   const handleEdit = () => onEdit(remoteName, remoteUrl);
 
   const handleRemove = () =>
-    runMenuAction(onClose, "Remove remote", async () => {
+    runMenuAction(onClose, t("panel.remoteMenu.removeFailed"), async () => {
       onRemove(remoteName, remoteUrl);
     });
 
   return (
     <ContextMenu x={x} y={y} minWidth={180} onClose={onClose}>
-      <ContextMenuItem onClick={handleEdit}>Edit Remote</ContextMenuItem>
+      <ContextMenuItem onClick={handleEdit}>
+        {t("panel.remoteMenu.editRemote")}
+      </ContextMenuItem>
       <ContextMenuSeparator />
-      <ContextMenuItem onClick={handleRemove}>Remove Remote</ContextMenuItem>
+      <ContextMenuItem onClick={handleRemove}>
+        {t("panel.remoteMenu.removeRemote")}
+      </ContextMenuItem>
     </ContextMenu>
   );
 }

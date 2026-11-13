@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef } from "react";
 import { IconHelp } from "../../shared/components/icons";
+import { t } from "../../shared/i18n";
 
 interface ConfirmDialogProps {
   title: string;
   message: string;
-  /** Label of the confirm (right) button. Defaults to "Yes". */
+  /** Label of the confirm (right) button. Defaults to the localized "Yes". */
   confirmLabel?: string;
-  /** Label of the cancel (left) button. Defaults to "No". */
+  /** Label of the cancel (left) button. Defaults to the localized "No". */
   cancelLabel?: string;
   onConfirm: () => void;
   onCancel: () => void;
@@ -19,8 +20,8 @@ interface ConfirmDialogProps {
 export function ConfirmDialog({
   title,
   message,
-  confirmLabel = "Yes",
-  cancelLabel = "No",
+  confirmLabel = t("common.yes"),
+  cancelLabel = t("common.no"),
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {

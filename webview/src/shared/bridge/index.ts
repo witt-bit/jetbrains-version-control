@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import type { Bridge, CommandType } from "./types";
 import { createVSCodeBridge } from "./vscode-bridge";
 
@@ -17,7 +18,7 @@ export async function reportActionError(
   const detail = err instanceof Error ? err.message : String(err);
   try {
     await bridge.request("showErrorNotification", {
-      message: `${what} failed: ${detail}`,
+      message: t("common.actionFailed", { action: what, detail }),
     });
   } catch {
     // The error channel itself failed; the console line is all we have.

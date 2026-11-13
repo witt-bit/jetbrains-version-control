@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { bridge, reportActionError } from "../bridge";
 import type { SelectionMode } from "../hooks/useModifierClickSelection";
+import { t } from "../i18n";
 
 export interface WorkingTreeFile {
   path: string;
@@ -666,10 +667,10 @@ export const useCommitStore = create<CommitStore>((set, get) => ({
       } else if (result?.error) {
         set({ commitMessage: draft });
         settled = true;
-        await reportActionError("Generate commit message", result.error);
+        await reportActionError(t("commit.action.generate"), result.error);
       }
     } catch (err) {
-      await reportActionError("Generate commit message", err);
+      await reportActionError(t("commit.action.generate"), err);
     } finally {
       if (!settled) {
         set({ commitMessage: get().commitMessage || draft });
@@ -683,7 +684,7 @@ export const useCommitStore = create<CommitStore>((set, get) => ({
     try {
       await bridge.request("chooseAiModel");
     } catch (err) {
-      await reportActionError("Choose AI model", err);
+      await reportActionError(t("commit.action.chooseModel"), err);
     }
   },
 
@@ -691,7 +692,7 @@ export const useCommitStore = create<CommitStore>((set, get) => ({
     try {
       await bridge.request("cancelCommitMessage");
     } catch (err) {
-      await reportActionError("Cancel AI generation", err);
+      await reportActionError(t("commit.action.cancelGenerate"), err);
     }
   },
 

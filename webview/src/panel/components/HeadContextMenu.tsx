@@ -10,6 +10,7 @@ import {
   ContextMenuSeparator,
 } from "../../shared/components/ContextMenu";
 import "../../shared/components/ContextMenu.css";
+import { t } from "../../shared/i18n";
 import type { BranchInfo } from "../../shared/types/git";
 
 interface HeadContextMenuProps {
@@ -35,14 +36,14 @@ export function HeadContextMenu({
   };
 
   const handleShowDiff = () =>
-    runMenuAction(onClose, "Show diff with working tree", () =>
+    runMenuAction(onClose, t("panel.headMenu.showDiffFailed"), () =>
       bridge.request("showHeadDiff"),
     );
 
   const handleNewWorktree = async () => {
     onClose();
     const result = (await bridge.request("showInputBox", {
-      prompt: `New worktree path for '${branch.name}':`,
+      prompt: t("panel.headMenu.newWorktreePath", { name: branch.name }),
       placeHolder: "../my-worktree",
     })) as { value: string | null };
     if (!result.value || !result.value.trim()) return;
@@ -52,12 +53,12 @@ export function HeadContextMenu({
         branch: branch.name,
       });
     } catch (err) {
-      await reportActionError("Create worktree", err);
+      await reportActionError(t("panel.headMenu.worktreeFailed"), err);
     }
   };
 
   const handleUpdate = () =>
-    runMenuAction(onClose, "Update", () =>
+    runMenuAction(onClose, t("panel.headMenu.updateFailed"), () =>
       bridgeWithProgress("pullBranch", { branchName: branch.name }),
     );
 
@@ -68,7 +69,7 @@ export function HeadContextMenu({
   const handleRename = async () => {
     onClose();
     const result = (await bridge.request("showInputBox", {
-      prompt: `Rename branch '${branch.name}' to:`,
+      prompt: t("panel.menu.renameBranchPrompt", { name: branch.name }),
       value: branch.name,
     })) as { value: string | null };
     if (
@@ -83,26 +84,32 @@ export function HeadContextMenu({
         newName: result.value.trim(),
       });
     } catch (err) {
-      await reportActionError("Rename", err);
+      await reportActionError(t("panel.headMenu.renameFailed"), err);
     }
   };
 
   return (
     <ContextMenu x={x} y={y} minWidth={200} onClose={onClose}>
       <ContextMenuItem onClick={handleNewBranch}>
-        New Branch from '{branch.name}'...
+        {t("panel.menu.newBranchFrom", { name: branch.name })}
       </ContextMenuItem>
       <ContextMenuItem onClick={handleShowDiff}>
-        Show Diff with Working Tree
+        {t("panel.menu.showDiffWithWorkingTree")}
       </ContextMenuItem>
       <ContextMenuItem onClick={handleNewWorktree}>
-        New Worktree from '{branch.name}'...
+        {t("panel.menu.newWorktreeFrom", { name: branch.name })}
       </ContextMenuItem>
       <ContextMenuSeparator />
-      <ContextMenuItem onClick={handleUpdate}>Update</ContextMenuItem>
-      <ContextMenuItem onClick={handlePush}>Push...</ContextMenuItem>
+      <ContextMenuItem onClick={handleUpdate}>
+        {t("panel.menu.update")}
+      </ContextMenuItem>
+      <ContextMenuItem onClick={handlePush}>
+        {t("panel.menu.push")}
+      </ContextMenuItem>
       <ContextMenuSeparator />
-      <ContextMenuItem onClick={handleRename}>Rename...</ContextMenuItem>
+      <ContextMenuItem onClick={handleRename}>
+        {t("panel.menu.rename")}
+      </ContextMenuItem>
     </ContextMenu>
   );
 }

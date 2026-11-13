@@ -22,13 +22,13 @@ export interface MarkerPopup {
 export function createMarkerPopup(): MarkerPopup {
   const controller = vscode.comments.createCommentController(
     "jgc.markerPopup",
-    "Manage Selection",
+    vscode.l10n.t("Manage Selection"),
   );
   // The reply box doubles as the commit-message field: its prompt labels the
   // collapsed button and its placeholder guides the expanded input.
   controller.options = {
-    prompt: "Commit message…",
-    placeHolder: "Commit message for this change",
+    prompt: vscode.l10n.t("Commit message…"),
+    placeHolder: vscode.l10n.t("Commit message for this change"),
   };
 
   let thread: vscode.CommentThread | undefined;

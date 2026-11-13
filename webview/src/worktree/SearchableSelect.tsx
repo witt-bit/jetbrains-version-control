@@ -29,7 +29,7 @@ interface Props {
 export function SearchableSelect({
   options,
   value,
-  placeholder = "Select...",
+  placeholder = t("common.select"),
   onChange,
   selectedSuffix,
 }: Props) {

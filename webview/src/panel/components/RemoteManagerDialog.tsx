@@ -5,6 +5,7 @@ import CodiconTrash from "~icons/codicon/trash";
 import { bridge, reportActionError } from "../../shared/bridge";
 import { ConfirmDialog } from "../../shared/components/ConfirmDialog";
 import { Tooltip } from "../../shared/components/Tooltip";
+import { t } from "../../shared/i18n";
 import "../../shared/components/Tooltip.css";
 
 interface RemoteManagerDialogProps {
@@ -65,7 +66,7 @@ export function DefineRemoteDialog({
 
   const handleSubmit = () => {
     if (!canSubmit) {
-      setError("Name and URL are required");
+      setError(t("panel.remotes.nameUrlRequired"));
       return;
     }
     onSubmit(name.trim(), url.trim(), fetchRemote);
@@ -125,7 +126,7 @@ export function DefineRemoteDialog({
           }}
         >
           <span style={{ fontSize: "15px", fontWeight: 600 }}>
-            Define Remote
+            {t("panel.remotes.defineTitle")}
           </span>
         </div>
 
@@ -140,7 +141,7 @@ export function DefineRemoteDialog({
             }}
           >
             <label htmlFor="define-remote-name" style={labelStyle}>
-              Name:
+              {t("panel.remotes.nameLabel")}
             </label>
             <input
               ref={nameInputRef}
@@ -164,7 +165,7 @@ export function DefineRemoteDialog({
             }}
           >
             <label htmlFor="define-remote-url" style={labelStyle}>
-              URL:
+              {t("panel.remotes.urlLabel")}
             </label>
             <input
               id="define-remote-url"
@@ -201,7 +202,7 @@ export function DefineRemoteDialog({
                 checked={fetchRemote}
                 onChange={(e) => setFetchRemote(e.target.checked)}
               />
-              Fetch Remote
+              {t("panel.remotes.fetchRemote")}
             </label>
           </div>
 
@@ -241,7 +242,7 @@ export function DefineRemoteDialog({
               fontSize: "13px",
             }}
           >
-            Cancel
+            {t("common.cancel")}
           </button>
           <button
             type="button"
@@ -258,7 +259,7 @@ export function DefineRemoteDialog({
               opacity: canSubmit ? 1 : 0.5,
             }}
           >
-            OK
+            {t("common.ok")}
           </button>
         </div>
       </div>
@@ -288,7 +289,7 @@ export function RemoteManagerDialog({ onClose }: RemoteManagerDialogProps) {
       // initial load starts with nothing selected.
       setSelectedIdx((prev) => (prev >= 0 && prev < list.length ? prev : -1));
     } catch (err) {
-      await reportActionError("Failed to load remotes", err);
+      await reportActionError(t("panel.remotes.loadFailed"), err);
     }
   }, []);
 
@@ -420,7 +421,7 @@ export function RemoteManagerDialog({ onClose }: RemoteManagerDialogProps) {
               fontWeight: 600,
             }}
           >
-            Git Remotes
+            {t("panel.remotes.title")}
           </span>
         </div>
 
@@ -433,12 +434,12 @@ export function RemoteManagerDialog({ onClose }: RemoteManagerDialogProps) {
             padding: "4px 16px 8px 16px",
           }}
         >
-          <Tooltip text="Add" delay={200}>
+          <Tooltip text={t("common.add")} delay={200}>
             <button type="button" onClick={openAdd} style={iconButtonStyle}>
               <CodiconAdd />
             </button>
           </Tooltip>
-          <Tooltip text="Remove" delay={200}>
+          <Tooltip text={t("common.remove")} delay={200}>
             <button
               type="button"
               onClick={handleRemove}
@@ -448,7 +449,7 @@ export function RemoteManagerDialog({ onClose }: RemoteManagerDialogProps) {
               <CodiconTrash />
             </button>
           </Tooltip>
-          <Tooltip text="Edit" delay={200}>
+          <Tooltip text={t("common.edit")} delay={200}>
             <button
               type="button"
               onClick={openEdit}
@@ -473,8 +474,10 @@ export function RemoteManagerDialog({ onClose }: RemoteManagerDialogProps) {
               color: "var(--descriptionForeground)",
             }}
           >
-            <span style={{ flex: "0 0 120px" }}>Name</span>
-            <span style={{ flex: 1 }}>URL</span>
+            <span style={{ flex: "0 0 120px" }}>
+              {t("panel.remotes.nameHeader")}
+            </span>
+            <span style={{ flex: 1 }}>{t("panel.remotes.urlHeader")}</span>
           </div>
         )}
 
@@ -495,7 +498,7 @@ export function RemoteManagerDialog({ onClose }: RemoteManagerDialogProps) {
                 fontSize: "13px",
               }}
             >
-              No remotes configured
+              {t("panel.remotes.empty")}
             </div>
           ) : (
             remotes.map((remote, idx) => (
@@ -589,7 +592,7 @@ export function RemoteManagerDialog({ onClose }: RemoteManagerDialogProps) {
               fontSize: "13px",
             }}
           >
-            Cancel
+            {t("common.cancel")}
           </button>
           <button
             type="button"
@@ -610,10 +613,13 @@ export function RemoteManagerDialog({ onClose }: RemoteManagerDialogProps) {
       </div>
       {pendingRemove && (
         <ConfirmDialog
-          title="Remove Remote"
-          message={`Remove remote ${pendingRemove.name} '${pendingRemove.url}'?`}
-          confirmLabel="Yes"
-          cancelLabel="No"
+          title={t("panel.remotes.removeTitle")}
+          message={t("panel.remotes.removeConfirm", {
+            name: pendingRemove.name,
+            url: pendingRemove.url,
+          })}
+          confirmLabel={t("common.yes")}
+          cancelLabel={t("common.no")}
           onConfirm={() => {
             void confirmRemove();
           }}

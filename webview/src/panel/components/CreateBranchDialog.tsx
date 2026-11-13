@@ -62,7 +62,7 @@ function Checkbox({
 export function CreateBranchDialog({
   title,
   defaultName = "",
-  placeholder = "branch-name",
+  placeholder = t("panel.placeholderBranchName"),
   onClose,
   onConfirm,
 }: CreateBranchDialogProps) {

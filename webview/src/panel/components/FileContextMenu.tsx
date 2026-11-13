@@ -42,13 +42,13 @@ export function FileContextMenu({ x, y, file, onClose }: FileContextMenuProps) {
   };
 
   const handleEditSource = () =>
-    runMenuAction(onClose, "Edit source", () =>
+    runMenuAction(onClose, t("panel.filesMenu.editSource"), () =>
       bridge.request("openFile", { filePath }),
     );
 
   const handleOpenRepoVersion = () => {
     if (!selectedCommitHash) return;
-    runMenuAction(onClose, "Open repository version", () =>
+    runMenuAction(onClose, t("panel.filesMenu.openRepoVersion"), () =>
       bridge.request("openFileAtRevision", {
         filePath,
         ref: selectedCommitHash,
@@ -57,13 +57,13 @@ export function FileContextMenu({ x, y, file, onClose }: FileContextMenuProps) {
   };
 
   const handleCopyPath = () =>
-    runMenuAction(onClose, "Copy path", () =>
+    runMenuAction(onClose, t("panel.filesMenu.copyPath"), () =>
       bridge.request("copyToClipboard", { text: filePath }),
     );
 
   const handleCopyFileName = () => {
     const fileName = filePath.split("/").pop() ?? filePath;
-    runMenuAction(onClose, "Copy file name", () =>
+    runMenuAction(onClose, t("panel.filesMenu.copyFileName"), () =>
       bridge.request("copyToClipboard", { text: fileName }),
     );
   };
@@ -85,7 +85,7 @@ export function FileContextMenu({ x, y, file, onClose }: FileContextMenuProps) {
         status: file.status,
       });
     } catch (err) {
-      await reportActionError("Revert file changes", err);
+      await reportActionError(t("panel.action.revertFileChanges"), err);
     }
   };
 
@@ -105,7 +105,7 @@ export function FileContextMenu({ x, y, file, onClose }: FileContextMenuProps) {
         filePath,
       });
     } catch (err) {
-      await reportActionError("Cherry-pick file changes", err);
+      await reportActionError(t("panel.action.cherryPickFileChanges"), err);
     }
   };
 
