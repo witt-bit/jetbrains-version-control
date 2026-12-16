@@ -31,7 +31,11 @@ export class AiCommitMessageController implements vscode.Disposable {
   /** True between the entry guard and the moment the token is created. */
   private starting = false;
 
-  constructor(private readonly workspaceState: vscode.Memento) {}
+  private readonly workspaceState: vscode.Memento;
+
+  constructor(workspaceState: vscode.Memento) {
+    this.workspaceState = workspaceState;
+  }
 
   get busy(): boolean {
     return this.cancellation !== undefined || this.starting;

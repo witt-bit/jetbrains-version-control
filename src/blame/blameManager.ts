@@ -263,17 +263,25 @@ export class BlameManager implements vscode.Disposable {
   /** The editor of the most recent selection event, across all editors. */
   private lastSelectionEditor: vscode.TextEditor | undefined;
 
+  private readonly services: GitServiceEntry[];
+  private readonly messageRouter: MessageRouter;
+  private readonly onDecorationsChanged?: () => void;
+
   constructor(
-    private readonly services: GitServiceEntry[],
-    private readonly messageRouter: MessageRouter,
+    services: GitServiceEntry[],
+    messageRouter: MessageRouter,
     /**
      * Fired after blame decorations are (re)written or removed. Marker
      * attachments render in creation order, so the marker layer must
      * re-create its own attachments afterwards to stay to the right of the
      * blame column.
      */
-    private readonly onDecorationsChanged?: () => void,
-  ) {}
+    onDecorationsChanged?: () => void,
+  ) {
+    this.services = services;
+    this.messageRouter = messageRouter;
+    this.onDecorationsChanged = onDecorationsChanged;
+  }
 
   register(): void {
     this.disposables.push(

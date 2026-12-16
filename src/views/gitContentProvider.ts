@@ -20,7 +20,11 @@ export class GitContentProvider
   >();
   readonly onDidChangeFile = this._onDidChangeFile.event;
 
-  constructor(private readonly gitService: GitService) {}
+  private readonly gitService: GitService;
+
+  constructor(gitService: GitService) {
+    this.gitService = gitService;
+  }
 
   setExternalContentMap(map: Map<string, string>): void {
     this.externalContent = map;

@@ -11,7 +11,11 @@ export class DiffEditorManager {
   private diffBaseRef?: string;
   private diffCherryPickHashes?: string[];
 
-  constructor(private readonly gitService: GitService) {}
+  private readonly gitService: GitService;
+
+  constructor(gitService: GitService) {
+    this.gitService = gitService;
+  }
 
   /** Set the file list for diff navigation */
   setDiffFileList(

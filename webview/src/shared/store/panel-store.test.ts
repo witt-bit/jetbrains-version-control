@@ -122,6 +122,43 @@ describe("PanelStore mutual exclusion", () => {
       expect(state.selectedTags).toEqual([]);
       expect(state.selectedCommitHashes).toEqual([]);
     });
+
+    it("range mode slices from the anchor and keeps the anchor fixed", () => {
+      const visible = ["main", "dev", "feat", "fix"];
+      getState().selectBranch("dev", "single", visible);
+      getState().selectBranch("fix", "range", visible);
+      expect(getState().selectedBranches).toEqual(["dev", "feat", "fix"]);
+      expect(getState().lastSelectedBranch).toBe("dev");
+    });
+
+    it("a second range extension grows from the same anchor", () => {
+      const visible = ["main", "dev", "feat", "fix"];
+      getState().selectBranch("main", "single", visible);
+      getState().selectBranch("feat", "range", visible);
+      getState().selectBranch("fix", "range", visible);
+      expect(getState().selectedBranches).toEqual([
+        "main",
+        "dev",
+        "feat",
+        "fix",
+      ]);
+      expect(getState().lastSelectedBranch).toBe("main");
+    });
+
+    it("toggle mode adds and removes individual branches", () => {
+      const visible = ["main", "dev", "feat"];
+      getState().selectBranch("main", "single", visible);
+      getState().selectBranch("feat", "toggle", visible);
+      expect(getState().selectedBranches).toEqual(["main", "feat"]);
+      getState().selectBranch("main", "toggle", visible);
+      expect(getState().selectedBranches).toEqual(["feat"]);
+    });
+
+    it("range mode without an anchor behaves like single", () => {
+      getState().selectBranch("dev", "range", ["main", "dev"]);
+      expect(getState().selectedBranches).toEqual(["dev"]);
+      expect(getState().lastSelectedBranch).toBe("dev");
+    });
   });
 
   describe("selectTag", () => {
@@ -135,6 +172,23 @@ describe("PanelStore mutual exclusion", () => {
       expect(state.remoteSectionSelected).toBe(false);
       expect(state.selectedBranches).toEqual([]);
       expect(state.selectedCommitHashes).toEqual([]);
+    });
+
+    it("range mode slices between anchor and target", () => {
+      const visible = ["v1", "v2", "v3"];
+      getState().selectTag("v1", "single", visible);
+      getState().selectTag("v3", "range", visible);
+      expect(getState().selectedTags).toEqual(["v1", "v2", "v3"]);
+      expect(getState().lastSelectedTag).toBe("v1");
+    });
+
+    it("toggle mode adds and removes individual tags", () => {
+      const visible = ["v1", "v2", "v3"];
+      getState().selectTag("v1", "single", visible);
+      getState().selectTag("v3", "toggle", visible);
+      expect(getState().selectedTags).toEqual(["v1", "v3"]);
+      getState().selectTag("v1", "toggle", visible);
+      expect(getState().selectedTags).toEqual(["v3"]);
     });
   });
 

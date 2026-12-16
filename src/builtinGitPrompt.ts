@@ -21,7 +21,10 @@ export class BuiltinGitPrompt implements vscode.Disposable {
   private readonly disposables: vscode.Disposable[] = [];
   private asking = false;
 
-  constructor(private readonly log?: (message: string) => void) {
+  private readonly log?: (message: string) => void;
+
+  constructor(log?: (message: string) => void) {
+    this.log = log;
     // A workspace usually settles (folders, git repos) a beat after startup;
     // asking too early can surface before the window is even interactive.
     const timer = setTimeout(() => void this.maybePrompt(), 1_500);

@@ -55,7 +55,10 @@ export class StatusBarController implements vscode.Disposable {
    *   its two views answer instead; the toggle below needs it to decide between
    *   opening and closing.
    */
-  constructor(private readonly isPanelVisible: () => boolean = () => false) {
+  private readonly isPanelVisible: () => boolean;
+
+  constructor(isPanelVisible: () => boolean = () => false) {
+    this.isPanelVisible = isPanelVisible;
     this.item = vscode.window.createStatusBarItem(
       vscode.StatusBarAlignment.Left,
       100,
