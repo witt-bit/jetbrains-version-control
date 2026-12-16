@@ -5,6 +5,7 @@ import type {
   Commit,
   LaneInfo,
 } from "../../shared/types/git";
+import { indexGraphLines } from "../utils/graphViewport";
 
 const COLUMN_WIDTH = 10;
 const ROW_HEIGHT = 28;
@@ -216,10 +217,12 @@ function computeCollapsibleSequences(
 // ── Component ──────────────────────────────────────────────────────
 
 export function GitGraphSvg({
+  maxColumn,
   scrollTop,
   height,
   topOffset = 0,
 }: {
+  maxColumn: number;
   scrollTop: number;
   height: number;
   topOffset?: number;
@@ -233,10 +236,6 @@ export function GitGraphSvg({
     null,
   );
 
-  const maxColumn = Math.max(
-    0,
-    ...Object.values(graphLayout).map((l) => l.column),
-  );
   const svgWidth = (maxColumn + 1) * COLUMN_WIDTH + GRAPH_PADDING * 2;
 
   // Sequence detection on full commits list
@@ -255,7 +254,7 @@ export function GitGraphSvg({
     return { rowIndexByHash: indexMap, visibleSet: set };
   }, [visibleCommits]);
 
-  const { allLines, allNodes } = useMemo(() => {
+  const getVisibleLines = useMemo(() => {
     const lines: Array<{
       key: string;
       fromX: number;
@@ -271,18 +270,6 @@ export function GitGraphSvg({
       targetHash?: string;
       sequenceId?: string;
     }> = [];
-    const nodes: Array<{
-      key: string;
-      cx: number;
-      cy: number;
-      color: string;
-      isMerge: boolean;
-      isHead: boolean;
-    }> = [];
-
-    if (!visibleCommits.length) {
-      return { allLines: lines, allNodes: nodes };
-    }
 
     for (let i = 0; i < visibleCommits.length; i++) {
       const commit = visibleCommits[i];
@@ -292,15 +279,6 @@ export function GitGraphSvg({
       const fromX = colX(lane.column);
       const fromY = rowY(i);
       const color = laneColor(lane.color);
-
-      nodes.push({
-        key: commit.hash,
-        cx: fromX,
-        cy: fromY,
-        color,
-        isMerge: commit.parents.length > 1,
-        isHead: commit.refs.some((r) => r.type === "HEAD"),
-      });
 
       for (const line of lane.lines) {
         let targetHash = line.toCommit;
@@ -401,7 +379,7 @@ export function GitGraphSvg({
       }
     }
 
-    return { allLines: lines, allNodes: nodes };
+    return indexGraphLines(lines);
   }, [
     visibleCommits,
     graphLayout,
@@ -416,27 +394,46 @@ export function GitGraphSvg({
     const viewportTop = scrollTop - overscanPx;
     const viewportBottom = scrollTop + height + overscanPx;
 
-    const lines = allLines
-      .filter((line) => line.maxY >= viewportTop && line.minY <= viewportBottom)
-      .map((line) => ({
-        key: line.key,
-        d: linePath(line.fromX, line.fromY, line.toX, line.toY, line.isStub),
-        color: line.color,
-        isStub: line.isStub,
-        isDashed: line.isDashed,
-        fromHash: line.fromHash,
-        targetHash: line.targetHash,
-        sequenceId: line.sequenceId,
-        toX: line.toX,
-        toY: line.toY,
-      }));
+    const lines = getVisibleLines(viewportTop, viewportBottom).map((line) => ({
+      key: line.key,
+      d: linePath(line.fromX, line.fromY, line.toX, line.toY, line.isStub),
+      color: line.color,
+      isStub: line.isStub,
+      isDashed: line.isDashed,
+      fromHash: line.fromHash,
+      targetHash: line.targetHash,
+      sequenceId: line.sequenceId,
+      toX: line.toX,
+      toY: line.toY,
+    }));
 
-    const nodes = allNodes.filter(
-      (node) => node.cy >= viewportTop && node.cy <= viewportBottom,
+    // Nodes are one per visible row, so index them by row range directly
+    // instead of scanning the full history.
+    const firstRow = Math.max(
+      0,
+      Math.ceil((viewportTop - rowY(0)) / ROW_HEIGHT),
     );
+    const lastRow = Math.min(
+      visibleCommits.length - 1,
+      Math.floor((viewportBottom - rowY(0)) / ROW_HEIGHT),
+    );
+    const nodes = [];
+    for (let i = firstRow; i <= lastRow; i++) {
+      const commit = visibleCommits[i];
+      const lane = graphLayout[commit.hash];
+      if (!lane) continue;
+      nodes.push({
+        key: commit.hash,
+        cx: colX(lane.column),
+        cy: rowY(i),
+        color: laneColor(lane.color),
+        isMerge: commit.parents.length > 1,
+        isHead: commit.refs.some((r) => r.type === "HEAD"),
+      });
+    }
 
     return { visibleLines: lines, visibleNodes: nodes };
-  }, [allLines, allNodes, height, scrollTop]);
+  }, [getVisibleLines, visibleCommits, graphLayout, height, scrollTop]);
 
   return (
     <svg

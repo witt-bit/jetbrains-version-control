@@ -65,9 +65,11 @@ function saveColumnWidths(widths: ColumnWidths): void {
 }
 
 export function CommitList({
+  maxColumn,
   onScroll,
   onHeaderHeight,
 }: {
+  maxColumn: number;
   onScroll?: (scrollTop: number) => void;
   onHeaderHeight?: (height: number) => void;
 }) {
@@ -116,10 +118,6 @@ export function CommitList({
     setContextMenu(null);
   }, []);
 
-  const maxColumn = Math.max(
-    0,
-    ...Object.values(graphLayout).map((l) => l.column),
-  );
   const graphWidth = (maxColumn + 1) * COLUMN_WIDTH + GRAPH_PADDING * 2;
 
   // Compute per-row max column considering ALL lanes passing through each row

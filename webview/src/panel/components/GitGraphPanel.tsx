@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { usePanelStore } from "../../shared/store/panel-store";
+import { getMaxGraphColumn } from "../utils/graphViewport";
 import { CommitList } from "./CommitList";
 import { GitGraphSvg } from "./GitGraphSvg";
 
@@ -7,6 +9,11 @@ export function GitGraphPanel() {
   const [containerHeight, setContainerHeight] = useState(600);
   const [headerHeight, setHeaderHeight] = useState(0);
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const graphLayout = usePanelStore((s) => s.graphLayout);
+  const maxColumn = useMemo(
+    () => getMaxGraphColumn(graphLayout),
+    [graphLayout],
+  );
 
   useEffect(() => {
     const node = containerRef.current;
@@ -36,8 +43,13 @@ export function GitGraphPanel() {
         minHeight: 0,
       }}
     >
-      <CommitList onScroll={setScrollTop} onHeaderHeight={setHeaderHeight} />
+      <CommitList
+        maxColumn={maxColumn}
+        onScroll={setScrollTop}
+        onHeaderHeight={setHeaderHeight}
+      />
       <GitGraphSvg
+        maxColumn={maxColumn}
         scrollTop={scrollTop}
         height={svgHeight > 0 ? svgHeight : 0}
         topOffset={headerHeight}
