@@ -13,21 +13,32 @@ export class CommitViewProvider implements vscode.WebviewViewProvider {
   private badgeTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly disposables: vscode.Disposable[] = [];
 
+  private readonly extensionUri: vscode.Uri;
+  private readonly messageRouter: MessageRouter;
+  private readonly caches: GitCache[];
+  private readonly gitServices: GitService[];
+  /**
+   * Hidden TreeView in the same container that carries the activity bar
+   * badge. `WebviewView.badge` only exists once the view is resolved — the
+   * first time the user opens it — so before that first click the badge
+   * could never appear (microsoft/vscode#146330). `TreeView.badge` reaches
+   * the container icon without any resolution, so it is the sole badge
+   * source.
+   */
+  private readonly badgeView: vscode.TreeView<never>;
+
   constructor(
-    private readonly extensionUri: vscode.Uri,
-    private readonly messageRouter: MessageRouter,
-    private readonly caches: GitCache[] = [],
-    private readonly gitServices: GitService[] = [],
-    /**
-     * Hidden TreeView in the same container that carries the activity bar
-     * badge. `WebviewView.badge` only exists once the view is resolved — the
-     * first time the user opens it — so before that first click the badge
-     * could never appear (microsoft/vscode#146330). `TreeView.badge` reaches
-     * the container icon without any resolution, so it is the sole badge
-     * source.
-     */
-    private readonly badgeView: vscode.TreeView<never>,
+    extensionUri: vscode.Uri,
+    messageRouter: MessageRouter,
+    caches: GitCache[] = [],
+    gitServices: GitService[] = [],
+    badgeView: vscode.TreeView<never>,
   ) {
+    this.extensionUri = extensionUri;
+    this.messageRouter = messageRouter;
+    this.caches = caches;
+    this.gitServices = gitServices;
+    this.badgeView = badgeView;
     this.disposables.push(
       this.messageRouter.onBroadcast((event) => {
         if (event === "commitStateChanged" || event === "gitStateChanged") {

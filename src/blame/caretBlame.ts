@@ -56,10 +56,12 @@ export class CaretBlameController implements vscode.Disposable {
   private messageMaxLength: number;
   private dateFormat: string;
 
-  constructor(
-    private readonly services: GitServiceEntry[],
-    private readonly messageRouter: MessageRouter,
-  ) {
+  private readonly services: GitServiceEntry[];
+  private readonly messageRouter: MessageRouter;
+
+  constructor(services: GitServiceEntry[], messageRouter: MessageRouter) {
+    this.services = services;
+    this.messageRouter = messageRouter;
     const config = vscode.workspace.getConfiguration("jgc.caretBlame");
     this.enabled = config.get<boolean>("enabled", true);
     this.format = config.get<string>("format", CARET_BLAME_DEFAULT_FORMAT);

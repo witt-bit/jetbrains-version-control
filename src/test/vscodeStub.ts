@@ -74,6 +74,13 @@ const STUB_SOURCE = `
     constructor(id) { this.id = id; }
   };
 
+  export const Range = class {
+    constructor(start, end) {
+      this.start = start;
+      this.end = end;
+    }
+  };
+
   export const EventEmitter = class {
     constructor() { this.listeners = new Set(); }
     get event() {
@@ -174,6 +181,7 @@ const STUB_SOURCE = `
     TabInputTextDiff,
     MarkdownString,
     ThemeColor,
+    Range,
     EventEmitter,
     RelativePattern,
   };
