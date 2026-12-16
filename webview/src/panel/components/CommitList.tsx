@@ -31,6 +31,39 @@ const DEFAULT_COLUMN_WIDTHS: ColumnWidths = {
   hash: 70,
 };
 
+const COLUMN_WIDTHS_KEY = "panelColumnWidths";
+
+function loadColumnWidths(): ColumnWidths {
+  try {
+    const raw = localStorage.getItem(COLUMN_WIDTHS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Record<string, unknown>;
+      const pick = (key: keyof ColumnWidths) => {
+        const value = parsed[key];
+        return typeof value === "number" && Number.isFinite(value)
+          ? Math.max(40, value)
+          : DEFAULT_COLUMN_WIDTHS[key];
+      };
+      return {
+        author: pick("author"),
+        date: pick("date"),
+        hash: pick("hash"),
+      };
+    }
+  } catch {
+    // ignore
+  }
+  return DEFAULT_COLUMN_WIDTHS;
+}
+
+function saveColumnWidths(widths: ColumnWidths): void {
+  try {
+    localStorage.setItem(COLUMN_WIDTHS_KEY, JSON.stringify(widths));
+  } catch {
+    // ignore
+  }
+}
+
 export function CommitList({
   onScroll,
   onHeaderHeight,
@@ -46,9 +79,8 @@ export function CommitList({
   const selectCommit = usePanelStore((s) => s.selectCommit);
 
   const parentRef = useRef<HTMLDivElement>(null);
-  const [columnWidths, setColumnWidths] = useState<ColumnWidths>(
-    DEFAULT_COLUMN_WIDTHS,
-  );
+  const [columnWidths, setColumnWidths] =
+    useState<ColumnWidths>(loadColumnWidths);
   const visibleColumns = usePanelStore((s) => s.visibleColumns);
   const [headerMenu, setHeaderMenu] = useState<{
     x: number;
@@ -324,6 +356,7 @@ export function CommitList({
 
       const onMouseUp = () => {
         setResizing(null);
+        saveColumnWidths(columnWidthsRef.current);
         document.body.style.cursor = "";
         document.body.style.userSelect = "";
         document.removeEventListener("mousemove", onMouseMove);

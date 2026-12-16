@@ -304,3 +304,30 @@ describe("server-side filters", () => {
     expect(getState().pendingSelectionFromFilter).toEqual(["b".repeat(40)]);
   });
 });
+
+describe("Column layout persistence", () => {
+  beforeEach(() => {
+    const store = new Map<string, string>();
+    vi.stubGlobal("localStorage", {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        store.set(key, value);
+      },
+    });
+  });
+
+  it("persists column visibility to localStorage", () => {
+    usePanelStore.setState({
+      visibleColumns: { author: true, date: true, hash: true },
+    });
+    getState().toggleColumnVisibility("author");
+    expect(getState().visibleColumns.author).toBe(false);
+    const raw = localStorage.getItem("panelVisibleColumns");
+    expect(raw).toBeTruthy();
+    expect(JSON.parse(raw as string)).toEqual({
+      author: false,
+      date: true,
+      hash: true,
+    });
+  });
+});

@@ -19,6 +19,30 @@ interface PanelFilter {
   file: string;
 }
 
+/** Persisted column visibility of the commit list header. */
+const VISIBLE_COLUMNS_KEY = "panelVisibleColumns";
+
+function loadVisibleColumns(): {
+  author: boolean;
+  date: boolean;
+  hash: boolean;
+} {
+  try {
+    const raw = localStorage.getItem(VISIBLE_COLUMNS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Record<string, unknown>;
+      return {
+        author: parsed.author !== false,
+        date: parsed.date !== false,
+        hash: parsed.hash !== false,
+      };
+    }
+  } catch {
+    // ignore
+  }
+  return { author: true, date: true, hash: true };
+}
+
 interface PanelStore {
   commits: Commit[];
   /** Commits filtered by search/author (client-side). Graph layout uses full `commits`. */
@@ -228,7 +252,7 @@ export const usePanelStore = create<PanelStore>((set, get) => ({
   hoveredColumn: null,
   commitFiles: [],
   selectedFilePath: null,
-  visibleColumns: { author: true, date: true, hash: true },
+  visibleColumns: loadVisibleColumns(),
   rangeOldest: null,
   rangeNewest: null,
   selectedBranches: [],
@@ -805,12 +829,21 @@ export const usePanelStore = create<PanelStore>((set, get) => ({
   },
 
   toggleColumnVisibility(column: "author" | "date" | "hash") {
-    set((state) => ({
-      visibleColumns: {
+    set((state) => {
+      const visibleColumns = {
         ...state.visibleColumns,
         [column]: !state.visibleColumns[column],
-      },
-    }));
+      };
+      try {
+        localStorage.setItem(
+          VISIBLE_COLUMNS_KEY,
+          JSON.stringify(visibleColumns),
+        );
+      } catch {
+        // ignore
+      }
+      return { visibleColumns };
+    });
   },
 
   toggleBranchGroupByDirectory() {
