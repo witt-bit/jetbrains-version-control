@@ -12,6 +12,7 @@ import {
   splitStatusPaths,
   unquoteGitPath,
 } from "./pathUtils";
+import { shelveSelectedPaths } from "./shelve";
 import type {
   BlameLine,
   BranchInfo,
@@ -74,8 +75,11 @@ const LOG_FORMAT = [
 
 export class GitService {
   readonly cache = new GitCache();
+  private readonly cwd: string;
 
-  constructor(private readonly cwd: string) {}
+  constructor(cwd: string) {
+    this.cwd = cwd;
+  }
 
   /** The repository root every git command runs against. */
   get root(): string {
@@ -1733,61 +1737,28 @@ export class GitService {
 
   async shelveChanges(message: string, filePaths?: string[]): Promise<void> {
     if (filePaths && filePaths.length > 0) {
-      // Strategy: to stash only specific files without pulling in other staged files,
-      // we need to temporarily reset the index, stage only our target files, then stash.
-
-      // 1. Save current index state by creating a temporary stash of the index
-      //    We use a different approach: reset index, add targets, stash, restore index.
-
-      // Get current status to know what's staged
-      const statusBefore = await this.execGit(["status", "--porcelain=v1"]);
-      const previouslyStaged: string[] = [];
-      for (const line of statusBefore.split("\n")) {
-        if (line.length < 4) continue;
-        const indexStatus = line[0];
-        if (indexStatus !== " " && indexStatus !== "?" && indexStatus !== "!") {
-          const rest = line.substring(3);
-          const { path: filePath } = splitStatusPaths(rest);
-          previouslyStaged.push(filePath);
-        }
-      }
-
-      // 2. Reset the index (unstage everything) without touching working tree
-      try {
-        await this.execGit(["reset", "HEAD"]);
-      } catch {
-        // May fail if there's no HEAD (initial commit) — that's ok
-      }
-
-      // 3. Stage only the target files
-      await this.execGit(["add", "--", ...filePaths]);
-
-      // 4. Stash only the staged files
-      await this.execGit([
-        "stash",
-        "push",
-        "--staged",
-        "-m",
-        message || "Shelved changes",
-      ]);
-
-      // 5. Re-stage previously staged files (that weren't stashed)
-      const remainingToStage = previouslyStaged.filter(
-        (f) => !filePaths.includes(f),
-      );
-      if (remainingToStage.length > 0) {
-        try {
-          await this.execGit(["add", "--", ...remainingToStage]);
-        } catch {
-          // Some files may no longer exist, ignore errors
-        }
-      }
+      await this.shelveSelectedFiles(message, filePaths);
     } else {
       // Stash all changes including untracked
       const args = ["stash", "push", "-m", message || "Shelved changes", "-u"];
       await this.execGit(args);
     }
     this.invalidateCache();
+  }
+
+  /**
+   * Shelve only the given paths and leave every other staged / unstaged change
+   * untouched. See `shelveSelectedPaths` for why the index has to be faked.
+   */
+  private async shelveSelectedFiles(
+    message: string,
+    filePaths: string[],
+  ): Promise<void> {
+    await shelveSelectedPaths(
+      (args, env) => this.execGit(args, MAX_BUFFER, env),
+      message,
+      filePaths,
+    );
   }
 
   async unshelveChanges(stashId: string, drop = true): Promise<void> {
