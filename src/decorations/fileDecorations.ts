@@ -26,12 +26,18 @@ export class FileDecorationController
   private readonly registration: vscode.Disposable;
   private states = new Map<string, FileDecorationState>();
   private enabled = true;
+  private readonly root: string;
+  private readonly service: GitService;
+  private readonly log?: (message: string) => void;
 
   constructor(
-    private readonly root: string,
-    private readonly service: GitService,
-    private readonly log?: (message: string) => void,
+    root: string,
+    service: GitService,
+    log?: (message: string) => void,
   ) {
+    this.root = root;
+    this.service = service;
+    this.log = log;
     this.registration = vscode.window.registerFileDecorationProvider(this);
   }
 

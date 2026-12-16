@@ -15,11 +15,18 @@ export class GitWatcher implements vscode.Disposable {
    */
   readonly onDidChangeState = this.stateEmitter.event;
 
+  private readonly workspaceRoots: string[];
+  private readonly messageRouter: MessageRouter;
+  private readonly invalidateCaches: () => void;
+
   constructor(
-    private readonly workspaceRoots: string[],
-    private readonly messageRouter: MessageRouter,
-    private readonly invalidateCaches: () => void,
+    workspaceRoots: string[],
+    messageRouter: MessageRouter,
+    invalidateCaches: () => void,
   ) {
+    this.workspaceRoots = workspaceRoots;
+    this.messageRouter = messageRouter;
+    this.invalidateCaches = invalidateCaches;
     this.setupFileWatchers();
     this.setupEditorWatchers();
   }

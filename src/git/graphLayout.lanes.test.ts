@@ -118,8 +118,8 @@ describe("computeGraphLayout lanes", () => {
       commit("c", ["d"]),
       commit("d", []),
     ]);
-    assert.equal(layout.graphData.lanes["a"].column, 0);
-    assert.equal(layout.graphData.lanes["c"].column, 0);
+    assert.equal(layout.graphData.lanes.a.column, 0);
+    assert.equal(layout.graphData.lanes.c.column, 0);
   });
 
   it("colors commits from their branch, then falls back to a rotating index", () => {

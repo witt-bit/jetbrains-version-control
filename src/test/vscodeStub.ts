@@ -16,6 +16,101 @@ import { registerHooks } from "node:module";
  */
 let installed = false;
 
+const STUB_SOURCE = `
+  const stub = () => globalThis.__vscodeStub ?? {};
+
+  export const Uri = {
+    parse: (s) => ({ scheme: "data", toString: () => s, fsPath: s }),
+    file: (s) => ({ scheme: "file", fsPath: s, path: s, toString: () => "file://" + s }),
+    joinPath: (base, ...parts) => {
+      const fsPath = [base?.fsPath ?? "", ...parts].join("/");
+      return { scheme: "file", fsPath, path: fsPath, toString: () => "file://" + fsPath };
+    },
+  };
+
+  export const ColorThemeKind = { Light: 1, Dark: 2, HighContrast: 3 };
+  export const ConfigurationTarget = { Global: 1, Workspace: 2, WorkspaceFolder: 3 };
+  export const StatusBarAlignment = { Left: 1, Right: 2 };
+  export const ProgressLocation = { SourceControl: 1, Window: 10, Notification: 15 };
+  export const ViewColumn = { Active: -1, Beside: -2, One: 1, Two: 2 };
+  export const TreeItemCollapsibleState = { None: 0, Collapsed: 1, Expanded: 2 };
+
+  export const MarkdownString = class {
+    constructor(value = "") { this.value = value; }
+  };
+
+  export const ThemeColor = class {
+    constructor(id) { this.id = id; }
+  };
+
+  export const EventEmitter = class {
+    constructor() { this.listeners = new Set(); }
+    get event() {
+      return (listener) => {
+        this.listeners.add(listener);
+        return { dispose: () => this.listeners.delete(listener) };
+      };
+    }
+    fire(value) {
+      for (const listener of [...this.listeners]) listener(value);
+    }
+    dispose() {
+      this.listeners.clear();
+    }
+  };
+
+  export const RelativePattern = class {
+    constructor(base, pattern) {
+      this.base = base;
+      this.pattern = pattern;
+    }
+  };
+
+  export const window = new Proxy({}, {
+    get: (_t, prop) => stub().window?.[prop],
+  });
+  export const workspace = new Proxy({}, {
+    get: (_t, prop) => stub().workspace?.[prop],
+  });
+  export const l10n = {
+    t: (message, ...args) => {
+      let text = stub().l10n?.t?.(message) ?? message;
+      args.forEach((value, index) => {
+        text = text.replaceAll("{" + index + "}", String(value));
+      });
+      return text;
+    },
+  };
+  export const commands = new Proxy({}, {
+    get: (_t, prop) => stub().commands?.[prop],
+  });
+  export const env = new Proxy({}, {
+    get: (_t, prop) => stub().env?.[prop],
+  });
+  export const extensions = new Proxy({}, {
+    get: (_t, prop) => stub().extensions?.[prop],
+  });
+  export default {
+    Uri,
+    window,
+    workspace,
+    l10n,
+    commands,
+    env,
+    extensions,
+    ColorThemeKind,
+    ConfigurationTarget,
+    StatusBarAlignment,
+    ProgressLocation,
+    ViewColumn,
+    TreeItemCollapsibleState,
+    MarkdownString,
+    ThemeColor,
+    EventEmitter,
+    RelativePattern,
+  };
+`;
+
 export function installVscodeStub(
   initial: Record<string, unknown> = {},
 ): Record<string, unknown> {
@@ -37,42 +132,7 @@ export function installVscodeStub(
           return {
             format: "module",
             shortCircuit: true,
-            source: `
-              const stub = () => globalThis.__vscodeStub ?? {};
-              export const Uri = {
-                parse: (s) => ({ scheme: "data", toString: () => s, fsPath: s }),
-                joinPath: (base, ...parts) => ({
-                  fsPath: [base?.fsPath ?? "", ...parts].join("/"),
-                  toString: () => [base?.fsPath ?? "", ...parts].join("/"),
-                }),
-              };
-              export const ColorThemeKind = { Light: 1, Dark: 2, HighContrast: 3 };
-              export const MarkdownString = class {
-                constructor(value = "") { this.value = value; }
-              };
-              export const window = new Proxy({}, {
-                get: (_t, prop) => stub().window?.[prop],
-              });
-              export const workspace = new Proxy({}, {
-                get: (_t, prop) => stub().workspace?.[prop],
-              });
-              export const l10n = {
-                t: (message, ...args) => {
-                  let text = stub().l10n?.t?.(message) ?? message;
-                  args.forEach((value, index) => {
-                    text = text.replaceAll("{" + index + "}", String(value));
-                  });
-                  return text;
-                },
-              };
-              export const commands = new Proxy({}, {
-                get: (_t, prop) => stub().commands?.[prop],
-              });
-              export const env = new Proxy({}, {
-                get: (_t, prop) => stub().env?.[prop],
-              });
-              export default { Uri, window, workspace, l10n, commands };
-            `,
+            source: STUB_SOURCE,
           };
         }
         return nextLoad(url, context);
