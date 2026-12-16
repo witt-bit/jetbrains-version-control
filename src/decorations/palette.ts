@@ -1,5 +1,5 @@
 import * as vscode from "vscode";
-import { parseHex } from "./png";
+import { parseHex } from "./png.ts";
 
 /** Git states a file can be painted with; mirror IDEA's File Status Colors. */
 export type DecoState =

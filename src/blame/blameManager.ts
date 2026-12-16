@@ -1,10 +1,10 @@
 import * as path from "node:path";
 import * as vscode from "vscode";
-import { blameBoxStyle, blankBlameBox } from "../decorations/box";
-import type { GitService } from "../git/gitService";
-import type { BlameLine } from "../git/types";
-import type { MessageRouter } from "../messages/messageRouter";
-import { GIT_BRAINS_SCHEME } from "../views/gitContentProvider";
+import { blameBoxStyle, blankBlameBox } from "../decorations/box.ts";
+import type { GitService } from "../git/gitService.ts";
+import type { BlameLine } from "../git/types.ts";
+import type { MessageRouter } from "../messages/messageRouter.ts";
+import { GIT_BRAINS_SCHEME } from "../views/gitContentProvider.ts";
 
 interface BlameState {
   decorationType: vscode.TextEditorDecorationType;

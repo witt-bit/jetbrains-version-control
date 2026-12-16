@@ -3,13 +3,13 @@ import {
   buildCommitPrompt,
   type PromptFile,
   type StyleReference,
-} from "./prompt";
+} from "./prompt.ts";
 
 export {
   buildCommitPrompt,
   type PromptFile,
   type StyleReference,
-} from "./prompt";
+} from "./prompt.ts";
 
 /**
  * AI-generated commit messages, built on the neutral `vscode.lm` layer:

@@ -1,4 +1,4 @@
-import type { BlameLine } from "../git/types";
+import type { BlameLine } from "../git/types.ts";
 
 /** Cap on the ${message} part; longer summaries end with an ellipsis. */
 export const CARET_BLAME_MAX_MESSAGE_CHARS = 50;

@@ -1,46 +1,49 @@
 import * as nodefs from "node:fs/promises";
 import * as path from "node:path";
 import * as vscode from "vscode";
-import { AiCommitMessageController, type PromptFile } from "./ai/commitMessage";
-import { BlameManager } from "./blame/blameManager";
-import { CaretBlameController } from "./blame/caretBlame";
-import { BuiltinGitPrompt } from "./builtinGitPrompt";
-import { jumpToSourceFromDiffEditor } from "./commands/jumpToSource";
-import { registerMarkerActions } from "./commands/markerActions";
-import { FileDecorationController } from "./decorations/fileDecorations";
-import { GutterMarkers, type RepoEntry } from "./decorations/gutterMarkers";
-import { loadMarkerIcons } from "./decorations/markerHover";
-import { registerMarkerHoverProvider } from "./decorations/markerHoverProvider";
-import { createMarkerPopup } from "./decorations/markerPopup";
-import { registerAiProbe } from "./dev/aiProbe";
-import { patchFileName } from "./git/exportFileName";
-import { GitService } from "./git/gitService";
-import { runSetupScript } from "./git/setupScript";
-import type { DiffFile, LaneSnapshot } from "./git/types";
-import { parseWorktreeConflict } from "./git/worktreeConflict";
+import {
+  AiCommitMessageController,
+  type PromptFile,
+} from "./ai/commitMessage.ts";
+import { BlameManager } from "./blame/blameManager.ts";
+import { CaretBlameController } from "./blame/caretBlame.ts";
+import { BuiltinGitPrompt } from "./builtinGitPrompt.ts";
+import { jumpToSourceFromDiffEditor } from "./commands/jumpToSource.ts";
+import { registerMarkerActions } from "./commands/markerActions.ts";
+import { FileDecorationController } from "./decorations/fileDecorations.ts";
+import { GutterMarkers, type RepoEntry } from "./decorations/gutterMarkers.ts";
+import { loadMarkerIcons } from "./decorations/markerHover.ts";
+import { registerMarkerHoverProvider } from "./decorations/markerHoverProvider.ts";
+import { createMarkerPopup } from "./decorations/markerPopup.ts";
+import { registerAiProbe } from "./dev/aiProbe.ts";
+import { patchFileName } from "./git/exportFileName.ts";
+import { GitService } from "./git/gitService.ts";
+import { runSetupScript } from "./git/setupScript.ts";
+import type { DiffFile, LaneSnapshot } from "./git/types.ts";
+import { parseWorktreeConflict } from "./git/worktreeConflict.ts";
 import {
   buildIncludeFileContent,
   copyIncludedFiles,
   parseIncludePatterns,
-} from "./git/worktreeInclude";
-import { MessageRouter } from "./messages/messageRouter";
+} from "./git/worktreeInclude.ts";
+import { MessageRouter } from "./messages/messageRouter.ts";
 import { ErrorCode } from "./messages/protocol.ts";
-import { StatusBarController } from "./statusBar";
-import { ChangesViewProvider } from "./views/changesViewProvider";
-import { CommitViewProvider } from "./views/commitViewProvider";
-import { ConflictsManager } from "./views/conflictsManager";
-import { DiffEditorManager } from "./views/diffEditorManager";
+import { StatusBarController } from "./statusBar.ts";
+import { ChangesViewProvider } from "./views/changesViewProvider.ts";
+import { CommitViewProvider } from "./views/commitViewProvider.ts";
+import { ConflictsManager } from "./views/conflictsManager.ts";
+import { DiffEditorManager } from "./views/diffEditorManager.ts";
 import {
   GIT_BRAINS_SCHEME,
   GitContentProvider,
-} from "./views/gitContentProvider";
-import { GitLogViewProvider } from "./views/gitLogViewProvider";
-import { MergeEditorManager } from "./views/mergeEditorManager";
-import { PushPanel } from "./views/pushPanel";
-import type { RollbackFileInfo } from "./views/rollbackPanel";
-import { RollbackPanel } from "./views/rollbackPanel";
-import { WorktreeViewProvider } from "./views/worktreeViewProvider";
-import { GitWatcher } from "./watchers/gitWatcher";
+} from "./views/gitContentProvider.ts";
+import { GitLogViewProvider } from "./views/gitLogViewProvider.ts";
+import { MergeEditorManager } from "./views/mergeEditorManager.ts";
+import { PushPanel } from "./views/pushPanel.ts";
+import type { RollbackFileInfo } from "./views/rollbackPanel.ts";
+import { RollbackPanel } from "./views/rollbackPanel.ts";
+import { WorktreeViewProvider } from "./views/worktreeViewProvider.ts";
+import { GitWatcher } from "./watchers/gitWatcher.ts";
 
 const NOT_GIT_REPO = { status: "not_git_repo" as const, data: null };
 

@@ -1,5 +1,5 @@
 import * as vscode from "vscode";
-import { solidColorPng } from "./png";
+import { solidColorPng } from "./png.ts";
 
 let pixelUri: vscode.Uri | undefined;
 

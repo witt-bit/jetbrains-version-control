@@ -1,5 +1,5 @@
 import * as vscode from "vscode";
-import { GIT_BRAINS_SCHEME } from "../views/gitContentProvider";
+import { GIT_BRAINS_SCHEME } from "../views/gitContentProvider.ts";
 
 /**
  * Diff sides are served by our `git-brains:` content provider, so opening a side

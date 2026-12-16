@@ -1,5 +1,5 @@
 import * as vscode from "vscode";
-import type { GitService } from "../git/gitService";
+import type { GitService } from "../git/gitService.ts";
 
 export const GIT_BRAINS_SCHEME = "git-brains";
 

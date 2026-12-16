@@ -1,8 +1,8 @@
 import * as vscode from "vscode";
-import type { GitCache } from "../git/cache";
-import type { GitService } from "../git/gitService";
-import type { MessageRouter } from "../messages/messageRouter";
-import { getWebviewHtml } from "./html";
+import type { GitCache } from "../git/cache.ts";
+import type { GitService } from "../git/gitService.ts";
+import type { MessageRouter } from "../messages/messageRouter.ts";
+import { getWebviewHtml } from "./html.ts";
 
 /** Coalesces the many `commitStateChanged`/`gitStateChanged` broadcasts */
 const BADGE_REFRESH_DEBOUNCE = 300;

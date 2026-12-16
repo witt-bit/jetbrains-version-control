@@ -1,6 +1,6 @@
 import * as path from "node:path";
-import type { FileStatus } from "../git/types";
-import type { DecoState } from "./palette";
+import type { FileStatus } from "../git/types.ts";
+import type { DecoState } from "./palette.ts";
 
 /**
  * Mapping from `git status --porcelain=v1` to the palette, kept free of

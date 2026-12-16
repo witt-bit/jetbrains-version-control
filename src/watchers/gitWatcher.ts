@@ -1,6 +1,6 @@
 import * as path from "node:path";
 import * as vscode from "vscode";
-import type { MessageRouter } from "../messages/messageRouter";
+import type { MessageRouter } from "../messages/messageRouter.ts";
 
 type Scope = "all" | "branches" | "status" | "mergeState" | "log";
 

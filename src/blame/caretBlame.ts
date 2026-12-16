@@ -1,16 +1,16 @@
 import * as path from "node:path";
 import * as vscode from "vscode";
-import type { GitService } from "../git/gitService";
-import type { BlameLine } from "../git/types";
-import type { MessageRouter } from "../messages/messageRouter";
-import { formatBlameDate } from "./blameManager";
+import type { GitService } from "../git/gitService.ts";
+import type { BlameLine } from "../git/types.ts";
+import type { MessageRouter } from "../messages/messageRouter.ts";
+import { formatBlameDate } from "./blameManager.ts";
 import {
   CARET_BLAME_DEFAULT_FORMAT,
   CARET_BLAME_MAX_MESSAGE_CHARS,
   type CaretBlameIdentity,
   caretBlameText,
   isOwnCommit,
-} from "./caretBlameText";
+} from "./caretBlameText.ts";
 
 interface GitServiceEntry {
   root: string;

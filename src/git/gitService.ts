@@ -3,16 +3,16 @@ import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
 import { promisify } from "node:util";
-import { parseRemoteBranchLines } from "./branchParsing";
-import { GitCache } from "./cache";
-import { computeGraphLayout } from "./graphLayout";
+import { parseRemoteBranchLines } from "./branchParsing.ts";
+import { GitCache } from "./cache.ts";
+import { computeGraphLayout } from "./graphLayout.ts";
 import {
   parseDiffGitHeader,
   parseDiffNameStatus,
   splitStatusPaths,
   unquoteGitPath,
-} from "./pathUtils";
-import { shelveSelectedPaths } from "./shelve";
+} from "./pathUtils.ts";
+import { shelveSelectedPaths } from "./shelve.ts";
 import type {
   BlameLine,
   BranchInfo,
@@ -29,8 +29,8 @@ import type {
   TagInfo,
   WorkingTreeFile,
   WorktreeInfo,
-} from "./types";
-import { WORKTREE_INCLUDE_FILE } from "./worktreeInclude";
+} from "./types.ts";
+import { WORKTREE_INCLUDE_FILE } from "./worktreeInclude.ts";
 
 const execFileAsync = promisify(execFile);
 

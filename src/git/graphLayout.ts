@@ -4,7 +4,7 @@ import type {
   LaneInfo,
   LaneLine,
   LaneSnapshot,
-} from "./types";
+} from "./types.ts";
 
 /** Stable color index for a branch name, so the same branch keeps its color
  * across reloads and paging instead of depending on lane-allocation order. */

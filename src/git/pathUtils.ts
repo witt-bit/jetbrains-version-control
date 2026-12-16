@@ -1,4 +1,4 @@
-import type { DiffFile } from "./types";
+import type { DiffFile } from "./types.ts";
 
 const BACKSLASH = 0x5c;
 const QUOTE = 0x22;

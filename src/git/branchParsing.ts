@@ -1,4 +1,4 @@
-import type { BranchInfo } from "./types";
+import type { BranchInfo } from "./types.ts";
 
 /** Field separator used by `git branch --format` output (a real NUL byte). */
 const FIELD_SEP = "\x00";

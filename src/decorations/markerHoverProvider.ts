@@ -1,7 +1,7 @@
 import * as vscode from "vscode";
-import type { GutterMarkers } from "./gutterMarkers";
-import { blockAtLine, buildCard } from "./markerCard";
-import { hoverFor } from "./markerHover";
+import type { GutterMarkers } from "./gutterMarkers.ts";
+import { blockAtLine, buildCard } from "./markerCard.ts";
+import { hoverFor } from "./markerHover.ts";
 
 /**
  * Serves the change-marker hover cards: hovering anywhere on a changed line

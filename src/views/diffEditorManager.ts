@@ -1,7 +1,7 @@
 import * as vscode from "vscode";
-import type { GitService } from "../git/gitService";
-import type { DiffFile } from "../git/types";
-import { GIT_BRAINS_SCHEME } from "./gitContentProvider";
+import type { GitService } from "../git/gitService.ts";
+import type { DiffFile } from "../git/types.ts";
+import { GIT_BRAINS_SCHEME } from "./gitContentProvider.ts";
 
 export class DiffEditorManager {
   /** Current diff navigation state */

@@ -34,16 +34,22 @@ export function useListKeyboardNavigation<T>(
         currentIdx = items.indexOf(selected[selected.length - 1]);
       }
       if (currentIdx === -1) {
-        // No selection yet: start from anchor or from top/bottom.
+        // No selection yet: start from the anchor if there is one.
         const anchor = getAnchor();
-        currentIdx = anchor
-          ? items.indexOf(anchor)
-          : e.key === "ArrowDown"
-            ? 0
-            : items.length - 1;
-        if (currentIdx === -1) {
-          currentIdx = e.key === "ArrowDown" ? 0 : items.length - 1;
+        if (anchor) {
+          currentIdx = items.indexOf(anchor);
         }
+      }
+
+      const mode = e.shiftKey ? "range" : "single";
+      if (currentIdx === -1) {
+        // Nothing selected and no anchor: land on the first/last item instead
+        // of skipping it (moving from a phantom index 0 selected the second
+        // row on the very first ArrowDown).
+        const target =
+          e.key === "ArrowDown" ? items[0] : items[items.length - 1];
+        onSelect(target, mode);
+        return;
       }
 
       const nextIdx =
@@ -52,7 +58,6 @@ export function useListKeyboardNavigation<T>(
           : Math.max(currentIdx - 1, 0);
 
       const target = items[nextIdx];
-      const mode = e.shiftKey ? "range" : "single";
       onSelect(target, mode);
     },
     [items, getSelected, getAnchor, onSelect],

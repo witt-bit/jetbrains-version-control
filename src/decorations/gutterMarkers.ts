@@ -1,9 +1,13 @@
 import * as path from "node:path";
 import * as vscode from "vscode";
-import type { GitService } from "../git/gitService";
-import { type ChangeBlock, changeBlocks, classifyFromBlocks } from "./lineDiff";
-import type { GutterState } from "./palette";
-import { readStateColor } from "./palette";
+import type { GitService } from "../git/gitService.ts";
+import {
+  type ChangeBlock,
+  changeBlocks,
+  classifyFromBlocks,
+} from "./lineDiff.ts";
+import type { GutterState } from "./palette.ts";
+import { readStateColor } from "./palette.ts";
 
 /** A repository root together with the service that talks to it. */
 export interface RepoEntry {

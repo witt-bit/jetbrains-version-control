@@ -1,7 +1,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import * as vscode from "vscode";
-import type { MarkerCard } from "./markerCard";
+import type { MarkerCard } from "./markerCard.ts";
 
 /**
  * Turns a `MarkerCard` into the markdown carried by the gutter-marker hover

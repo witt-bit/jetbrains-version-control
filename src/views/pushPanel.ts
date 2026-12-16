@@ -1,6 +1,6 @@
 import * as vscode from "vscode";
-import type { MessageRouter } from "../messages/messageRouter";
-import { getWebviewHtml } from "./html";
+import type { MessageRouter } from "../messages/messageRouter.ts";
+import { getWebviewHtml } from "./html.ts";
 
 /**
  * Opens a "Push Commits" webview panel in an editor tab,

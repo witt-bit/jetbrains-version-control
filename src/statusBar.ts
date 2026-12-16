@@ -1,7 +1,7 @@
 import * as path from "node:path";
 import * as vscode from "vscode";
-import type { RepoEntry } from "./decorations/gutterMarkers";
-import type { GitService } from "./git/gitService";
+import type { RepoEntry } from "./decorations/gutterMarkers.ts";
+import type { GitService } from "./git/gitService.ts";
 
 const UPDATE_ITEM = "update";
 

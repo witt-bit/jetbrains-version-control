@@ -1,6 +1,6 @@
 import * as path from "node:path";
 import * as vscode from "vscode";
-import type { BlockPeek, GutterMarkers } from "../decorations/gutterMarkers";
+import type { BlockPeek, GutterMarkers } from "../decorations/gutterMarkers.ts";
 import type { ChangeBlock } from "../decorations/lineDiff.ts";
 import {
   blockAtLine,
@@ -9,9 +9,9 @@ import {
   nextBlock,
   prevBlock,
   rollbackEdit,
-} from "../decorations/markerCard";
-import { hoverFor } from "../decorations/markerHover";
-import type { MarkerPopup } from "../decorations/markerPopup";
+} from "../decorations/markerCard.ts";
+import { hoverFor } from "../decorations/markerHover.ts";
+import type { MarkerPopup } from "../decorations/markerPopup.ts";
 
 /** Command ids, as contributed in `package.json`. */
 export const MARKER_COMMANDS = {

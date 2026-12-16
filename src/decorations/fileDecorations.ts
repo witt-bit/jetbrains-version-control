@@ -1,9 +1,9 @@
 import * as path from "node:path";
 import * as vscode from "vscode";
-import type { GitService } from "../git/gitService";
-import type { FileStatus } from "../git/types";
-import type { DecoState } from "./palette";
-import { normalizeRelative, relativeKey, stateOf } from "./statusColors";
+import type { GitService } from "../git/gitService.ts";
+import type { FileStatus } from "../git/types.ts";
+import type { DecoState } from "./palette.ts";
+import { normalizeRelative, relativeKey, stateOf } from "./statusColors.ts";
 
 /**
  * Paints the Explorer's file names by Git state, so disabling VS Code's
