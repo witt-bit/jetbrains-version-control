@@ -128,6 +128,18 @@ export class GitService {
     return `${stdout}${stderr}`;
   }
 
+  /**
+   * The repository's real git directory. In a linked worktree (and in a
+   * submodule) `<cwd>/.git` is a *file* pointing elsewhere, so state files
+   * like MERGE_HEAD or rebase-merge are not under `<cwd>/.git`.
+   */
+  private async gitDir(): Promise<string> {
+    const dir = (
+      await this.execGit(["rev-parse", "--absolute-git-dir"])
+    ).trim();
+    return dir;
+  }
+
   async checkGitAvailable(): Promise<boolean> {
     try {
       await this.execGit(["rev-parse", "--is-inside-work-tree"]);
@@ -669,13 +681,14 @@ export class GitService {
 
   async getMergeState(): Promise<MergeState> {
     try {
+      const dir = await this.gitDir();
       const mergeHead = (
-        await fs.readFile(path.join(this.cwd, ".git", "MERGE_HEAD"), "utf-8")
+        await fs.readFile(path.join(dir, "MERGE_HEAD"), "utf-8")
       ).trim();
       let mergeMsg = "";
       try {
         mergeMsg = (
-          await fs.readFile(path.join(this.cwd, ".git", "MERGE_MSG"), "utf-8")
+          await fs.readFile(path.join(dir, "MERGE_MSG"), "utf-8")
         ).trim();
       } catch {}
       return { isMerging: true, mergeHead, mergeMsg };
@@ -686,11 +699,9 @@ export class GitService {
 
   async getCherryPickState(): Promise<CherryPickState> {
     try {
+      const dir = await this.gitDir();
       const cherryPickHead = (
-        await fs.readFile(
-          path.join(this.cwd, ".git", "CHERRY_PICK_HEAD"),
-          "utf-8",
-        )
+        await fs.readFile(path.join(dir, "CHERRY_PICK_HEAD"), "utf-8")
       ).trim();
       return { isCherryPicking: true, cherryPickHead };
     } catch {
@@ -744,8 +755,14 @@ export class GitService {
     step?: number;
     totalSteps?: number;
   }> {
-    const rebaseMergePath = path.join(this.cwd, ".git", "rebase-merge");
-    const rebaseApplyPath = path.join(this.cwd, ".git", "rebase-apply");
+    let dir: string;
+    try {
+      dir = await this.gitDir();
+    } catch {
+      return { isRebasing: false };
+    }
+    const rebaseMergePath = path.join(dir, "rebase-merge");
+    const rebaseApplyPath = path.join(dir, "rebase-apply");
     try {
       await fs.access(rebaseMergePath);
       let branchName = "";
@@ -993,7 +1010,20 @@ export class GitService {
       // Stage the resolved files before continuing
       await this.stageUnmerged();
     }
-    await this.execGit(["rebase", `--${action}`]);
+    try {
+      await this.execGit(["rebase", `--${action}`]);
+    } catch (err) {
+      // `git rebase --continue` exits non-zero when the next commit in the
+      // series conflicts. That is another conflict to resolve, not a failure:
+      // the rebase is still in progress and the UI will show the new files.
+      const msg = err instanceof Error ? err.message : String(err);
+      const stillRebasing =
+        action === "continue" &&
+        (msg.includes("CONFLICT") || msg.includes("could not apply"));
+      if (!stillRebasing) {
+        throw err;
+      }
+    }
     this.invalidateCache();
   }
 
