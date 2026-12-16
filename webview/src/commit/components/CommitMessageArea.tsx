@@ -90,8 +90,9 @@ export function CommitMessageArea() {
   const handleCommitAndPush = useCallback(async () => {
     if (!canCommit) return;
     setShowDropdown(false);
-    await commit();
-    await bridge.request("openPushPanel");
+    if (await commit()) {
+      await bridge.request("openPushPanel");
+    }
   }, [canCommit, commit]);
 
   const handleKeyDown = useCallback(

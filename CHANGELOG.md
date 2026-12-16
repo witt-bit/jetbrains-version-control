@@ -33,6 +33,7 @@ Releases before 1.0.0 are archived in [CHANGELOG-archive.md](https://github.com/
 - **Branch checked out in another worktree explains itself** — Checkout used to fail with git's raw "already used by worktree at …" error. It now says so and offers to open that worktree.
 - **Search finds commits beyond the first page** — Searching in Git Log used to filter only the 200 commits already loaded, so an older commit could never be found. Search, author and date filters now run in git itself and keep working while more history is loaded. Pasting a commit id jumps straight to that commit.
 - **Shelving selected files no longer touches the rest of the index** — Shelving a file used to unstage everything else and drop their staged state; paths containing spaces, brackets or quotes could also fail. Only the selected files are shelved now, and every other staged change stays staged.
+- **Commit and Push no longer opens the push panel when the commit failed** — A rejected commit (hooks, missing identity) still opened the push panel with nothing to push; the push panel now opens only after the commit succeeds.
 - **Renamed files are found under both their old and new path** — The commit panel's file tree, file filter and jump-to-source only matched the new name of a renamed file, so filtering or opening the old path found nothing.
 
 ## [1.2.0] - 2026-11-14

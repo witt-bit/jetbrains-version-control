@@ -6,7 +6,9 @@
 - 上游 issue：[aotemj/jetbrains-git-graph](https://github.com/aotemj/jetbrains-git-graph)（issues 关闭，但 4 个 PR 有内容）、[zhyc9de/jet-git](https://github.com/zhyc9de/jet-git/issues)（4 open）
 - Fork 改进：`cscolley/jetbrains-git`、`wwiki/jetbrains-version-control`、`dunlingzi/jetbrains-version-control`、`Le-dawn/jetbrains-git-graph`、`jiuxianzai/git-graph-jetbrains`、`chiyanking/jetbrains-git-graph`、`SealinRepo/jetbrains-git-graph`、`bbjyzzwwy/jetbrains-git-graph`、`fangkehou-team/jetbrains-git-graph`、`wangpi26/jetbrains-git-graph`、`zhy-ty/jetbrains-git-graph`
 
-状态以 `main`（`89f964b`）为准，已核实源码。
+状态以 `main`（`1c12fe6`，v1.2.0 之后 13 个提交，`[Unreleased]`）为准，已核实源码。
+
+> 进度：14 个待修 bug 中 13 个已修复（各一个提交，均写入 CHANGELOG），仅 `B10` 按用户要求跳过；需求侧 4 项已落地（见下）。
 
 ---
 
@@ -25,24 +27,28 @@
 
 ### 待修
 
-| 优先级 | 来源 | 问题 | 定位 |
-|---|---|---|---|
-| P1 | aotemj PR #4（zhy-ty） | Commit 面板「Directory 分组」开关不记住选择，重开又变回分组 | `webview/src/shared/store/commit-store.ts:138` `groupByDirectory: true` 硬编码，`toggleGroupByDirectory` 只改内存，无 localStorage |
-| P1 | aotemj PR #6（zhy-ty） | 远程分支 Checkout：① 本地已有同名分支时静默失败（`createBranch` 报 already exists，catch 只 console.error）② 工作区有未提交改动时直接抛 git 原始错误 | `webview/src/panel/components/BranchTree.tsx:1511-1518` 走 `createBranch`；`src/git/gitService.ts:783-793` 无 `branchExists` 判断；无 Smart/Force 选择 |
-| P1 | Le-dawn `0c6e3d2` | shelve 指定文件时先 `reset HEAD` 再 `add` 再 `stash --staged`，会丢原有暂存状态、破坏含空格/引号的路径 | `src/git/gitService.ts:1676-1720` `shelveChanges` |
-| P1 | Le-dawn `b4cc73e` | 重命名文件的改动树按 `newPath \|\| oldPath` 匹配，只命中一侧 | `webview/src/panel/components/FileChangeTree.tsx:84-86` |
-| P2 | jiuxianzai `169f213` | Checkout 失败不解释原因（worktree 冲突、脏工作区），直接抛原始错误 | `src/extension.ts:812-820` |
-| P2 | bbjyzzwwy `7c2ff68` | 切换侧边栏视图时底部面板被关掉 | — |
-| P2 | bbjyzzwwy `3357cf0` | Git Log 列布局不持久化 | `webview/src/shared/store/panel-store.ts:235` `visibleColumns` 无持久化（只有 `branchGroupByDirectory` 有 localStorage） |
-| P2 | bbjyzzwwy `9626ae5` | 分支线颜色按 lane 分配（`src/git/graphLayout.ts:47-51` 按 `nextColorIndex % 8`），不是按分支名，同一分支滚动/重新加载后颜色可能变 | `src/git/graphLayout.ts:22-51`；fork 改为按分支名 hash 取色 |
-| P2 | SealinRepo `29f520c` | 提交/推送时未提交的删除文件处理 | — |
-| P3 | 自有已知 | `mergeEditorManager` 调 `maximizeEditorHideSidebar` 后从不恢复，侧边栏永久折叠 | `src/views/mergeEditorManager.ts:52` |
-| P3 | 自有已知 | Push 面板 `isUpToDate` 永远 false | `src/extension.ts:964` |
-| P3 | 自有已知 | `getRebaseState` 非 worktree 安全；`rebaseAction("continue")` 二次冲突时抛错 | `src/git/gitService.ts:669-676`、`860-867` |
-| P3 | 自有已知 | `ideaShelveChanges` 无文件列表时执行 `git clean -fd`，会删未跟踪文件 | `src/git/gitService.ts:2109` |
-| P2 | 本仓库 #10 顺带发现 | 搜索/作者/日期过滤是纯客户端，`loadMore` 不传 `search`/`author`/`file`（只传 `branch`），所以翻页时过滤结果会错乱，且老提交（超出前 200 条）搜不到 hash | `webview/src/shared/store/panel-store.ts:363-368` vs `src/extension.ts:548-562`（服务端 `getLog` 支持 `--grep`/`--author`/`-- path`） |
+| 优先级 | 来源 | 问题 | 定位 | 状态 |
+|---|---|---|---|---|
+| P2 | SealinRepo `29f520c` | 提交/推送时未提交的删除文件处理 | — | **主问题不存在（无 changelist 机制）；副问题「提交失败仍打开 Push 面板」已修（`1c12fe6` 之后一提交）** |
 
----
+### 已修复（本迭代，`[Unreleased]`）
+
+| 编号 | 提交 | 内容 |
+|---|---|---|
+| B1 | `aa87946` | Commit 面板 Directory 分组开关持久化 |
+| B2 | `43d18aa` | 远程分支 Checkout 复用同名本地分支；脏工作区弹 Smart/Force 对话框 |
+| B3 | `ba4edaf` | shelve 指定文件时不再 reset 整个索引、支持含空格/引号路径 |
+| B4 | `fd8879e` | 重命名文件按新旧两侧路径都能匹配 |
+| B5 | `26347f1` | 搜索/作者/日期过滤下推到 git，支持翻页与按 hash 直达 |
+| B6 | `8b93ab9` | 分支被其他 worktree 占用时解释原因并提供打开该 worktree |
+| B7 | `a3c048c` | Git Log 列可见性与列宽持久化 |
+| B8 | `8091f25` | 分支线颜色按分支名派生，不再随 lane 变化 |
+| B9 | `719c50a` | 合并编辑器不再隐藏侧边栏 |
+| B11 | `187aa04` | Push 读取 stderr，「Everything up-to-date」正确显示 |
+| B12 | `4d343d4` | 状态文件经真实 git dir 解析（worktree 安全）；rebase 二次冲突不再当失败 |
+| B13 | `7e9f2da` | 全量 shelve 只删除真正被 shelve 的未跟踪文件（不再 `git clean -fd`） |
+| B14 | `26347f1` | （同 B5） |
+| — | `1c12fe6` | 相对提交时间、提交信息区拖拽高度、面板比例按项目记忆、Commit 面板 hover 快捷操作 |
 
 ## 二、需求
 
@@ -62,12 +68,12 @@
 | P1 | jiuxianzai `984f8d1` | 分支前缀树（WebStorm 风格 `feature/` 分组）与分支前缀选择器 | `984f8d1` |
 | P1 | jiuxianzai `0d95377` | 分支对比：split commit view 比较两个分支的提交差异 | `0d95377` |
 | P1 | chiyanking `6cac80f`、`21d950f`、`381442b` | 接入 VS Code 原生右键菜单 + 快捷键；仓库选择器；支持拖拽仓库 | `6cac80f`、`381442b`、`21d950f` |
-| P2 | jiuxianzai `b8f9fb8`、`b4d2fd4`、`60b17ad`、`9d801db` | Git Log 紧凑无边框布局：相对时间、内容自适应作者/日期列、固定作者/日期列 + 横向滚动、优先消息列 | 同名提交 |
-| P2 | jiuxianzai `0fe90ff` | 提交信息区可拖拽调整高度（默认 1/3） | `0fe90ff` |
-| P2 | jiuxianzai `6bfe02a`、`12056b1` | 面板分栏默认比例（分支 22%、详情 24%）+ 按项目记忆布局 | `6bfe02a` |
+| P2 | jiuxianzai `b8f9fb8`、`b4d2fd4`、`60b17ad`、`9d801db` | Git Log 紧凑无边框布局：相对时间、内容自适应作者/日期列、固定作者/日期列 + 横向滚动、优先消息列 | 同名提交 | **相对时间已做（`1c12fe6`）**；列宽自适应/横向滚动/优先消息列未做 |
+| P2 | jiuxianzai `0fe90ff` | 提交信息区可拖拽调整高度（默认 1/3） | `0fe90ff` | **已做（`1c12fe6`）** |
+| P2 | jiuxianzai `6bfe02a`、`12056b1` | 面板分栏默认比例（分支 22%、详情 24%）+ 按项目记忆布局 | `6bfe02a` | **已做（`1c12fe6`）** |
 | P2 | jiuxianzai `c6bc477`、`9a8908e`、`95a2c65` | 当前分支星标固定、窄面板显示叶子分支名/仅图标 refs | 同名提交 |
-| P2 | jiuxianzai `0d11797` | worktree 冲突时提供「在新窗口打开冲突 worktree」 | `0d11797` |
-| P2 | fangkehou-team `66a29b0` | Commit 面板文件行 hover 快捷操作按钮 | `66a29b0` |
+| P2 | jiuxianzai `0d11797` | worktree 冲突时提供「在新窗口打开冲突 worktree」 | `0d11797` | **已做（`8b93ab9`，提供打开该 worktree）** |
+| P2 | fangkehou-team `66a29b0` | Commit 面板文件行 hover 快捷操作按钮 | `66a29b0` | **已做（`1c12fe6`，扩展到目录行/分组标题）** |
 | P2 | fangkehou-team `e7ac8c9` | 刷新按钮同时刷新 Commit 面板与 Git Log | `e7ac8c9` |
 | P2 | wangpi26 `d1c3261` | 源代码管理（SCM）面板重构 + 子仓库支持 | `d1c3261` |
 | P2 | SealinRepo `571088e`、`053116f` | 新快捷键、差异编辑器逻辑增强 | 同名提交 |
