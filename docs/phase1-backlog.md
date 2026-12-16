@@ -6,9 +6,9 @@
 - 上游 issue：[aotemj/jetbrains-git-graph](https://github.com/aotemj/jetbrains-git-graph)（issues 关闭，但 4 个 PR 有内容）、[zhyc9de/jet-git](https://github.com/zhyc9de/jet-git/issues)（4 open）
 - Fork 改进：`cscolley/jetbrains-git`、`wwiki/jetbrains-version-control`、`dunlingzi/jetbrains-version-control`、`Le-dawn/jetbrains-git-graph`、`jiuxianzai/git-graph-jetbrains`、`chiyanking/jetbrains-git-graph`、`SealinRepo/jetbrains-git-graph`、`bbjyzzwwy/jetbrains-git-graph`、`fangkehou-team/jetbrains-git-graph`、`wangpi26/jetbrains-git-graph`、`zhy-ty/jetbrains-git-graph`
 
-状态以 `main`（`1c12fe6`，v1.2.0 之后 13 个提交，`[Unreleased]`）为准，已核实源码。
+状态以 `main`（`c483655`，v1.2.0 之后 17 个提交，`[Unreleased]`）为准，已核实源码。
 
-> 进度：14 个待修 bug 中 13 个已修复（各一个提交，均写入 CHANGELOG），仅 `B10` 按用户要求跳过；需求侧 4 项已落地（见下）。
+> 进度：待修 bug 已清零（`B10` 主问题不存在，副问题已修）；fork 参考需求 7 项已落地（相对时间、提交信息区拖拽、面板比例记忆、hover 快捷操作、worktree 打开入口、分支前缀树+前缀选择器、webview bundle 体积）。剩余见文末「剩余清单」。
 
 ---
 
@@ -79,7 +79,7 @@
 | P2 | SealinRepo `571088e`、`053116f` | 新快捷键、差异编辑器逻辑增强 | 同名提交 | 未做 |
 | P3 | jiuxianzai `5ac9985`、`8e66830`、`7031ea6` | 图覆盖层随横向滚动、图与 refs 不遮挡提交信息、refs 贴近提交主题 | 同名提交 | 未做 |
 | P3 | jiuxianzai `54d474a` | 提交文件列表文本可选中、Git Log 表头换行 | `54d474a` | 未做 |
-| P3 | jiuxianzai `512ea63`、Le-dawn `8e24b55` | Webview bundle 体积优化（9.6MB → 1.2MB / 仅打包 merge editor 所需语言与主题） | `512ea63`、`8e24b55` | 未做 |
+| P3 | jiuxianzai `512ea63`、Le-dawn `8e24b55` | Webview bundle 体积优化（9.6MB → 1.2MB / 仅打包 merge editor 所需语言与主题） | `512ea63`、`8e24b55` | **已做（`f513d88`，10.1 MB → 1.3 MB）** |
 | P3 | Le-dawn `4b9670c` | 图滚动性能：索引可见行，避免全历史扫描 | `4b9670c` | 未做 |
 
 ### 大型功能（cscolley/jetbrains-git 已完成，PR #11 被关闭）
@@ -125,3 +125,32 @@
 - Git Log 紧凑布局/相对时间/列宽自适应
 
 **二期候选**：cscolley 的交互式 rebase、smart checkout、push 恢复、changelists 等大型功能。
+
+---
+
+## 四、剩余清单
+
+### A. 未适配项（fork 已有实现，可直接参考移植）
+
+| 优先级 | 来源 | 内容 | 参考 |
+|---|---|---|---|
+| P1 | aotemj PR #5、jiuxianzai `26e281b` | Conventional Commits 提交模板对话框（类型/scope/breaking/closed issues/实时预览） | zhy-ty `commit-template` |
+| P1 | jiuxianzai `0d95377` | 分支对比（split commit view 比较两个分支的提交差异） | `0d95377` |
+| P1 | chiyanking `6cac80f`、`21d950f`、`381442b` | 接入 VS Code 原生右键菜单 + 快捷键、仓库选择器、拖拽仓库 | 同名提交 |
+| P2 | jiuxianzai `b8f9fb8`、`b4d2fd4`、`60b17ad`、`9d801db` | Git Log 紧凑布局剩余部分：作者/日期列内容自适应、固定作者/日期列 + 横向滚动、优先消息列 | 同名提交 |
+| P2 | jiuxianzai `c6bc477`、`9a8908e`、`95a2c65` | 当前分支星标固定、窄面板显示叶子分支名 / 仅图标 refs | 同名提交 |
+| P2 | fangkehou-team `e7ac8c9` | 刷新按钮同时刷新 Commit 面板与 Git Log | `e7ac8c9` |
+| P2 | wangpi26 `d1c3261` | SCM 面板重构 + 子仓库支持 | `d1c3261` |
+| P2 | SealinRepo `571088e`、`053116f` | 新快捷键、差异编辑器逻辑增强 | 同名提交 |
+| P3 | jiuxianzai `5ac9985`、`8e66830`、`7031ea6` | 图覆盖层随横向滚动、图与 refs 不遮挡提交信息、refs 贴近提交主题 | 同名提交 |
+| P3 | jiuxianzai `54d474a` | 提交文件列表文本可选中、Git Log 表头换行 | `54d474a` |
+| P3 | Le-dawn `4b9670c` | 图滚动性能：索引可见行，避免全历史扫描 | `4b9670c` |
+
+### B. 未开发项（需自研或参考 cscolley）
+
+| 优先级 | 来源 | 内容 |
+|---|---|---|
+| P1 | 本仓库 #10 | 多仓库工程按路径（Paths）过滤提交（待用户确认场景） |
+| P1 | zhyc9de #2 | 多 root 工作区仓库选择器（面板只绑第一个仓库） |
+| 二期 | cscolley 1–15 | 交互式 rebase、Push 被拒流程、Update 策略、Smart checkout 完整版、Fetch 选项、Commit 检查、Stash 选项、Protected branches、分支清理/upstream/worktree lock、cherry-pick 策略、Log 消息/路径过滤 + Go To、Annotate 移动检测、Clone/Init/submodule/sparse、GPG 签名、Changelists |
+| 延后 | cscolley 16–17 | Local History、GitHub / GitLab 集成 |
