@@ -1981,10 +1981,13 @@ export class GitService {
 
     // Generate patch
     let patchContent = "";
+    let shelvedUntracked: string[] = [];
     if (filePaths && filePaths.length > 0) {
       patchContent = await this.generatePatchForFiles(filePaths);
     } else {
-      patchContent = await this.generatePatchAll();
+      const all = await this.generatePatchAll();
+      patchContent = all.patch;
+      shelvedUntracked = all.untracked;
     }
 
     if (!patchContent.trim()) {
@@ -2007,7 +2010,7 @@ export class GitService {
     if (filePaths && filePaths.length > 0) {
       await this.revertFiles(filePaths);
     } else {
-      await this.revertAllChanges();
+      await this.revertAllChanges(shelvedUntracked);
     }
 
     this.invalidateCache();
@@ -2162,8 +2165,12 @@ export class GitService {
     return patch;
   }
 
-  private async generatePatchAll(): Promise<string> {
+  private async generatePatchAll(): Promise<{
+    patch: string;
+    untracked: string[];
+  }> {
     let patch = "";
+    const untracked: string[] = [];
 
     // Get diff for all tracked changes
     try {
@@ -2196,6 +2203,7 @@ export class GitService {
         try {
           const content = await fs.readFile(fullPath, "utf-8");
           patch += untrackedFilePatch(filePath, content);
+          untracked.push(filePath);
         } catch {
           // skip binary or unreadable files
         }
@@ -2204,7 +2212,7 @@ export class GitService {
       // ignore
     }
 
-    return patch;
+    return { patch, untracked };
   }
 
   private async revertFiles(filePaths: string[]): Promise<void> {
@@ -2225,18 +2233,25 @@ export class GitService {
     }
   }
 
-  private async revertAllChanges(): Promise<void> {
+  /**
+   * Reverts what was just shelved. Untracked files are deleted only when they
+   * actually made it into the patch: `git clean -fd` used to wipe every
+   * untracked file, including ones the shelf skipped (binary or unreadable),
+   * so shelving lost them for good.
+   */
+  private async revertAllChanges(untracked: string[]): Promise<void> {
     // Reset tracked files
     try {
       await this.execGit(["checkout", "HEAD", "--", "."]);
     } catch {
       // ignore (e.g. no HEAD yet)
     }
-    // Remove untracked files
-    try {
-      await this.execGit(["clean", "-fd"]);
-    } catch {
-      // ignore
+    for (const filePath of untracked) {
+      try {
+        await fs.unlink(path.join(this.cwd, filePath));
+      } catch {
+        // ignore
+      }
     }
   }
 
