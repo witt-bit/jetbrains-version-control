@@ -83,6 +83,7 @@ export function CommitList({
   const parentRef = useRef<HTMLDivElement>(null);
   const [columnWidths, setColumnWidths] =
     useState<ColumnWidths>(loadColumnWidths);
+  const [listWidth, setListWidth] = useState(0);
   const visibleColumns = usePanelStore((s) => s.visibleColumns);
   const [headerMenu, setHeaderMenu] = useState<{
     x: number;
@@ -329,6 +330,17 @@ export function CommitList({
   }, [onHeaderHeight]);
 
   // Resize handlers using startX approach for stable dragging
+  useEffect(() => {
+    const element = parentRef.current;
+    if (!element) return;
+    const observer = new ResizeObserver((entries) => {
+      setListWidth(entries[0]?.contentRect.width ?? element.clientWidth);
+    });
+    observer.observe(element);
+    setListWidth(element.clientWidth);
+    return () => observer.disconnect();
+  }, []);
+
   const [resizing, setResizing] = useState<string | null>(null);
 
   const startResize = useCallback(
@@ -398,7 +410,16 @@ export function CommitList({
           background: "var(--app-bg, #1e1e1e)",
         }}
       >
-        <span style={{ flex: 1, paddingRight: 4 }}>
+        <span
+          title={t("panel.colMessage")}
+          style={{
+            flex: 1,
+            paddingRight: 4,
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
+          }}
+        >
           {t("panel.colMessage")}
         </span>
         {visibleColumns.author && (
@@ -408,10 +429,14 @@ export function CommitList({
               onMouseDown={(e) => startResize("author", e)}
             />
             <span
+              title={t("panel.colAuthor")}
               style={{
                 flexShrink: 0,
                 width: columnWidths.author,
                 paddingLeft: 8,
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
               }}
             >
               {t("panel.colAuthor")}
@@ -425,11 +450,15 @@ export function CommitList({
               onMouseDown={(e) => startResize("date", e)}
             />
             <span
+              title={t("panel.colDate")}
               style={{
                 flexShrink: 0,
                 width: columnWidths.date,
                 textAlign: "right",
                 paddingLeft: 8,
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
               }}
             >
               {t("panel.colDate")}
@@ -443,10 +472,14 @@ export function CommitList({
               onMouseDown={(e) => startResize("hash", e)}
             />
             <span
+              title={t("panel.colHash")}
               style={{
                 flexShrink: 0,
                 width: columnWidths.hash,
                 paddingLeft: 8,
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
               }}
             >
               {t("panel.colHash")}
@@ -505,6 +538,7 @@ export function CommitList({
                   lane={lane}
                   rowMaxColumn={rowMaxColumns[commit.hash] ?? 0}
                   columnWidths={columnWidths}
+                  compactRefs={listWidth > 0 && listWidth < 560}
                   visibleColumns={visibleColumns}
                   onCommitClick={handleCommitClick}
                   onContextMenu={handleContextMenu}

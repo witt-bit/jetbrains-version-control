@@ -28,6 +28,7 @@ Releases before 1.0.0 are archived in [CHANGELOG-archive.md](https://github.com/
 
 ### Fixed
 
+- **Branch labels no longer pile up in the commit list** — A commit with several refs showed overlapping tag icons and a long label. It now shows one icon and one combined label (`origin & main`) right after the subject, ellipsized with the full name on hover; on narrow panels the label collapses to the branch's leaf name (`feature/login` → `login`). Git Log column headers stay on one line instead of wrapping.
 - **Commit panel remembers the Directory grouping toggle** — Turning directory grouping off and reopening the panel used to turn grouping back on; the choice is now remembered.
 - **Checkout explains local changes instead of failing** — Checking out a branch while you have uncommitted changes used to dump git's raw error. It now offers Smart Checkout (stash, switch, restore) or Force Checkout (discard), like IDEA.
 - **Checking out a remote branch reuses the local branch** — If a local branch of the same name already exists, checking out the remote branch now switches to it instead of failing with "already exists".
