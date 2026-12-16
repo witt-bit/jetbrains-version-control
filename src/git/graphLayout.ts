@@ -6,6 +6,27 @@ import type {
   LaneSnapshot,
 } from "./types";
 
+/** Stable color index for a branch name, so the same branch keeps its color
+ * across reloads and paging instead of depending on lane-allocation order. */
+export function branchColorIndex(name: string): number {
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) {
+    hash = (hash * 31 + name.charCodeAt(i)) | 0;
+  }
+  return Math.abs(hash) % 8;
+}
+
+/** The branch a commit is the tip of, if any. */
+function branchNameOf(commit: CommitNode): string | null {
+  for (const ref of commit.refs) {
+    if (ref.type === "branch") return ref.name;
+  }
+  for (const ref of commit.refs) {
+    if (ref.type === "remote-branch") return ref.name;
+  }
+  return null;
+}
+
 /**
  * Compute graph layout for a list of commits.
  * Uses a greedy lane allocation algorithm with activeLanes tracking.
@@ -33,6 +54,7 @@ export function computeGraphLayout(
     : null;
 
   const lanes = new Map<string, LaneInfo>();
+  const commitByHash = new Map(commits.map((c) => [c.hash, c]));
 
   for (const commit of commits) {
     // Find the lane this commit is expected in
@@ -45,7 +67,9 @@ export function computeGraphLayout(
     }
 
     if (laneColors[col] === null || laneColors[col] === undefined) {
-      laneColors[col] = nextColorIndex % 8;
+      const branchName = branchNameOf(commit);
+      laneColors[col] =
+        branchName !== null ? branchColorIndex(branchName) : nextColorIndex % 8;
       nextColorIndex++;
     }
     const color = laneColors[col] ?? 0;
@@ -136,7 +160,14 @@ export function computeGraphLayout(
           // Fork: assign a new lane for this parent
           const forkCol = findFreeOrAppend(activeLanes, laneColors);
           activeLanes[forkCol] = parent;
-          laneColors[forkCol] = nextColorIndex % 8;
+          const parentBranch = commitByHash.get(parent);
+          const parentBranchName = parentBranch
+            ? branchNameOf(parentBranch)
+            : null;
+          laneColors[forkCol] =
+            parentBranchName !== null
+              ? branchColorIndex(parentBranchName)
+              : nextColorIndex % 8;
           nextColorIndex++;
           lines.push({
             fromColumn: col,
