@@ -5,10 +5,13 @@ import { getWebviewHtml } from "./html.ts";
 export class ConflictsManager {
   private panel: vscode.WebviewPanel | null = null;
 
-  constructor(
-    private readonly extensionUri: vscode.Uri,
-    private readonly messageRouter: MessageRouter,
-  ) {}
+  private readonly extensionUri: vscode.Uri;
+  private readonly messageRouter: MessageRouter;
+
+  constructor(extensionUri: vscode.Uri, messageRouter: MessageRouter) {
+    this.extensionUri = extensionUri;
+    this.messageRouter = messageRouter;
+  }
 
   openConflictsPanel(): void {
     if (this.panel) {

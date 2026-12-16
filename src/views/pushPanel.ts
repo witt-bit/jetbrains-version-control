@@ -9,10 +9,13 @@ import { getWebviewHtml } from "./html.ts";
 export class PushPanel {
   private panel: vscode.WebviewPanel | undefined;
 
-  constructor(
-    private readonly extensionUri: vscode.Uri,
-    private readonly messageRouter: MessageRouter,
-  ) {}
+  private readonly extensionUri: vscode.Uri;
+  private readonly messageRouter: MessageRouter;
+
+  constructor(extensionUri: vscode.Uri, messageRouter: MessageRouter) {
+    this.extensionUri = extensionUri;
+    this.messageRouter = messageRouter;
+  }
 
   open(branchName: string, remoteName = "origin"): void {
     if (this.panel) {

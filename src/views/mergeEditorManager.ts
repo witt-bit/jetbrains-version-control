@@ -5,10 +5,13 @@ import { getWebviewHtml } from "./html.ts";
 export class MergeEditorManager {
   private panels = new Map<string, vscode.WebviewPanel>();
 
-  constructor(
-    private readonly extensionUri: vscode.Uri,
-    private readonly messageRouter: MessageRouter,
-  ) {}
+  private readonly extensionUri: vscode.Uri;
+  private readonly messageRouter: MessageRouter;
+
+  constructor(extensionUri: vscode.Uri, messageRouter: MessageRouter) {
+    this.extensionUri = extensionUri;
+    this.messageRouter = messageRouter;
+  }
 
   openMergeEditor(filePath: string, mergeMsg?: string): void {
     const existing = this.panels.get(filePath);

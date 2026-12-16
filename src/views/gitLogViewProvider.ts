@@ -18,10 +18,13 @@ export class GitLogViewProvider implements vscode.WebviewViewProvider {
     return this.visible;
   }
 
-  constructor(
-    private readonly extensionUri: vscode.Uri,
-    private readonly messageRouter: MessageRouter,
-  ) {}
+  private readonly extensionUri: vscode.Uri;
+  private readonly messageRouter: MessageRouter;
+
+  constructor(extensionUri: vscode.Uri, messageRouter: MessageRouter) {
+    this.extensionUri = extensionUri;
+    this.messageRouter = messageRouter;
+  }
 
   resolveWebviewView(
     webviewView: vscode.WebviewView,

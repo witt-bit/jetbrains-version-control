@@ -48,10 +48,13 @@ export class ChangesViewProvider implements vscode.WebviewViewProvider {
   /** Title of the diff tab this view opened last, to recognise its closing. */
   private diffTabTitle: string | null = null;
 
-  constructor(
-    private readonly extensionUri: vscode.Uri,
-    private readonly messageRouter: MessageRouter,
-  ) {}
+  private readonly extensionUri: vscode.Uri;
+  private readonly messageRouter: MessageRouter;
+
+  constructor(extensionUri: vscode.Uri, messageRouter: MessageRouter) {
+    this.extensionUri = extensionUri;
+    this.messageRouter = messageRouter;
+  }
 
   getBaseRef(): string | null {
     return this.baseRef;

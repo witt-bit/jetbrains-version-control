@@ -15,10 +15,13 @@ export interface RollbackFileInfo {
 export class RollbackPanel {
   private panel: vscode.WebviewPanel | undefined;
 
-  constructor(
-    private readonly extensionUri: vscode.Uri,
-    private readonly messageRouter: MessageRouter,
-  ) {}
+  private readonly extensionUri: vscode.Uri;
+  private readonly messageRouter: MessageRouter;
+
+  constructor(extensionUri: vscode.Uri, messageRouter: MessageRouter) {
+    this.extensionUri = extensionUri;
+    this.messageRouter = messageRouter;
+  }
 
   open(files: RollbackFileInfo[]): void {
     const filesJson = JSON.stringify(files);
