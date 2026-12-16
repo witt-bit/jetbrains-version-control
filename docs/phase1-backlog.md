@@ -65,7 +65,7 @@
 | 优先级 | 来源 | 需求 | 参考实现 | 状态 |
 |---|---|---|---|---|
 | P1 | aotemj PR #5、jiuxianzai `26e281b` | 提交信息模板对话框 / Conventional Commits 类型选择器（feat/fix/…、scope、breaking、closed issues、实时预览） | zhy-ty `commit-template` 分支、`webview/src/commit/components/CommitTemplateDialog.tsx` | 未做 |
-| P1 | jiuxianzai `984f8d1` | 分支前缀树（WebStorm 风格 `feature/` 分组）与分支前缀选择器 | `984f8d1` | 未做 |
+| P1 | jiuxianzai `984f8d1` | 分支前缀树（WebStorm 风格 `feature/` 分组）与分支前缀选择器 | `984f8d1` | **已做（`c483655`）** |
 | P1 | jiuxianzai `0d95377` | 分支对比：split commit view 比较两个分支的提交差异 | `0d95377` | 未做 |
 | P1 | chiyanking `6cac80f`、`21d950f`、`381442b` | 接入 VS Code 原生右键菜单 + 快捷键；仓库选择器；支持拖拽仓库 | `6cac80f`、`381442b`、`21d950f` | 未做 |
 | P2 | jiuxianzai `b8f9fb8`、`b4d2fd4`、`60b17ad`、`9d801db` | Git Log 紧凑无边框布局：相对时间、内容自适应作者/日期列、固定作者/日期列 + 横向滚动、优先消息列 | 同名提交 | **相对时间已做（`1c12fe6`）；优先消息列已做（`274a0da`，窄面板依次让位哈希/日期/作者列）**；列宽自适应/横向滚动未做 |
@@ -147,4 +147,5 @@
 | P1 | 本仓库 #10 | 多仓库工程按路径（Paths）过滤提交（待用户确认场景） |
 | P1 | zhyc9de #2 | 多 root 工作区仓库选择器（面板只绑第一个仓库） |
 | 二期 | cscolley 1–15 | 交互式 rebase、Push 被拒流程、Update 策略、Smart checkout 完整版、Fetch 选项、Commit 检查、Stash 选项、Protected branches、分支清理/upstream/worktree lock、cherry-pick 策略、Log 消息/路径过滤 + Go To、Annotate 移动检测、Clone/Init/submodule/sparse、GPG 签名、Changelists |
-| 延后 | cscolley 16–17 | Local History、GitHub / GitLab 集成 |
+| 已做 | cscolley 16 | Local History —— 改为委托 VS Code 内置本地历史（Timeline）：`git-brains.showLocalHistory` / `showProjectHistory` / `createLocalHistoryEntry`（`f620c1a`），不另建快照存储 |
+| 延后 | cscolley 17 | GitHub / GitLab 集成 |
