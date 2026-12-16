@@ -34,6 +34,8 @@ const STUB_SOURCE = `
   export const ProgressLocation = { SourceControl: 1, Window: 10, Notification: 15 };
   export const ViewColumn = { Active: -1, Beside: -2, One: 1, Two: 2 };
   export const TreeItemCollapsibleState = { None: 0, Collapsed: 1, Expanded: 2 };
+  export const CommentMode = { Editing: 0, Preview: 1 };
+  export const CommentThreadCollapsibleState = { Collapsed: 0, Expanded: 1 };
   export const FileType = { Unknown: 0, File: 1, Directory: 2, SymbolicLink: 64 };
 
   export class Disposable {
@@ -68,6 +70,13 @@ const STUB_SOURCE = `
 
   export const MarkdownString = class {
     constructor(value = "") { this.value = value; }
+  };
+
+  export const Hover = class {
+    constructor(contents, range) {
+      this.contents = contents;
+      this.range = range;
+    }
   };
 
   export const ThemeColor = class {
@@ -181,6 +190,12 @@ const STUB_SOURCE = `
       return text;
     },
   };
+  export const languages = new Proxy({}, {
+    get: (_t, prop) => stub().languages?.[prop],
+  });
+  export const comments = new Proxy({}, {
+    get: (_t, prop) => stub().comments?.[prop],
+  });
   export const commands = new Proxy({}, {
     get: (_t, prop) => stub().commands?.[prop],
   });
@@ -196,6 +211,8 @@ const STUB_SOURCE = `
     workspace,
     l10n,
     commands,
+    languages,
+    comments,
     env,
     extensions,
     lm,
@@ -208,11 +225,14 @@ const STUB_SOURCE = `
     ProgressLocation,
     ViewColumn,
     TreeItemCollapsibleState,
+    CommentMode,
+    CommentThreadCollapsibleState,
     FileType,
     Disposable,
     FileSystemError,
     TabInputTextDiff,
     MarkdownString,
+    Hover,
     ThemeColor,
     Range,
     Position,
