@@ -12,6 +12,7 @@ import { useModifierClickSelection } from "../../shared/hooks/useModifierClickSe
 import { t } from "../../shared/i18n";
 import { usePanelStore } from "../../shared/store/panel-store";
 import type { Commit } from "../../shared/types/git";
+import { effectiveColumns as computeEffectiveColumns } from "../utils/effectiveColumns";
 import { CommitContextMenu } from "./CommitContextMenu";
 import {
   type ColumnWidths,
@@ -26,9 +27,9 @@ const COLUMN_WIDTH = 16;
 const GRAPH_PADDING = 8;
 
 const DEFAULT_COLUMN_WIDTHS: ColumnWidths = {
-  author: 100,
-  date: 130,
-  hash: 70,
+  author: 88,
+  date: 112,
+  hash: 64,
 };
 
 const COLUMN_WIDTHS_KEY = "panelColumnWidths";
@@ -341,6 +342,20 @@ export function CommitList({
     return () => observer.disconnect();
   }, []);
 
+  // Narrow panels drop trailing columns (hash → date → author) instead of
+  // squeezing the message column to nothing. The stored visibility is left
+  // untouched, so widening the panel brings the columns back.
+  const effectiveColumns = useMemo<VisibleColumns>(
+    () =>
+      computeEffectiveColumns(
+        visibleColumns,
+        columnWidths,
+        listWidth,
+        graphWidth,
+      ),
+    [visibleColumns, listWidth, graphWidth, columnWidths],
+  );
+
   const [resizing, setResizing] = useState<string | null>(null);
 
   const startResize = useCallback(
@@ -422,7 +437,7 @@ export function CommitList({
         >
           {t("panel.colMessage")}
         </span>
-        {visibleColumns.author && (
+        {effectiveColumns.author && (
           <>
             <ColumnResizeHandle
               active={resizing === "author"}
@@ -443,7 +458,7 @@ export function CommitList({
             </span>
           </>
         )}
-        {visibleColumns.date && (
+        {effectiveColumns.date && (
           <>
             <ColumnResizeHandle
               active={resizing === "date"}
@@ -465,7 +480,7 @@ export function CommitList({
             </span>
           </>
         )}
-        {visibleColumns.hash && (
+        {effectiveColumns.hash && (
           <>
             <ColumnResizeHandle
               active={resizing === "hash"}
@@ -539,7 +554,7 @@ export function CommitList({
                   rowMaxColumn={rowMaxColumns[commit.hash] ?? 0}
                   columnWidths={columnWidths}
                   compactRefs={listWidth > 0 && listWidth < 560}
-                  visibleColumns={visibleColumns}
+                  visibleColumns={effectiveColumns}
                   onCommitClick={handleCommitClick}
                   onContextMenu={handleContextMenu}
                 />
