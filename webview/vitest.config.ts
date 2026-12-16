@@ -1,8 +1,11 @@
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
+import Icons from 'unplugin-icons/vite';
 
 export default defineConfig({
-  plugins: [react()],
+  // Same icon plugin as vite.config.ts: components under test import
+  // `~icons/...` virtual modules, which vite resolves at build time.
+  plugins: [react(), Icons({ compiler: 'jsx', jsx: 'react' })],
   test: {
     globals: true,
     environment: 'jsdom',
