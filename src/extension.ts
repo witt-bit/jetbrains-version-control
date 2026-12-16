@@ -499,9 +499,10 @@ export function activate(context: vscode.ExtensionContext) {
           baseRef,
           cherryPickHashes,
         );
-        // Set current index to the file being opened
+        // Set current index to the file being opened. A renamed file can be
+        // addressed by either side of the rename.
         const idx = fileList.findIndex(
-          (f) => (f.newPath || f.oldPath) === filePath,
+          (f) => f.newPath === filePath || f.oldPath === filePath,
         );
         if (idx >= 0) {
           diffManager.setCurrentIndex(idx);

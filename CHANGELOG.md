@@ -21,6 +21,7 @@ Releases before 1.0.0 are archived in [CHANGELOG-archive.md](https://github.com/
 - **Checkout explains local changes instead of failing** — Checking out a branch while you have uncommitted changes used to dump git's raw error. It now offers Smart Checkout (stash, switch, restore) or Force Checkout (discard), like IDEA.
 - **Checking out a remote branch reuses the local branch** — If a local branch of the same name already exists, checking out the remote branch now switches to it instead of failing with "already exists".
 - **Shelving selected files no longer touches the rest of the index** — Shelving a file used to unstage everything else and drop their staged state; paths containing spaces, brackets or quotes could also fail. Only the selected files are shelved now, and every other staged change stays staged.
+- **Renamed files are found under both their old and new path** — The commit panel's file tree, file filter and jump-to-source only matched the new name of a renamed file, so filtering or opening the old path found nothing.
 
 ## [1.2.0] - 2026-11-14
 

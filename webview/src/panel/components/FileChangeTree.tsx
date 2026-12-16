@@ -4,6 +4,7 @@ import CodiconListTree from "~icons/codicon/list-tree";
 import { bridge } from "../../shared/bridge";
 import { FileTree } from "../../shared/components/FileTree";
 import { Tooltip } from "../../shared/components/Tooltip";
+import { fileMatchesPath } from "../../shared/filePaths";
 import "../../shared/components/Tooltip.css";
 import { useFocusContextKey } from "../../shared/hooks/useFocusContextKey";
 import { t } from "../../shared/i18n";
@@ -56,8 +57,8 @@ export function FileChangeTree() {
     return bridge.onEvent((event) => {
       // The broadcast reaches every webview, so only act if this one has focus.
       if (event !== "jumpToSourceRequested" || !document.hasFocus()) return;
-      const file = commitFiles.find(
-        (f) => (f.newPath || f.oldPath) === selectedFilePath,
+      const file = commitFiles.find((f) =>
+        fileMatchesPath(f, selectedFilePath),
       );
       if (file) handleJumpToSource(file);
     });
@@ -82,7 +83,7 @@ export function FileChangeTree() {
 
   // When file filter is active, only show that file
   const displayFiles = filter.file
-    ? commitFiles.filter((f) => (f.newPath || f.oldPath) === filter.file)
+    ? commitFiles.filter((f) => fileMatchesPath(f, filter.file))
     : commitFiles;
 
   if (displayFiles.length === 0 && commitFiles.length === 0) {
