@@ -53,6 +53,14 @@ describe("t() / tpl()", () => {
     expect(tpl("worktree.deleteConfirmMany", 1)).toBe("Delete 1 worktree?");
     expect(tpl("worktree.deleteConfirmMany", 3)).toBe("Delete 3 worktrees?");
   });
+
+  it("includes the count in the shelf file plural", () => {
+    expect(tpl("shelf.files", 1)).toBe("1 file");
+    expect(tpl("shelf.files", 2)).toBe("2 files");
+    setLocale("zh-cn");
+    expect(tpl("shelf.files", 2)).toBe("2 个文件");
+    setLocale("en");
+  });
 });
 
 describe("dictionary parity", () => {
