@@ -89,10 +89,23 @@ export class GutterMarkers implements vscode.Disposable {
   private readonly ignoredPaths = new Map<string, boolean>();
   private enabled = true;
 
+  private readonly repos: RepoEntry[];
+  private readonly log?: (message: string) => void;
+  private readonly blamePad?: (
+    uri: vscode.Uri,
+    doc: vscode.TextDocument,
+  ) => Promise<
+    | {
+        box: vscode.ThemableDecorationAttachmentRenderOptions;
+        unlabeled: boolean[];
+      }
+    | undefined
+  >;
+
   constructor(
-    private readonly repos: RepoEntry[],
-    private readonly log?: (message: string) => void,
-    private readonly blamePad?: (
+    repos: RepoEntry[],
+    log?: (message: string) => void,
+    blamePad?: (
       uri: vscode.Uri,
       doc: vscode.TextDocument,
     ) => Promise<
@@ -103,6 +116,9 @@ export class GutterMarkers implements vscode.Disposable {
       | undefined
     >,
   ) {
+    this.repos = repos;
+    this.log = log;
+    this.blamePad = blamePad;
     this.disposables.push(
       vscode.window.onDidChangeActiveTextEditor(() => this.schedule()),
       vscode.window.onDidChangeVisibleTextEditors(() => this.schedule()),
