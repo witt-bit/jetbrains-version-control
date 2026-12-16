@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
 import CodiconClippy from "~icons/codicon/clippy";
 import CodiconDesktopDownload from "~icons/codicon/desktop-download";
-import { bridge } from "../../shared/bridge";
+import { bridge, runMenuAction } from "../../shared/bridge";
 import {
   ContextMenu,
   ContextMenuItem,
 } from "../../shared/components/ContextMenu";
 import "../../shared/components/ContextMenu.css";
-import { t } from "../../shared/i18n";
+import { t, tpl } from "../../shared/i18n";
 import {
   type IdeaShelfEntry,
   useCommitStore,
@@ -184,8 +184,7 @@ function IdeaShelfItem({
           {entry.description || entry.name}
         </span>
         <span className="shelf-item-info">
-          {entry.files.length} {entry.files.length === 1 ? "file" : "files"},{" "}
-          {dateStr}
+          {tpl("shelf.files", entry.files.length)}, {dateStr}
         </span>
       </div>
 
@@ -278,8 +277,15 @@ function ShelfBgContextMenu({
   onClose: () => void;
 }) {
   const handleImport = useCallback(() => {
-    bridge.request("importPatches");
-    onClose();
+    void runMenuAction(onClose, t("shelf.importPatches"), () =>
+      bridge.request("importPatches"),
+    );
+  }, [onClose]);
+
+  const handleImportFromClipboard = useCallback(() => {
+    void runMenuAction(onClose, t("shelf.importPatchesFromClipboard"), () =>
+      bridge.request("importPatchFromClipboard"),
+    );
   }, [onClose]);
 
   return (
@@ -288,10 +294,7 @@ function ShelfBgContextMenu({
         {t("shelf.importPatches")}
       </ContextMenuItem>
       <ContextMenuItem
-        onClick={() => {
-          bridge.request("importPatchFromClipboard");
-          onClose();
-        }}
+        onClick={handleImportFromClipboard}
         icon={<CodiconClippy />}
       >
         {t("shelf.importPatchesFromClipboard")}
