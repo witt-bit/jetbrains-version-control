@@ -27,6 +27,9 @@ export function getWebviewHtml(
   // i18n:注入当前语言(默认跟随 vscode.env.language,可用 jgc.locale 强制覆盖)
   const locale = currentLocale();
   dataAttrs.push(`data-locale="${escapeHtml(locale)}"`);
+  // 按项目记忆面板布局(分支树/详情宽度),以首个工作区路径为 key。
+  const workspaceKey = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath ?? "";
+  dataAttrs.push(`data-workspace="${escapeHtml(workspaceKey)}"`);
   if (extra) {
     for (const [key, value] of Object.entries(extra)) {
       dataAttrs.push(`data-${key}="${escapeHtml(value)}"`);

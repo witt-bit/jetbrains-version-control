@@ -93,6 +93,8 @@ interface CommitStore {
   unshelveHighlighted: () => Promise<void>;
   stageFile: (filePath: string) => Promise<void>;
   unstageFile: (filePath: string) => Promise<void>;
+  stageFiles: (filePaths: string[]) => Promise<void>;
+  unstageFiles: (filePaths: string[]) => Promise<void>;
   stageAll: () => Promise<void>;
   unstageAll: () => Promise<void>;
   commit: () => Promise<boolean>;
@@ -306,6 +308,24 @@ export const useCommitStore = create<CommitStore>((set, get) => ({
   async unstageFile(filePath: string) {
     try {
       await bridge.request("unstageFile", { filePath });
+      await get().fetchChanges();
+    } catch (err) {
+      await reportActionError(t("commit.fileMenu.unstage"), err);
+    }
+  },
+
+  async stageFiles(filePaths: string[]) {
+    try {
+      await bridge.request("stageFiles", { filePaths });
+      await get().fetchChanges();
+    } catch (err) {
+      await reportActionError(t("commit.action.stage"), err);
+    }
+  },
+
+  async unstageFiles(filePaths: string[]) {
+    try {
+      await bridge.request("unstageFiles", { filePaths });
       await get().fetchChanges();
     } catch (err) {
       await reportActionError(t("commit.fileMenu.unstage"), err);

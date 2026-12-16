@@ -158,6 +158,7 @@ export type CommandType =
   | "showWarningMessage"
   | "stageAll"
   | "stageFile"
+  | "stageFiles"
   | "toggleBranchGroupByDirectory"
   | "toggleFavorite"
   | "toggleShowTags"
@@ -165,7 +166,8 @@ export type CommandType =
   | "unshelveChanges"
   | "unshelveFile"
   | "unstageAll"
-  | "unstageFile";
+  | "unstageFile"
+  | "unstageFiles";
 
 export type EventType =
   | "gitStateChanged"

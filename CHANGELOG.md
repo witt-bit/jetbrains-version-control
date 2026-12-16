@@ -14,6 +14,10 @@ Releases before 1.0.0 are archived in [CHANGELOG-archive.md](https://github.com/
   - Extension notifications are localized with the `vscode.l10n` API and `l10n/bundle.l10n.<locale>.json`.
   - Shipped locales are English and Simplified Chinese; `jgc.locale` can force a language.
   - Adding a language means translating `webview/src/l10n/<locale>.json` and `l10n/bundle.l10n.<locale>.json`, then running `pnpm run generate:nls`.
+- **Relative commit dates** — Today's and yesterday's commits show `Today 09:05` / `Yesterday 23:59`; older commits keep the full date. Hovering any date shows the complete timestamp.
+- **Resizable commit message area** — Drag the grip above the message box to change its height (it defaults to a third of the panel), double-click to reset; the height is remembered.
+- **Panel layout is remembered per project** — The branch tree starts at 22% and the details pane at 24% of the panel width; resizing either one is saved for that workspace.
+- **Commit panel hover actions** — Hovering a file, directory or group shows inline buttons to open the file, stage or unstage (whole directories and groups included).
 
 ### Fixed
 

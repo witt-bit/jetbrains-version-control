@@ -1,4 +1,8 @@
+import CodiconAdd from "~icons/codicon/add";
+import CodiconGoToFile from "~icons/codicon/go-to-file";
+import CodiconRemove from "~icons/codicon/remove";
 import { useMultiClick } from "../../shared/hooks/useMultiClick";
+import { t } from "../../shared/i18n";
 import type { WorkingTreeFile } from "../../shared/store/commit-store";
 import { getCommitFileIcon } from "../utils/file-icon";
 
@@ -11,6 +15,9 @@ export interface FileItemProps {
   onShowDiff: () => void;
   onJumpToSource: () => void;
   onClick: (e: React.MouseEvent) => void;
+  onOpenFile?: () => void;
+  onStage?: () => void;
+  onUnstage?: () => void;
 }
 
 export function FileItem({
@@ -22,6 +29,9 @@ export function FileItem({
   onShowDiff,
   onJumpToSource,
   onClick,
+  onOpenFile,
+  onStage,
+  onUnstage,
 }: FileItemProps) {
   const parts = file.path.split("/");
   const fileName = parts.pop() || parts.pop() || file.path;
@@ -72,6 +82,47 @@ export function FileItem({
       )}
       <span className="commit-file-status" style={{ color: statusColor }}>
         {statusLabel}
+      </span>
+      <span className="commit-file-actions">
+        {onOpenFile && (
+          <button
+            type="button"
+            className="commit-file-action-btn"
+            title={t("commit.fileMenu.jumpToSource")}
+            onClick={(e) => {
+              e.stopPropagation();
+              onOpenFile();
+            }}
+          >
+            <CodiconGoToFile />
+          </button>
+        )}
+        {onStage && (
+          <button
+            type="button"
+            className="commit-file-action-btn"
+            title={t("commit.action.stage")}
+            onClick={(e) => {
+              e.stopPropagation();
+              onStage();
+            }}
+          >
+            <CodiconAdd />
+          </button>
+        )}
+        {onUnstage && (
+          <button
+            type="button"
+            className="commit-file-action-btn"
+            title={t("commit.fileMenu.unstage")}
+            onClick={(e) => {
+              e.stopPropagation();
+              onUnstage();
+            }}
+          >
+            <CodiconRemove />
+          </button>
+        )}
       </span>
     </div>
   );

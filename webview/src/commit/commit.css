@@ -322,6 +322,54 @@
   margin-left: auto;
 }
 
+/* ─── Hover Action Buttons ─────────────────────────────────────── */
+.commit-file-actions {
+  display: none;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.commit-file-action-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: none;
+  background: transparent;
+  color: var(--vscode-foreground);
+  cursor: pointer;
+  border-radius: 4px;
+  padding: 0;
+  opacity: 0.75;
+  font-size: 13px;
+}
+
+.commit-file-action-btn:hover {
+  background: var(--vscode-toolbar-hoverBackground, rgba(128, 128, 128, 0.2));
+  opacity: 1;
+}
+
+.commit-file-action-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* Show actions on hover, hide status/count */
+.commit-file-item:hover .commit-file-actions,
+.commit-dir-row:hover .commit-file-actions,
+.commit-group-header:hover .commit-file-actions {
+  display: flex;
+}
+
+.commit-file-item:hover .commit-file-status,
+.commit-dir-row:hover .commit-dir-count,
+.commit-group-header:hover .commit-group-count {
+  display: none;
+}
+
 /* ─── Commit Message Area ──────────────────────────────────────── */
 .commit-message-area {
   flex-shrink: 0;
@@ -330,13 +378,46 @@
   flex-direction: column;
   padding: 8px;
   gap: 6px;
+  box-sizing: border-box;
+  min-height: 150px;
+}
+
+/* ─── Drag handle for the message area height ─────────────────── */
+.commit-message-resizer {
+  height: 8px;
+  margin: -8px -8px 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: row-resize;
+  flex-shrink: 0;
+  user-select: none;
+  touch-action: none;
+}
+
+.commit-message-resizer::after {
+  content: "";
+  width: 34px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--vscode-panel-border, var(--vscode-widget-border, #444));
+  opacity: 0.7;
+  transition:
+    background 0.12s,
+    opacity 0.12s;
+}
+
+.commit-message-resizer:hover::after,
+.commit-message-resizer.dragging::after {
+  background: #3574f0;
+  opacity: 1;
 }
 
 .commit-message-textarea {
   width: 100%;
+  flex: 1 1 auto;
   min-height: 60px;
-  max-height: 150px;
-  resize: vertical;
+  resize: none;
   border: 1px solid
     var(--vscode-input-border, var(--vscode-panel-border, #3c3c3c));
   background: var(--vscode-input-background);

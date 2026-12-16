@@ -724,6 +724,16 @@ export function activate(context: vscode.ExtensionContext) {
     return { success: true };
   });
 
+  messageRouter.handle("stageFiles", async (params) => {
+    if (!gitService) return NOT_GIT_REPO;
+    const filePaths = params.filePaths as string[];
+    if (Array.isArray(filePaths) && filePaths.length > 0) {
+      await gitService.stageFiles(filePaths);
+    }
+    messageRouter.broadcastEvent("commitStateChanged", {});
+    return { success: true };
+  });
+
   messageRouter.handle("acceptOurs", async (params) => {
     if (!gitService) return NOT_GIT_REPO;
     await gitService.acceptOurs(params.filePath as string);
@@ -1595,6 +1605,18 @@ export function activate(context: vscode.ExtensionContext) {
   messageRouter.handle("unstageFile", async (params) => {
     if (!gitService) return NOT_GIT_REPO;
     await gitService.unstageFile(params.filePath as string);
+    messageRouter.broadcastEvent("commitStateChanged", {});
+    return { success: true };
+  });
+
+  messageRouter.handle("unstageFiles", async (params) => {
+    if (!gitService) return NOT_GIT_REPO;
+    const filePaths = params.filePaths as string[];
+    if (Array.isArray(filePaths)) {
+      for (const filePath of filePaths) {
+        await gitService.unstageFile(filePath);
+      }
+    }
     messageRouter.broadcastEvent("commitStateChanged", {});
     return { success: true };
   });

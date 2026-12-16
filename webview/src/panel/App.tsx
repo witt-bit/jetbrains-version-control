@@ -12,6 +12,49 @@ import { DetailPanel } from "./components/DetailPanel";
 import { GitGraphPanel } from "./components/GitGraphPanel";
 import { Toolbar } from "./components/Toolbar";
 
+const LAYOUT_LEFT_RATIO = 0.22;
+const LAYOUT_RIGHT_RATIO = 0.24;
+
+function clampWidth(value: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, value));
+}
+
+function layoutStorageKey(): string {
+  const workspace =
+    document.getElementById("root")?.dataset.workspace || "default";
+  return `jgc.panelLayout:${workspace}`;
+}
+
+interface StoredLayout {
+  left?: number;
+  right?: number;
+}
+
+function readLayout(): StoredLayout {
+  try {
+    const raw = localStorage.getItem(layoutStorageKey());
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as StoredLayout;
+    return {
+      left: typeof parsed.left === "number" ? parsed.left : undefined,
+      right: typeof parsed.right === "number" ? parsed.right : undefined,
+    };
+  } catch {
+    return {};
+  }
+}
+
+function writeLayout(left: number, right: number): void {
+  try {
+    localStorage.setItem(
+      layoutStorageKey(),
+      JSON.stringify({ left: Math.round(left), right: Math.round(right) }),
+    );
+  } catch {
+    // localStorage may be unavailable; layout memory is best-effort.
+  }
+}
+
 function ProgressBar({ visible }: { visible: boolean }) {
   if (!visible) return null;
   return (
@@ -55,7 +98,21 @@ export function PanelApp() {
 
   const [showLeft, setShowLeft] = useState(true);
   const [showRight, setShowRight] = useState(true);
-  const [leftWidth, setLeftWidth] = useState(330);
+  const [savedLayout] = useState(readLayout);
+  const [leftWidth, setLeftWidth] = useState(() =>
+    clampWidth(
+      savedLayout.left ?? window.innerWidth * LAYOUT_LEFT_RATIO,
+      140,
+      500,
+    ),
+  );
+  const [rightWidth, setRightWidth] = useState(() =>
+    clampWidth(
+      savedLayout.right ?? window.innerWidth * LAYOUT_RIGHT_RATIO,
+      250,
+      600,
+    ),
+  );
 
   const toggleLeft = useCallback(() => setShowLeft((v) => !v), []);
   const toggleRight = useCallback(() => setShowRight((v) => !v), []);
@@ -66,21 +123,20 @@ export function PanelApp() {
       e.preventDefault();
       const startX = e.clientX;
       const startWidth = leftWidth;
+      let currentWidth = startWidth;
       const onMove = (ev: MouseEvent) => {
-        const newWidth = Math.max(
-          140,
-          Math.min(500, startWidth + ev.clientX - startX),
-        );
-        setLeftWidth(newWidth);
+        currentWidth = clampWidth(startWidth + ev.clientX - startX, 140, 500);
+        setLeftWidth(currentWidth);
       };
       const onUp = () => {
         document.removeEventListener("mousemove", onMove);
         document.removeEventListener("mouseup", onUp);
+        writeLayout(currentWidth, rightWidth);
       };
       document.addEventListener("mousemove", onMove);
       document.addEventListener("mouseup", onUp);
     },
-    [leftWidth],
+    [leftWidth, rightWidth],
   );
 
   const middleRef = usePreventSelect();
@@ -194,7 +250,15 @@ export function PanelApp() {
 
         {/* Middle + Right in Allotment */}
         <div style={{ flex: 1, minWidth: 0 }}>
-          <Allotment proportionalLayout={false}>
+          <Allotment
+            proportionalLayout={false}
+            onChange={(sizes) => {
+              const next = Math.round(sizes[1] ?? rightWidth);
+              if (next === rightWidth) return;
+              setRightWidth(next);
+              writeLayout(leftWidth, next);
+            }}
+          >
             <Allotment.Pane minSize={400}>
               <div
                 ref={middleRef}
@@ -209,7 +273,7 @@ export function PanelApp() {
               </div>
             </Allotment.Pane>
             <Allotment.Pane
-              preferredSize={350}
+              preferredSize={rightWidth}
               minSize={showRight ? 250 : 28}
               maxSize={showRight ? 600 : 28}
               visible

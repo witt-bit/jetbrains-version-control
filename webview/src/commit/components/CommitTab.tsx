@@ -42,6 +42,10 @@ export function CommitTab() {
     openSourceFile,
     fetchChanges,
     ideaShelveChanges,
+    stageFile,
+    unstageFile,
+    stageFiles,
+    unstageFiles,
   } = useCommitStore();
 
   const [contextMenu, setContextMenu] = useState<{
@@ -135,6 +139,43 @@ export function CommitTab() {
       void openSourceFile(filePath);
     },
     [openSourceFile],
+  );
+
+  const handleOpenFile = useCallback(
+    (file: WorkingTreeFile) => {
+      void openSourceFile(file.path);
+    },
+    [openSourceFile],
+  );
+
+  const handleStageFile = useCallback(
+    (file: WorkingTreeFile) => {
+      void stageFile(file.path);
+    },
+    [stageFile],
+  );
+
+  const handleUnstageFile = useCallback(
+    (file: WorkingTreeFile) => {
+      void unstageFile(file.path);
+    },
+    [unstageFile],
+  );
+
+  const handleStageFiles = useCallback(
+    (files: WorkingTreeFile[]) => {
+      const paths = [...new Set(files.map((f) => f.path))];
+      if (paths.length > 0) void stageFiles(paths);
+    },
+    [stageFiles],
+  );
+
+  const handleUnstageFiles = useCallback(
+    (files: WorkingTreeFile[]) => {
+      const paths = [...new Set(files.map((f) => f.path))];
+      if (paths.length > 0) void unstageFiles(paths);
+    },
+    [unstageFiles],
   );
 
   // Jump to Source (F4 / Cmd+Down). Subscribed from a component rather than at
@@ -239,6 +280,12 @@ export function CommitTab() {
         {conflictedFiles.length > 0 && (
           <FileGroup
             label={t("commit.group.conflicts")}
+            groupType="changes"
+            onOpenFile={handleOpenFile}
+            onStageFile={handleStageFile}
+            onUnstageFile={handleUnstageFile}
+            onStageFiles={handleStageFiles}
+            onUnstageFiles={handleUnstageFiles}
             files={conflictedFiles}
             count={conflictedFiles.length}
             expanded={expandedGroups.has("conflicts")}
@@ -275,6 +322,12 @@ export function CommitTab() {
         {changedFiles.length > 0 && (
           <FileGroup
             label={t("commit.group.changes")}
+            groupType="changes"
+            onOpenFile={handleOpenFile}
+            onStageFile={handleStageFile}
+            onUnstageFile={handleUnstageFile}
+            onStageFiles={handleStageFiles}
+            onUnstageFiles={handleUnstageFiles}
             files={changedFiles}
             count={changedFiles.length}
             expanded={expandedGroups.has("changes")}
@@ -297,6 +350,12 @@ export function CommitTab() {
         {stagedFiles.length > 0 && (
           <FileGroup
             label={t("commit.group.staged")}
+            groupType="staged"
+            onOpenFile={handleOpenFile}
+            onStageFile={handleStageFile}
+            onUnstageFile={handleUnstageFile}
+            onStageFiles={handleStageFiles}
+            onUnstageFiles={handleUnstageFiles}
             files={stagedFiles}
             count={stagedFiles.length}
             expanded={expandedGroups.has("staged")}
@@ -319,6 +378,12 @@ export function CommitTab() {
         {showUnversioned && untrackedFiles.length > 0 && (
           <FileGroup
             label={t("commit.group.unversioned")}
+            groupType="unversioned"
+            onOpenFile={handleOpenFile}
+            onStageFile={handleStageFile}
+            onUnstageFile={handleUnstageFile}
+            onStageFiles={handleStageFiles}
+            onUnstageFiles={handleUnstageFiles}
             files={untrackedFiles}
             count={untrackedFiles.length}
             expanded={expandedGroups.has("unversioned")}
@@ -365,8 +430,11 @@ export function CommitTab() {
   );
 }
 
+type GroupType = "changes" | "staged" | "unversioned";
+
 interface FileGroupProps {
   label: string;
+  groupType: GroupType;
   files: WorkingTreeFile[];
   count: number;
   expanded: boolean;
@@ -386,11 +454,17 @@ interface FileGroupProps {
     files: WorkingTreeFile[],
     dirName: string,
   ) => void;
+  onOpenFile: (file: WorkingTreeFile) => void;
+  onStageFile: (file: WorkingTreeFile) => void;
+  onUnstageFile: (file: WorkingTreeFile) => void;
+  onStageFiles: (files: WorkingTreeFile[]) => void;
+  onUnstageFiles: (files: WorkingTreeFile[]) => void;
   action?: React.ReactNode;
 }
 
 function FileGroup({
   label,
+  groupType,
   files,
   count,
   expanded,
@@ -406,6 +480,11 @@ function FileGroup({
   onShowDiff,
   onContextMenu,
   onDirContextMenu,
+  onOpenFile,
+  onStageFile,
+  onUnstageFile,
+  onStageFiles,
+  onUnstageFiles,
   action,
 }: FileGroupProps) {
   const allKeys = useMemo(
@@ -484,6 +563,33 @@ function FileGroup({
         <span className="commit-group-count">
           {count} {count === 1 ? "file" : "files"}
         </span>
+        <span className="commit-file-actions">
+          {groupType === "staged" ? (
+            <button
+              type="button"
+              className="commit-file-action-btn"
+              title={t("commit.action.unstageAll")}
+              onClick={(e) => {
+                e.stopPropagation();
+                onUnstageFiles(files);
+              }}
+            >
+              <MinusIcon />
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="commit-file-action-btn"
+              title={t("commit.action.stageAll")}
+              onClick={(e) => {
+                e.stopPropagation();
+                onStageFiles(files);
+              }}
+            >
+              <PlusIcon />
+            </button>
+          )}
+        </span>
         {action}
       </div>
       {expanded && (
@@ -495,6 +601,7 @@ function FileGroup({
           {groupByDirectory ? (
             <DirectoryTree
               files={files}
+              groupType={groupType}
               selectedFiles={selectedFiles}
               highlightedFiles={highlightedFiles}
               onToggleFile={onToggleFile}
@@ -505,6 +612,11 @@ function FileGroup({
               onShowDiff={onShowDiff}
               onContextMenu={onContextMenu}
               onDirContextMenu={onDirContextMenu}
+              onOpenFile={onOpenFile}
+              onStageFile={onStageFile}
+              onUnstageFile={onUnstageFile}
+              onStageFiles={onStageFiles}
+              onUnstageFiles={onUnstageFiles}
             />
           ) : (
             files.map((file) => {
@@ -520,6 +632,15 @@ function FileGroup({
                   onJumpToSource={() => onJumpToSource(file.path)}
                   onContextMenu={(e) => onContextMenu(e, file)}
                   onClick={(e) => onFileClick(e, key)}
+                  onOpenFile={() => onOpenFile(file)}
+                  onStage={
+                    groupType !== "staged" ? () => onStageFile(file) : undefined
+                  }
+                  onUnstage={
+                    groupType === "staged"
+                      ? () => onUnstageFile(file)
+                      : undefined
+                  }
                 />
               );
             })
@@ -630,6 +751,7 @@ function collectFileKeys(node: DirNode): string[] {
 
 function DirectoryTree({
   files,
+  groupType,
   selectedFiles,
   highlightedFiles,
   onToggleFile,
@@ -640,8 +762,14 @@ function DirectoryTree({
   onShowDiff,
   onContextMenu,
   onDirContextMenu,
+  onOpenFile,
+  onStageFile,
+  onUnstageFile,
+  onStageFiles,
+  onUnstageFiles,
 }: {
   files: WorkingTreeFile[];
+  groupType: GroupType;
   selectedFiles: Set<string>;
   highlightedFiles: Set<string>;
   onToggleFile: (key: string) => void;
@@ -656,6 +784,11 @@ function DirectoryTree({
     files: WorkingTreeFile[],
     dirName: string,
   ) => void;
+  onOpenFile: (file: WorkingTreeFile) => void;
+  onStageFile: (file: WorkingTreeFile) => void;
+  onUnstageFile: (file: WorkingTreeFile) => void;
+  onStageFiles: (files: WorkingTreeFile[]) => void;
+  onUnstageFiles: (files: WorkingTreeFile[]) => void;
 }) {
   const { collapsedDirs, toggleDir } = useCommitStore();
   const tree = useMemo(() => buildDirTree(files), [files]);
@@ -663,6 +796,7 @@ function DirectoryTree({
   return (
     <DirNodeView
       node={tree}
+      groupType={groupType}
       depth={0}
       collapsed={collapsedDirs}
       toggleDir={toggleDir}
@@ -676,12 +810,18 @@ function DirectoryTree({
       onShowDiff={onShowDiff}
       onContextMenu={onContextMenu}
       onDirContextMenu={onDirContextMenu}
+      onOpenFile={onOpenFile}
+      onStageFile={onStageFile}
+      onUnstageFile={onUnstageFile}
+      onStageFiles={onStageFiles}
+      onUnstageFiles={onUnstageFiles}
     />
   );
 }
 
 function DirNodeView({
   node,
+  groupType,
   depth,
   collapsed,
   toggleDir,
@@ -695,8 +835,14 @@ function DirNodeView({
   onShowDiff,
   onContextMenu,
   onDirContextMenu,
+  onOpenFile,
+  onStageFile,
+  onUnstageFile,
+  onStageFiles,
+  onUnstageFiles,
 }: {
   node: DirNode;
+  groupType: GroupType;
   depth: number;
   collapsed: Set<string>;
   toggleDir: (path: string) => void;
@@ -714,6 +860,11 @@ function DirNodeView({
     files: WorkingTreeFile[],
     dirName: string,
   ) => void;
+  onOpenFile: (file: WorkingTreeFile) => void;
+  onStageFile: (file: WorkingTreeFile) => void;
+  onUnstageFile: (file: WorkingTreeFile) => void;
+  onStageFiles: (files: WorkingTreeFile[]) => void;
+  onUnstageFiles: (files: WorkingTreeFile[]) => void;
 }) {
   return (
     <>
@@ -769,10 +920,38 @@ function DirNodeView({
                   {countFiles(child)}{" "}
                   {countFiles(child) === 1 ? "file" : "files"}
                 </span>
+                <span className="commit-file-actions">
+                  {groupType === "staged" ? (
+                    <button
+                      type="button"
+                      className="commit-file-action-btn"
+                      title={t("commit.action.unstageAll")}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onUnstageFiles(collectDirFiles(child));
+                      }}
+                    >
+                      <MinusIcon />
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="commit-file-action-btn"
+                      title={t("commit.action.stageAll")}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onStageFiles(collectDirFiles(child));
+                      }}
+                    >
+                      <PlusIcon />
+                    </button>
+                  )}
+                </span>
               </div>
               {!isCollapsed && (
                 <DirNodeView
                   node={child}
+                  groupType={groupType}
                   depth={depth + 1}
                   collapsed={collapsed}
                   toggleDir={toggleDir}
@@ -786,6 +965,11 @@ function DirNodeView({
                   onShowDiff={onShowDiff}
                   onContextMenu={onContextMenu}
                   onDirContextMenu={onDirContextMenu}
+                  onOpenFile={onOpenFile}
+                  onStageFile={onStageFile}
+                  onUnstageFile={onUnstageFile}
+                  onStageFiles={onStageFiles}
+                  onUnstageFiles={onUnstageFiles}
                 />
               )}
             </div>
@@ -805,6 +989,13 @@ function DirNodeView({
               onJumpToSource={() => onJumpToSource(file.path)}
               onContextMenu={(e) => onContextMenu(e, file)}
               onClick={(e) => onFileClick(e, key)}
+              onOpenFile={() => onOpenFile(file)}
+              onStage={
+                groupType !== "staged" ? () => onStageFile(file) : undefined
+              }
+              onUnstage={
+                groupType === "staged" ? () => onUnstageFile(file) : undefined
+              }
             />
           </div>
         );
@@ -920,6 +1111,32 @@ function ChevronIcon() {
         d="M6 11.5L9.5 8L6 4.5"
         stroke="currentColor"
         strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+function PlusIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+      <path
+        fillRule="evenodd"
+        clipRule="evenodd"
+        d="M7.5 1C7.77614 1 8 1.22386 8 1.5V7H13.5C13.7761 7 14 7.22386 14 7.5C14 7.77614 13.7761 8 13.5 8H8V13.5C8 13.7761 7.77614 14 7.5 14C7.22386 14 7 13.7761 7 13.5V8H1.5C1.22386 8 1 7.77614 1 7.5C1 7.22386 1.22386 7 1.5 7H7V1.5C7 1.22386 7.22386 1 7.5 1Z"
+        fill="currentColor"
+      />
+    </svg>
+  );
+}
+
+function MinusIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+      <path
+        fillRule="evenodd"
+        clipRule="evenodd"
+        d="M1 7.5C1 7.77614 1.22386 8 1.5 8L13.5 8C13.7761 8 14 7.77614 14 7.5C14 7.22386 13.7761 7 13.5 7L1.5 7C1.22386 7 1 7.22386 1 7.5Z"
+        fill="currentColor"
       />
     </svg>
   );
