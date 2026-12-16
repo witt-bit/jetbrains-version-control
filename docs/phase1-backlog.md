@@ -68,16 +68,16 @@
 | P1 | jiuxianzai `984f8d1` | 分支前缀树（WebStorm 风格 `feature/` 分组）与分支前缀选择器 | `984f8d1` | 未做 |
 | P1 | jiuxianzai `0d95377` | 分支对比：split commit view 比较两个分支的提交差异 | `0d95377` | 未做 |
 | P1 | chiyanking `6cac80f`、`21d950f`、`381442b` | 接入 VS Code 原生右键菜单 + 快捷键；仓库选择器；支持拖拽仓库 | `6cac80f`、`381442b`、`21d950f` | 未做 |
-| P2 | jiuxianzai `b8f9fb8`、`b4d2fd4`、`60b17ad`、`9d801db` | Git Log 紧凑无边框布局：相对时间、内容自适应作者/日期列、固定作者/日期列 + 横向滚动、优先消息列 | 同名提交 | **相对时间已做（`1c12fe6`）**；列宽自适应/横向滚动/优先消息列未做 |
+| P2 | jiuxianzai `b8f9fb8`、`b4d2fd4`、`60b17ad`、`9d801db` | Git Log 紧凑无边框布局：相对时间、内容自适应作者/日期列、固定作者/日期列 + 横向滚动、优先消息列 | 同名提交 | **相对时间已做（`1c12fe6`）；优先消息列已做（`274a0da`，窄面板依次让位哈希/日期/作者列）**；列宽自适应/横向滚动未做 |
 | P2 | jiuxianzai `0fe90ff` | 提交信息区可拖拽调整高度（默认 1/3） | `0fe90ff` | **已做（`1c12fe6`）** |
 | P2 | jiuxianzai `6bfe02a`、`12056b1` | 面板分栏默认比例（分支 22%、详情 24%）+ 按项目记忆布局 | `6bfe02a` | **已做（`1c12fe6`）** |
-| P2 | jiuxianzai `c6bc477`、`9a8908e`、`95a2c65` | 当前分支星标固定、窄面板显示叶子分支名/仅图标 refs | 同名提交 | 未做 |
+| P2 | jiuxianzai `c6bc477`、`9a8908e`、`95a2c65` | 当前分支星标固定、窄面板显示叶子分支名/仅图标 refs | 同名提交 | **叶子分支名 + 单图标合并标签已做（`1087c2e`）**；当前分支星标固定（`c6bc477`）未做 |
 | P2 | jiuxianzai `0d11797` | worktree 冲突时提供「在新窗口打开冲突 worktree」 | `0d11797` | **已做（`8b93ab9`，提供打开该 worktree）** |
 | P2 | fangkehou-team `66a29b0` | Commit 面板文件行 hover 快捷操作按钮 | `66a29b0` | **已做（`1c12fe6`，扩展到目录行/分组标题）** |
 | P2 | wangpi26 `d1c3261` | 源代码管理（SCM）面板重构 + 子仓库支持 | `d1c3261` | 未做 |
 | P2 | SealinRepo `571088e`、`053116f` | 新快捷键、差异编辑器逻辑增强 | 同名提交 | 未做 |
-| P3 | jiuxianzai `5ac9985`、`8e66830`、`7031ea6` | 图覆盖层随横向滚动、图与 refs 不遮挡提交信息、refs 贴近提交主题 | 同名提交 | 未做 |
-| P3 | jiuxianzai `54d474a` | 提交文件列表文本可选中、Git Log 表头换行 | `54d474a` | 未做 |
+| P3 | jiuxianzai `5ac9985`、`8e66830`、`7031ea6` | 图覆盖层随横向滚动、图与 refs 不遮挡提交信息、refs 贴近提交主题 | 同名提交 | **refs 贴近主题 + 限宽 50% 省略已做（`1087c2e`）**；本仓库无横向滚动，`5ac9985` 不适用 |
+| P3 | jiuxianzai `54d474a` | 提交文件列表文本可选中、Git Log 表头换行 | `54d474a` | **已做（`1087c2e` 表头单行省略；`.commit-file-item` 早已 `user-select: none`）** |
 | P3 | jiuxianzai `512ea63`、Le-dawn `8e24b55` | Webview bundle 体积优化（9.6MB → 1.2MB / 仅打包 merge editor 所需语言与主题） | `512ea63`、`8e24b55` | **已做（`f513d88`，10.1 MB → 1.3 MB）** |
 
 ### 大型功能（cscolley/jetbrains-git 已完成，PR #11 被关闭）
@@ -135,12 +135,10 @@
 | P1 | aotemj PR #5、jiuxianzai `26e281b` | Conventional Commits 提交模板对话框（类型/scope/breaking/closed issues/实时预览） | zhy-ty `commit-template` |
 | P1 | jiuxianzai `0d95377` | 分支对比（split commit view 比较两个分支的提交差异） | `0d95377` |
 | P1 | chiyanking `6cac80f`、`21d950f`、`381442b` | 接入 VS Code 原生右键菜单 + 快捷键、仓库选择器、拖拽仓库 | 同名提交 |
-| P2 | jiuxianzai `b8f9fb8`、`b4d2fd4`、`60b17ad`、`9d801db` | Git Log 紧凑布局剩余部分：作者/日期列内容自适应、固定作者/日期列 + 横向滚动、优先消息列 | 同名提交 |
-| P2 | jiuxianzai `c6bc477`、`9a8908e`、`95a2c65` | 当前分支星标固定、窄面板显示叶子分支名 / 仅图标 refs | 同名提交 |
+| P2 | jiuxianzai `b8f9fb8`、`b4d2fd4`、`9d801db` | Git Log 紧凑布局剩余部分：作者/日期列内容自适应、固定作者/日期列 + 横向滚动 | 同名提交 |
+| P2 | jiuxianzai `c6bc477` | 当前分支星标固定（去掉「当前分支」表头行） | 同名提交 |
 | P2 | wangpi26 `d1c3261` | SCM 面板重构 + 子仓库支持 | `d1c3261` |
 | P2 | SealinRepo `571088e`、`053116f` | 新快捷键、差异编辑器逻辑增强 | 同名提交 |
-| P3 | jiuxianzai `5ac9985`、`8e66830`、`7031ea6` | 图覆盖层随横向滚动、图与 refs 不遮挡提交信息、refs 贴近提交主题 | 同名提交 |
-| P3 | jiuxianzai `54d474a` | 提交文件列表文本可选中、Git Log 表头换行 | `54d474a` |
 
 ### B. 未开发项（需自研或参考 cscolley）
 
