@@ -110,6 +110,24 @@ export class GitService {
     return stdout;
   }
 
+  /**
+   * Runs git and returns both streams. Most callers only want stdout, but
+   * `git push` reports "Everything up-to-date" on stderr — reading stdout alone
+   * made the push panel think a no-op push had pushed commits.
+   */
+  private async execGitWithStderr(args: string[]): Promise<string> {
+    const { stdout, stderr } = await execFileAsync(
+      "git",
+      ["-c", "core.quotepath=false", ...args],
+      {
+        cwd: this.cwd,
+        maxBuffer: MAX_BUFFER,
+        env: { ...process.env, LC_ALL: "C", GIT_TERMINAL_PROMPT: "0" },
+      },
+    );
+    return `${stdout}${stderr}`;
+  }
+
   async checkGitAvailable(): Promise<boolean> {
     try {
       await this.execGit(["rev-parse", "--is-inside-work-tree"]);
@@ -1009,7 +1027,7 @@ export class GitService {
     const args = ["push"];
     if (force) args.push("--force-with-lease");
     args.push(remote, `${branchName}:${targetBranch || branchName}`);
-    const output = await this.execGit(args);
+    const output = await this.execGitWithStderr(args);
     this.invalidateCache();
     return output;
   }
