@@ -178,10 +178,12 @@ export function hoverFor(
   uri: vscode.Uri,
 ): vscode.MarkdownString {
   const span =
-    card.to > card.from ? `lines ${card.from}–${card.to}` : `line ${card.from}`;
+    card.to > card.from
+      ? vscode.l10n.t("lines {0}–{1}", card.from, card.to)
+      : vscode.l10n.t("line {0}", card.from);
   const title =
     `<span style="color:var(--vscode-gitDecoration-${STATE_COLORS[card.state]});">${stateLabel(card.state)}</span>` +
-    ` · ${span}${card.state === "deleted" ? " (in HEAD)" : ""}`;
+    ` · ${span}${card.state === "deleted" ? vscode.l10n.t(" (in HEAD)") : ""}`;
 
   const args = encodeURIComponent(
     JSON.stringify([card.from - 1, uri.toString()]),

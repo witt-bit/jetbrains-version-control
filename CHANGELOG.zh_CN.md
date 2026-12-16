@@ -4,6 +4,17 @@
 
 1.0.0 之前的版本已归档到 [CHANGELOG-archive.md](https://github.com/witt-bit/jetbrains-version-control/blob/main/CHANGELOG-archive.md)。
 
+## [未发布]
+
+### 新增
+
+- **多语言支持（i18n）** — 扩展自动跟随 VS Code 显示语言，所有界面一致切换。
+  - 网页视图面板（Git Log / 提交 / 推送 / 回滚 / 冲突 / 工作树）改用自定义 `t()/tpl()` 助手本地化，词典随扩展打包。
+  - VS Code 贡献点（视图、命令、配置标题）经 `package.nls.<locale>.json` 本地化。
+  - 扩展通知经 `vscode.l10n` 与 `l10n/bundle.l10n.<locale>.json` 本地化。
+  - 内置语言：英文与简体中文；可用 `jgc.locale` 强制指定语言。
+  - 新增语言需翻译 `webview/src/l10n/<locale>.json` 与 `l10n/bundle.l10n.<locale>.json` 两份词典，再运行 `pnpm run generate:nls`。
+
 ## [1.2.0] - 2026-11-14
 
 ### 新增
@@ -136,13 +147,6 @@
   - 新建工作树对话框：可搜索的分支与标签下拉（本地分支、`origin/*`、标签）、输入过滤、自动填充项目名、分支名实时重名校验。
   - 打开项目时可选择取消、在当前窗口或新窗口打开，默认行为由 `jgc.worktree.openBehavior` 决定。
   - 提供 Prune 清理按钮与侧栏折叠展开，路径默认取仓库根目录并按仓库记忆上次选择。
-
-- **多语言支持（i18n）** — 扩展自动跟随 VS Code 显示语言，所有界面一致切换。
-  - 网页视图面板（Git Log / 提交 / 推送 / 回滚 / 冲突 / 工作树）改用自定义 `t()/tpl()` 助手本地化，词典随扩展打包。
-  - VS Code 贡献点（视图、命令、配置标题）经 `package.nls.<locale>.json` 本地化。
-  - 扩展通知经 `vscode.l10n` 与 `l10n/bundle.l10n.<locale>.json` 本地化。
-  - 内置语言：英文与简体中文；可用 `jgc.locale` 强制指定语言。
-  - 新增语言只需修改单一文件（`webview/src/l10n/<locale>.json`）并运行 `pnpm run generate:nls`。
 
 ## [1.0.0] - 2026-08-28
 

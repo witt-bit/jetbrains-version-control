@@ -4,6 +4,17 @@
 
 Releases before 1.0.0 are archived in [CHANGELOG-archive.md](https://github.com/witt-bit/jetbrains-version-control/blob/main/CHANGELOG-archive.md).
 
+## [Unreleased]
+
+### Added
+
+- **Multi-language support (i18n)** — The extension follows the VS Code display language on every surface.
+  - Webview panels (Git Log / Commit / Push / Rollback / Conflicts / Worktree) are localized through a custom `t()/tpl()` helper whose dictionaries ship inside the extension.
+  - VS Code contribution points (views, commands and the configuration title) are localized through `package.nls.<locale>.json`.
+  - Extension notifications are localized with the `vscode.l10n` API and `l10n/bundle.l10n.<locale>.json`.
+  - Shipped locales are English and Simplified Chinese; `jgc.locale` can force a language.
+  - Adding a language means translating `webview/src/l10n/<locale>.json` and `l10n/bundle.l10n.<locale>.json`, then running `pnpm run generate:nls`.
+
 ## [1.2.0] - 2026-11-14
 
 ### Added
@@ -136,13 +147,6 @@ Releases before 1.0.0 are archived in [CHANGELOG-archive.md](https://github.com/
   - The New Worktree dialog offers a searchable branch and tag dropdown (local branches, `origin/*`, tags), input filtering, an auto-filled project name and a live duplicate-name check.
   - Opening a worktree can cancel, reuse the current window or open a new one, defaulting to the `jgc.worktree.openBehavior` setting.
   - It includes a Prune button and a collapsible sidebar, defaults the location to the repository root and remembers it per repository.
-
-- **Multi-language support (i18n)** — The extension follows the VS Code display language on every surface.
-  - Webview panels (Git Log / Commit / Push / Rollback / Conflicts / Worktree) are localized through a custom `t()/tpl()` helper whose dictionaries ship inside the extension.
-  - VS Code contribution points (views, commands and the configuration title) are localized through `package.nls.<locale>.json`.
-  - Extension notifications are localized with the `vscode.l10n` API and `l10n/bundle.l10n.<locale>.json`.
-  - Shipped locales are English and Simplified Chinese; `jgc.locale` can force a language.
-  - Adding a language is a single-file change (`webview/src/l10n/<locale>.json`) followed by `pnpm run generate:nls`.
 
 ## [1.0.0] - 2026-08-28
 

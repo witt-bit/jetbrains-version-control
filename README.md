@@ -248,13 +248,19 @@ together (webview panels, the activity bar, command palette, notifications, merg
 - VS Code contribution points (views, commands, configuration title) localize via `package.nls.<locale>.json`
 - Extension notifications localize via the `vscode.l10n` API and `l10n/bundle.l10n.<locale>.json`
 
-**Adding a language** (only one step required):
+**Adding a language**:
 
 1. Copy `webview/src/l10n/en.json` → `webview/src/l10n/<locale>.json` (e.g. `fr.json`) and translate
-   every value. This single file drives *all* surfaces (webview strings + `contrib.*` keys).
-2. Optional: register a display name for the language.
-3. Run `pnpm run generate:nls` to regenerate `package.nls.<locale>.json` and commit it,
-   then rebuild.
+   every value. This file drives the webview panels *and*, through `contrib.*` keys, the VS Code
+   contribution points.
+2. Copy `l10n/bundle.l10n.json` → `l10n/bundle.l10n.<locale>.json` and translate every value. This
+   one covers extension-host notifications, which the `vscode.l10n` API resolves itself.
+3. Run `pnpm run generate:nls` to regenerate `package.nls.<locale>.json` and commit it, then rebuild.
+
+That is enough for the language to be picked up from the VS Code display language. If you
+also want users to force it through the `jgc.locale` setting regardless of their display
+language, add the locale code to that setting's `enum` and a display name to its
+`enumDescriptions` in `package.json`.
 
 Missing keys fall back to English, so a partial translation never breaks the UI.
 

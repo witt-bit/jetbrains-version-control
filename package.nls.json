@@ -20,9 +20,6 @@
   "contrib.cmd.push": "Push...",
   "contrib.cmd.editSource": "(JGC) Edit Source",
   "contrib.cmd.annotate": "Annotate with Git Blame",
-  "contrib.cmd.clearAnnotation": "Close Annotations",
-  "contrib.cmd.worktreeNew": "New Worktree...",
-  "contrib.cmd.worktreeRefresh": "Refresh Worktrees",
   "contrib.config.title": "JetBrains Git Control",
   "contrib.config.locale": "User-interface language for the JGC panels. Leave empty to follow the VS Code display language automatically (recommended). Set a value such as `en` or `zh-cn` to force a language. Requires a window reload to take effect.",
   "contrib.config.locale.auto": "Follow the VS Code display language (auto)",
@@ -76,5 +73,6 @@
   "contrib.config.decorations.gutterMarkers.desc": "Draw a colored marker in the line-number gutter for every added, modified or deleted line.",
   "contrib.config.caretBlame.enabled.desc": "Enable the caret line-end blame: `Who, date * summary` at the end of the line the caret is on. Turn off to hide it and keep the full inline blame annotations.",
   "contrib.config.caretBlame.format.desc": "Template for the caret blame text. Tokens: ${who} (author name, or You for your own commits and uncommitted lines), ${date} (formatted by jgc.blame.dateFormat, default yyyy-MM-dd HH:mm), ${message} (commit summary), ${hash} (short hash).",
-  "contrib.config.caretBlame.messageMaxLength.desc": "Maximum number of characters of the commit summary (${message}); longer summaries end with an ellipsis. Other parts of the template are never truncated."
+  "contrib.config.caretBlame.messageMaxLength.desc": "Maximum number of characters of the commit summary (${message}); longer summaries end with an ellipsis. Other parts of the template are never truncated.",
+  "contrib.cmd.openPanel": "Open Git Control Panel"
 }

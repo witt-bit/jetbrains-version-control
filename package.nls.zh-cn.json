@@ -20,9 +20,6 @@
   "contrib.cmd.push": "推送...",
   "contrib.cmd.editSource": "(JGC) 编辑源",
   "contrib.cmd.annotate": "使用 Git Blame 标注",
-  "contrib.cmd.clearAnnotation": "关闭标注",
-  "contrib.cmd.worktreeNew": "新建工作树...",
-  "contrib.cmd.worktreeRefresh": "刷新工作树",
   "contrib.config.title": "JetBrains Git Control",
   "contrib.config.locale": "JGC 面板的界面语言。留空则自动跟随 VS Code 的显示语言(推荐)。设置一个值(如 `en` 或 `zh-cn`)可强制指定语言。需要重载窗口后生效。",
   "contrib.config.locale.auto": "跟随 VS Code 显示语言(自动)",
@@ -76,5 +73,6 @@
   "contrib.config.decorations.gutterMarkers.desc": "在行号栏中为每个新增、修改或删除的行绘制彩色标记。",
   "contrib.config.caretBlame.enabled.desc": "启用光标行尾 blame:在光标所在行的行尾显示 `Who, date * summary`。关闭后隐藏该项,保留完整的内联 blame 注解。",
   "contrib.config.caretBlame.format.desc": "光标 blame 文本模板。占位符:${who}(作者名;自己的提交与未提交行显示 You)、${date}(按 jgc.blame.dateFormat 格式化,默认 yyyy-MM-dd HH:mm)、${message}(提交摘要)、${hash}(短哈希)。",
-  "contrib.config.caretBlame.messageMaxLength.desc": "提交摘要(${message})的最大字符数;更长的摘要以省略号结尾。模板其他部分不会被截断。"
+  "contrib.config.caretBlame.messageMaxLength.desc": "提交摘要(${message})的最大字符数;更长的摘要以省略号结尾。模板其他部分不会被截断。",
+  "contrib.cmd.openPanel": "打开 Git 控制面板"
 }

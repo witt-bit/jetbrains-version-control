@@ -50,7 +50,9 @@ export class DiffEditorManager {
   async prevDiff(): Promise<boolean> {
     if (this.diffFiles.length === 0) {
       void vscode.window.setStatusBarMessage(
-        "$(info) No file list available. Open a diff from Changed Files first.",
+        `$(info) ${vscode.l10n.t(
+          "No file list available. Open a diff from Changed Files first.",
+        )}`,
         3000,
       );
       return false;
@@ -167,7 +169,7 @@ export class DiffEditorManager {
     const shortHash = commit.substring(0, 7);
     const title =
       cherryPickHashes && cherryPickHashes.length > 1
-        ? `${fileName} (${cherryPickHashes.length} commits)`
+        ? vscode.l10n.t("{0} ({1} commits)", fileName, cherryPickHashes.length)
         : baseRef
           ? `${fileName} (${baseRef.substring(0, 7)}..${shortHash})`
           : `${fileName} (${shortHash})`;

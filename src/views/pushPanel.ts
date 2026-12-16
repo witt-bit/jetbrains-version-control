@@ -28,7 +28,7 @@ export class PushPanel {
 
     this.panel = vscode.window.createWebviewPanel(
       "git-brains.pushPanel",
-      `Push Commits to ${branchName}`,
+      vscode.l10n.t("Push Commits to {0}", branchName),
       vscode.ViewColumn.One,
       {
         enableScripts: true,

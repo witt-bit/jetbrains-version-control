@@ -13,6 +13,8 @@ docs/**
 .npmrc
 .yarnrc
 esbuild.js
+# Build-time only: derives package.nls*.json from webview/src/l10n/*.json.
+scripts/**
 vsc-extension-quickstart.md
 biome.json
 pnpm-lock.yaml

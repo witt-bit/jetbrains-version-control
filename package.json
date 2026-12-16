@@ -151,7 +151,7 @@
       },
       {
         "command": "git-brains.status.openPanel",
-        "title": "Open Git Control Panel",
+        "title": "%contrib.cmd.openPanel%",
         "icon": "$(git-commit)",
         "category": "JGC"
       },

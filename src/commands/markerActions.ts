@@ -213,7 +213,7 @@ export function registerMarkerActions(deps: {
             "vscode.diff",
             leftUri,
             peek.uri,
-            `${relativePath} (HEAD ↔ Working Tree)`,
+            vscode.l10n.t("{0} (HEAD ↔ Working Tree)", relativePath),
             { preview: true },
           );
           // The diff editor opens asynchronously; reveal the block once its

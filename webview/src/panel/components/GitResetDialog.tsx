@@ -12,7 +12,14 @@ interface GitResetDialogProps {
   onClose: () => void;
 }
 
-/** Reset modes are git flags, so their names stay untranslated. */
+/** Mode names double as the git flag, so the English label is the flag name. */
+const MODE_LABEL_KEYS: Record<ResetMode, string> = {
+  soft: "panel.reset.mode.soft",
+  mixed: "panel.reset.mode.mixed",
+  hard: "panel.reset.mode.hard",
+  keep: "panel.reset.mode.keep",
+};
+
 const MODE_DESCRIPTION_KEYS: Record<ResetMode, string> = {
   soft: "panel.reset.soft",
   mixed: "panel.reset.mixed",
@@ -61,7 +68,10 @@ export function GitResetDialog({
       hash: commit.hash,
       mode,
     }).catch((err) =>
-      reportActionError(t("panel.reset.action", { mode }), err),
+      reportActionError(
+        t("panel.reset.action", { mode: t(MODE_LABEL_KEYS[mode]) }),
+        err,
+      ),
     );
   };
 
@@ -165,9 +175,7 @@ export function GitResetDialog({
                 className="git-reset-radio"
               />
               <div style={modeTextStyle}>
-                <div style={modeNameStyle}>
-                  {mode.charAt(0).toUpperCase() + mode.slice(1)}
-                </div>
+                <div style={modeNameStyle}>{t(MODE_LABEL_KEYS[mode])}</div>
                 <div style={modeDescStyle}>
                   {t(MODE_DESCRIPTION_KEYS[mode])}
                 </div>

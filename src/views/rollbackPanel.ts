@@ -36,7 +36,7 @@ export class RollbackPanel {
 
     this.panel = vscode.window.createWebviewPanel(
       "git-brains.rollbackPanel",
-      "Rollback Changes",
+      vscode.l10n.t("Rollback Changes"),
       vscode.ViewColumn.One,
       {
         enableScripts: true,

@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { bridge, reportActionError } from "../bridge";
 import type { SelectionMode } from "../hooks/useModifierClickSelection";
+import { t } from "../i18n";
 import type {
   BranchInfo,
   Commit,
@@ -343,7 +344,7 @@ export const usePanelStore = create<PanelStore>((set, get) => ({
         pendingSelectionFromFilter: [],
       });
     } catch (err) {
-      await reportActionError("fetchInitialData", err);
+      await reportActionError(t("panel.action.refresh"), err);
     } finally {
       const elapsed = Date.now() - start;
       if (elapsed < 1000) {
@@ -388,7 +389,7 @@ export const usePanelStore = create<PanelStore>((set, get) => ({
         set({ hasMore: false, loading: false });
       }
     } catch (err) {
-      await reportActionError("loadMore", err);
+      await reportActionError(t("panel.action.loadMore"), err);
       set({ loading: false });
     }
   },
@@ -471,7 +472,7 @@ export const usePanelStore = create<PanelStore>((set, get) => ({
       if (requestSeq !== commitFilesRequestSeq) return;
       set({ commitFiles: files ?? [] });
     } catch (err) {
-      await reportActionError("selectCommit", err);
+      await reportActionError(t("panel.action.loadCommitDetails"), err);
     }
   },
 
@@ -568,7 +569,7 @@ export const usePanelStore = create<PanelStore>((set, get) => ({
         });
       }
     } catch (err) {
-      await reportActionError("openDiffEditor", err);
+      await reportActionError(t("panel.action.loadFiles"), err);
     }
   },
 
@@ -900,10 +901,7 @@ export const usePanelStore = create<PanelStore>((set, get) => ({
           })) as DiffFile[] | null;
           set({ commitFiles: files ?? [] });
         } catch (err) {
-          await reportActionError(
-            "toggleSequenceCollapse failed to load files",
-            err,
-          );
+          await reportActionError(t("panel.action.loadFiles"), err);
         }
       })();
     }

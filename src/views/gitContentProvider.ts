@@ -77,14 +77,20 @@ export class GitContentProvider
   }
 
   writeFile(): void {
-    throw vscode.FileSystemError.NoPermissions("Read-only git content");
+    throw vscode.FileSystemError.NoPermissions(
+      vscode.l10n.t("Read-only git content"),
+    );
   }
 
   delete(): void {
-    throw vscode.FileSystemError.NoPermissions("Read-only git content");
+    throw vscode.FileSystemError.NoPermissions(
+      vscode.l10n.t("Read-only git content"),
+    );
   }
 
   rename(): void {
-    throw vscode.FileSystemError.NoPermissions("Read-only git content");
+    throw vscode.FileSystemError.NoPermissions(
+      vscode.l10n.t("Read-only git content"),
+    );
   }
 }

@@ -18,7 +18,7 @@ export class ConflictsManager {
 
     const panel = vscode.window.createWebviewPanel(
       "git-brains.conflicts",
-      "Conflicts",
+      vscode.l10n.t("Conflicts"),
       vscode.ViewColumn.One,
       {
         enableScripts: true,

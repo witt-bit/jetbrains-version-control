@@ -809,12 +809,6 @@ export function activate(context: vscode.ExtensionContext) {
     return { success: true };
   });
 
-  messageRouter.handle("showErrorNotification", async (params) => {
-    const message = params.message as string;
-    void vscode.window.showErrorMessage(message);
-    return { success: true };
-  });
-
   messageRouter.handle("checkoutBranch", async (params) => {
     if (!gitService) return NOT_GIT_REPO;
     const branchName = params.branchName as string;
@@ -1898,9 +1892,9 @@ export function activate(context: vscode.ExtensionContext) {
     let rightLabel: string;
     if (staged) {
       rightUri = vscode.Uri.parse(`${GIT_BRAINS_SCHEME}:/${filePath}?ref=:0`);
-      rightLabel = "Staged";
+      rightLabel = vscode.l10n.t("Staged");
     } else {
-      rightLabel = "Working Tree";
+      rightLabel = vscode.l10n.t("Working Tree");
       try {
         await vscode.workspace.fs.stat(diskUri);
         rightUri = diskUri;
@@ -2050,7 +2044,7 @@ export function activate(context: vscode.ExtensionContext) {
       "vscode.diff",
       parentUri,
       stashUri,
-      `${filePath} (Shelved: ${stashId})`,
+      vscode.l10n.t("{0} (Shelved: {1})", filePath, stashId),
     );
     return { success: true };
   });
@@ -2145,7 +2139,11 @@ export function activate(context: vscode.ExtensionContext) {
         "vscode.diff",
         baseUri,
         modifiedUri,
-        `${filePath.split("/").pop()} (Shelved in ${shelfName})`,
+        vscode.l10n.t(
+          "{0} (Shelved in {1})",
+          filePath.split("/").pop() ?? filePath,
+          shelfName,
+        ),
       );
       return { success: true };
     } catch (err: unknown) {
@@ -2371,7 +2369,7 @@ export function activate(context: vscode.ExtensionContext) {
       "vscode.diff",
       emptyUri,
       patchUri,
-      `${currentBranch} ↔ ${branchName} (patch)`,
+      vscode.l10n.t("{0} ↔ {1} (patch)", currentBranch, branchName),
     );
     return { success: true };
   });

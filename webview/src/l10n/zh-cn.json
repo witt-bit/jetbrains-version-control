@@ -233,7 +233,6 @@
   "shelf.emptyHint": "使用提交页签工具栏中的搁置图标,将更改暂存起来供以后使用。",
   "shelf.defaultTitle": "更改",
   "shelf.emptyHintIdea": "使用提交页签工具栏中的搁置图标,将更改暂存到 .idea/shelf/(IDEA 兼容格式)。",
-
   "contrib.app.panel": "JetBrains Git Control",
   "contrib.app.activity": "提交",
   "contrib.view.gitLog": "Git 历史",
@@ -255,11 +254,7 @@
   "contrib.cmd.push": "推送...",
   "contrib.cmd.editSource": "(JGC) 编辑源",
   "contrib.cmd.annotate": "使用 Git Blame 标注",
-  "contrib.cmd.clearAnnotation": "关闭标注",
-  "contrib.cmd.worktreeNew": "新建工作树...",
-  "contrib.cmd.worktreeRefresh": "刷新工作树",
   "contrib.config.title": "JetBrains Git Control",
-
   "worktree.noMatches": "无匹配",
   "worktree.dialogTitle": "新建工作树",
   "worktree.dialogLoading": "正在加载...",
@@ -292,7 +287,6 @@
   "worktree.deleteConfirmSingle": "要删除工作树 \"{path}\" 吗?",
   "worktree.deleteDetailSingle": "这将删除工作树目录及其关联的分支。",
   "worktree.cannotDeleteMain": "无法删除主工作树",
-
   "commit.toolbar.groupBy": "按分组",
   "commit.toolbar.directory": "目录",
   "commit.toolbar.show": "显示",
@@ -302,7 +296,6 @@
   "push.noRemotes": "未找到远程仓库",
   "push.branch": "分支",
   "push.branchNamePlaceholder": "分支名",
-
   "contrib.config.locale": "JGC 面板的界面语言。留空则自动跟随 VS Code 的显示语言(推荐)。设置一个值(如 `en` 或 `zh-cn`)可强制指定语言。需要重载窗口后生效。",
   "contrib.config.locale.auto": "跟随 VS Code 显示语言(自动)",
   "contrib.config.blame.columns.desc": "内联 Git blame 注解中显示哪些列。显示顺序固定:Revision → Date → Author → Commit Number。",
@@ -333,7 +326,6 @@
   "contrib.config.onboarding.desc": "是否允许 JGC 弹窗引导禁用 VS Code 内置 Git 扩展（git.enabled = false）。答复后该设置写为 \"never\"；改回 \"ask\" 可再次看到弹窗。",
   "contrib.config.onboarding.ask": "显示引导禁用 VS Code 内置 Git 扩展的弹窗",
   "contrib.config.onboarding.never": "不再显示内置 Git 引导弹窗",
-
   "common.actionFailed": "{action} 失败:{detail}",
   "changes.loading": "正在加载…",
   "changes.retry": "重试",
@@ -353,9 +345,7 @@
   "panel.reset.keep": "文件将回退到所选提交的状态,但本地更改会保持不变。",
   "panel.reset.reset": "重置",
   "panel.reset.action": "重置({mode})",
-
   "common.close": "关闭",
-
   "worktree.branchCheckedOutElsewhere": "所选分支已在另一个工作树中检出",
   "worktree.setupTitle": "复制本地项目设置",
   "worktree.setupCount": "{total} 项设置中已启用 {on} 项",
@@ -370,7 +360,6 @@
   "worktree.setupScriptHint": "IDE 会在打开项目前以新工作树路径为参数运行一次该脚本。即使脚本失败,工作树也会保留。",
   "worktree.setupScriptFailed": "工作树已创建,但安装脚本执行失败:{error}",
   "worktree.createdWithFiles": "工作树已创建于 {path}(已复制 {count} 个本地文件)",
-
   "common.ok": "确定",
   "common.yes": "是",
   "common.no": "否",
@@ -389,7 +378,6 @@
   "panel.remotes.loadFailed": "加载远程仓库",
   "panel.remotes.removeTitle": "移除远程仓库",
   "panel.remotes.removeConfirm": "移除远程仓库 {name} '{url}'?",
-
   "panel.menu.showDiffWithWorkingTree": "显示与工作树的差异",
   "panel.menu.mergeTagConfirm": "将 '{tag}' 合并到 '{current}'?",
   "panel.menu.mergeTagInto": "将 '{tag}' 合并到 '{current}'",
@@ -414,9 +402,7 @@
   "panel.headMenu.worktreeFailed": "创建工作树",
   "panel.headMenu.updateFailed": "更新",
   "panel.headMenu.renameFailed": "重命名",
-
   "common.select": "请选择...",
-
   "contrib.view.changes": "更改",
   "contrib.cmd.prevChange": "上一个更改",
   "contrib.cmd.nextChange": "下一个更改",
@@ -440,7 +426,6 @@
   "contrib.config.caretBlame.enabled.desc": "启用光标行尾 blame:在光标所在行的行尾显示 `Who, date * summary`。关闭后隐藏该项,保留完整的内联 blame 注解。",
   "contrib.config.caretBlame.format.desc": "光标 blame 文本模板。占位符:${who}(作者名;自己的提交与未提交行显示 You)、${date}(按 jgc.blame.dateFormat 格式化,默认 yyyy-MM-dd HH:mm)、${message}(提交摘要)、${hash}(短哈希)。",
   "contrib.config.caretBlame.messageMaxLength.desc": "提交摘要(${message})的最大字符数;更长的摘要以省略号结尾。模板其他部分不会被截断。",
-
   "panel.action.editRemote": "编辑远程仓库",
   "panel.action.checkoutAndRebase": "检出并变基",
   "panel.action.createPatch": "创建补丁",
@@ -454,14 +439,12 @@
   "panel.action.revertFileChanges": "还原文件更改",
   "panel.action.cherryPickFileChanges": "拣选文件更改",
   "panel.action.showDiffWithWorkingTree": "显示与工作树的差异",
-
   "commit.action.generate": "生成提交信息",
   "commit.action.chooseModel": "选择 AI 模型",
   "commit.action.cancelGenerate": "取消 AI 生成",
   "push.loadAheadFailed": "加载待推送的提交",
   "push.loadFilesFailed": "加载提交的文件",
   "push.fetchRemotesFailed": "获取远程仓库",
-
   "panel.remotes.manage": "管理远程仓库...",
   "panel.menu.createPatch": "创建补丁...",
   "panel.menu.showRepositoryAtRevision": "在修订版本中显示仓库",
@@ -471,5 +454,23 @@
   "panel.menu.goToChild": "转到子提交",
   "panel.menu.goToParent": "转到父提交",
   "panel.list.branchExistsHint": "分支 '{branch}' 已存在。\n请更改名称或覆盖现有分支。",
-  "panel.tree.headCurrentBranch": "HEAD(当前分支)"
+  "panel.tree.headCurrentBranch": "HEAD(当前分支)",
+  "contrib.cmd.openPanel": "打开 Git 控制面板",
+  "panel.action.refresh": "刷新",
+  "panel.action.loadMore": "加载更多提交",
+  "panel.action.loadCommitDetails": "加载提交详情",
+  "panel.action.loadFiles": "加载文件",
+  "commit.action.stage": "暂存",
+  "commit.action.stageAll": "暂存全部",
+  "commit.action.unstageAll": "取消暂存全部",
+  "commit.action.delete": "删除",
+  "commit.action.unshelve": "取消搁置",
+  "commit.action.loadShelves": "加载搁置",
+  "panel.reset.mode.soft": "软重置",
+  "panel.reset.mode.mixed": "混合重置",
+  "panel.reset.mode.hard": "硬重置",
+  "panel.reset.mode.keep": "保留",
+  "commit.action.deleteShelf": "删除搁置的更改",
+  "common.unknownError": "未知错误",
+  "commit.action.shelvedChanges": "搁置的更改"
 }

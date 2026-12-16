@@ -179,7 +179,7 @@ export const useCommitStore = create<CommitStore>((set, get) => ({
         }
       }
     } catch (err) {
-      await reportActionError("fetchChanges", err);
+      await reportActionError(t("commit.toolbar.refresh"), err);
     } finally {
       // Ensure loading bar is visible for at least 300ms
       const elapsed = Date.now() - start;
@@ -197,7 +197,7 @@ export const useCommitStore = create<CommitStore>((set, get) => ({
         set({ shelves: result });
       }
     } catch (err) {
-      await reportActionError("fetchShelves", err);
+      await reportActionError(t("commit.action.loadShelves"), err);
     }
   },
 
@@ -293,7 +293,7 @@ export const useCommitStore = create<CommitStore>((set, get) => ({
       await bridge.request("stageFile", { filePath });
       await get().fetchChanges();
     } catch (err) {
-      await reportActionError("stageFile", err);
+      await reportActionError(t("commit.action.stage"), err);
     }
   },
 
@@ -302,7 +302,7 @@ export const useCommitStore = create<CommitStore>((set, get) => ({
       await bridge.request("unstageFile", { filePath });
       await get().fetchChanges();
     } catch (err) {
-      await reportActionError("unstageFile", err);
+      await reportActionError(t("commit.fileMenu.unstage"), err);
     }
   },
 
@@ -311,7 +311,7 @@ export const useCommitStore = create<CommitStore>((set, get) => ({
       await bridge.request("stageAll");
       await get().fetchChanges();
     } catch (err) {
-      await reportActionError("stageAll", err);
+      await reportActionError(t("commit.action.stageAll"), err);
     }
   },
 
@@ -320,7 +320,7 @@ export const useCommitStore = create<CommitStore>((set, get) => ({
       await bridge.request("unstageAll");
       await get().fetchChanges();
     } catch (err) {
-      await reportActionError("unstageAll", err);
+      await reportActionError(t("commit.action.unstageAll"), err);
     }
   },
 
@@ -354,7 +354,7 @@ export const useCommitStore = create<CommitStore>((set, get) => ({
       await get().fetchChanges();
       return true;
     } catch (err) {
-      await reportActionError("commit", err);
+      await reportActionError(t("commit.commitButton"), err);
       return false;
     } finally {
       set({ loading: false });
@@ -384,7 +384,7 @@ export const useCommitStore = create<CommitStore>((set, get) => ({
       await get().fetchChanges();
       return true;
     } catch (err) {
-      await reportActionError("commitAndPush", err);
+      await reportActionError(t("commit.commitAndPush"), err);
       return false;
     } finally {
       set({ loading: false });
@@ -396,7 +396,7 @@ export const useCommitStore = create<CommitStore>((set, get) => ({
       await bridge.request("rollbackFile", { filePath });
       await get().fetchChanges();
     } catch (err) {
-      await reportActionError("rollbackFile", err);
+      await reportActionError(t("commit.toolbar.rollback"), err);
     }
   },
 
@@ -404,7 +404,7 @@ export const useCommitStore = create<CommitStore>((set, get) => ({
     try {
       await bridge.request("showDiffForWorkingFile", { filePath, staged });
     } catch (err) {
-      await reportActionError("showDiff", err);
+      await reportActionError(t("commit.fileMenu.showDiff"), err);
     }
   },
 
@@ -412,7 +412,7 @@ export const useCommitStore = create<CommitStore>((set, get) => ({
     try {
       await bridge.request("openFile", { filePath });
     } catch (err) {
-      await reportActionError("openSourceFile", err);
+      await reportActionError(t("commit.fileMenu.jumpToSource"), err);
     }
   },
 
@@ -472,7 +472,7 @@ export const useCommitStore = create<CommitStore>((set, get) => ({
         filePaths: [...new Set(files.map((f) => f.path))],
       });
     } catch (err) {
-      await reportActionError("deleteHighlighted", err);
+      await reportActionError(t("commit.action.delete"), err);
     }
   },
 
@@ -500,7 +500,7 @@ export const useCommitStore = create<CommitStore>((set, get) => ({
       await get().fetchChanges();
       await get().fetchShelves();
     } catch (err) {
-      await reportActionError("shelveChanges", err);
+      await reportActionError(t("commit.toolbar.shelve"), err);
     } finally {
       set({ loading: false });
     }
@@ -513,7 +513,7 @@ export const useCommitStore = create<CommitStore>((set, get) => ({
       await get().fetchChanges();
       await get().fetchShelves();
     } catch (err) {
-      await reportActionError("unshelveChanges", err);
+      await reportActionError(t("commit.action.unshelve"), err);
     } finally {
       set({ loading: false });
     }
@@ -524,7 +524,7 @@ export const useCommitStore = create<CommitStore>((set, get) => ({
       await bridge.request("deleteShelve", { stashId });
       await get().fetchShelves();
     } catch (err) {
-      await reportActionError("deleteShelve", err);
+      await reportActionError(t("commit.action.deleteShelf"), err);
     }
   },
 
@@ -537,7 +537,7 @@ export const useCommitStore = create<CommitStore>((set, get) => ({
         set({ ideaShelves: result });
       }
     } catch (err) {
-      await reportActionError("fetchIdeaShelves", err);
+      await reportActionError(t("commit.action.loadShelves"), err);
     }
   },
 
@@ -548,7 +548,7 @@ export const useCommitStore = create<CommitStore>((set, get) => ({
       await get().fetchChanges();
       await get().fetchIdeaShelves();
     } catch (err) {
-      await reportActionError("ideaShelveChanges", err);
+      await reportActionError(t("commit.toolbar.shelve"), err);
     } finally {
       set({ loading: false });
     }
@@ -561,7 +561,7 @@ export const useCommitStore = create<CommitStore>((set, get) => ({
       await get().fetchChanges();
       await get().fetchIdeaShelves();
     } catch (err) {
-      await reportActionError("ideaUnshelveChanges", err);
+      await reportActionError(t("commit.action.unshelve"), err);
     } finally {
       set({ loading: false });
     }
@@ -572,7 +572,7 @@ export const useCommitStore = create<CommitStore>((set, get) => ({
       await bridge.request("deleteIdeaShelf", { shelfName });
       await get().fetchIdeaShelves();
     } catch (err) {
-      await reportActionError("deleteIdeaShelf", err);
+      await reportActionError(t("commit.action.deleteShelf"), err);
     }
   },
 

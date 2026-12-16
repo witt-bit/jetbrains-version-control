@@ -57,7 +57,10 @@ export class CommitViewProvider implements vscode.WebviewViewProvider {
     }
     this.badgeView.badge =
       count > 0
-        ? { value: count, tooltip: `${count} pending changes` }
+        ? {
+            value: count,
+            tooltip: vscode.l10n.t("{0} pending changes", count),
+          }
         : undefined;
   }
 

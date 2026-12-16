@@ -13,7 +13,14 @@ let active = "en";
 /** 设置当前语言;返回实际生效的语言(未知语言回落到 en)。 */
 export function setLocale(locale: string): string {
   const normalized = (locale ?? "").toLowerCase().trim() || "en";
-  active = normalized in dicts ? normalized : "en";
+  if (normalized in dicts) {
+    active = normalized;
+    return active;
+  }
+  // "zh-tw" / "zh-hans" 等未单独提供的地区变体回落到同语种词典。
+  const base = normalized.split("-")[0];
+  const match = Object.keys(dicts).find((key) => key.split("-")[0] === base);
+  active = match ?? "en";
   return active;
 }
 

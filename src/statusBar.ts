@@ -68,7 +68,7 @@ export class StatusBarController implements vscode.Disposable {
       99,
     );
     this.logoItem.text = "$(git-commit)";
-    this.logoItem.tooltip = "Show or hide JetBrains Git Control";
+    this.logoItem.tooltip = vscode.l10n.t("Show or hide JetBrains Git Control");
     this.logoItem.command = "git-brains.status.openPanel";
     this.menuDisposable = vscode.commands.registerCommand(
       "git-brains.status.menu",
@@ -198,7 +198,8 @@ export class StatusBarController implements vscode.Disposable {
     const repo = this.current;
     if (!repo) return;
 
-    const branch = (await repo.service.getCurrentBranch()) ?? "detached HEAD";
+    const branch =
+      (await repo.service.getCurrentBranch()) ?? vscode.l10n.t("detached HEAD");
     const pick = vscode.window.createQuickPick();
     pick.title = `JetBrains Git Control — ${branch}`;
     pick.placeholder = vscode.l10n.t("Select a Git action");
@@ -207,7 +208,7 @@ export class StatusBarController implements vscode.Disposable {
     const items: Item[] = [
       {
         id: UPDATE_ITEM,
-        label: "$(sync) Update Project",
+        label: `$(sync) ${vscode.l10n.t("Update Project")}`,
         description: vscode.l10n.t("fetch + pull"),
       },
       {
@@ -316,7 +317,7 @@ export class StatusBarController implements vscode.Disposable {
     const local = branches.filter((entry) => !entry.isRemote);
     const remote = branches.filter((entry) => entry.isRemote);
 
-    type BranchItem = vscode.QuickPickItem & { id: string };
+    type BranchItem = vscode.QuickPickItem & { id: string; isRemote: boolean };
     const pick = vscode.window.createQuickPick<BranchItem>();
     pick.title = vscode.l10n.t("Switch Branch");
     pick.placeholder = vscode.l10n.t("Type to filter branches");
@@ -324,13 +325,14 @@ export class StatusBarController implements vscode.Disposable {
     pick.items = [...local, ...remote].map((branch) => ({
       label: branch.isCurrent ? `$(check) ${branch.name}` : branch.name,
       description: branch.isCurrent
-        ? "current"
+        ? vscode.l10n.t("current")
         : branch.isRemote
           ? vscode.l10n.t("remote — checking out detaches HEAD")
           : branch.ahead > 0
             ? `↑${branch.ahead}`
             : "",
       id: branch.name,
+      isRemote: branch.isRemote,
     }));
     // The current branch is offered for orientation only: selecting it is a
     // no-op, so accepting it does nothing.
@@ -339,16 +341,20 @@ export class StatusBarController implements vscode.Disposable {
       const selected = pick.selectedItems[0];
       pick.hide();
       if (!selected || selected.id === currentName) return;
-      if (selected.description?.startsWith("remote")) {
+      // The answer is compared against the localized label: showWarningMessage
+      // returns the exact string we passed in, so comparing to a literal
+      // "Checkout" would silently stop matching in every other language.
+      const checkoutLabel = vscode.l10n.t("Checkout");
+      if (selected.isRemote) {
         const answer = await vscode.window.showWarningMessage(
           vscode.l10n.t(
             "Checking out {0} leaves you on a detached HEAD.",
             selected.id,
           ),
-          vscode.l10n.t("Checkout"),
+          checkoutLabel,
           vscode.l10n.t("Cancel"),
         );
-        if (answer !== "Checkout") return;
+        if (answer !== checkoutLabel) return;
       }
       try {
         await service.checkout(selected.id);

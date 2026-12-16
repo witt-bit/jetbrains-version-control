@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import type {
   Bridge,
   EventMessage,
@@ -30,7 +31,9 @@ export function createVSCodeBridge(): Bridge {
         if (resp.success) {
           pending.resolve(resp.data);
         } else {
-          pending.reject(new Error(resp.error?.message ?? "Unknown error"));
+          pending.reject(
+            new Error(resp.error?.message ?? t("common.unknownError")),
+          );
         }
       }
     } else if (msg.type === "event") {

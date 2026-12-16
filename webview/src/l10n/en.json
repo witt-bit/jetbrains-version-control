@@ -233,7 +233,6 @@
   "shelf.emptyHint": "Use the shelf icon in the Commit tab toolbar to shelve changes for later.",
   "shelf.defaultTitle": "Changes",
   "shelf.emptyHintIdea": "Use the shelf icon in the Commit tab toolbar to shelve changes to .idea/shelf/ (IDEA-compatible format).",
-
   "contrib.app.panel": "JetBrains Git Control",
   "contrib.app.activity": "Commit",
   "contrib.view.gitLog": "Git Log",
@@ -255,11 +254,7 @@
   "contrib.cmd.push": "Push...",
   "contrib.cmd.editSource": "(JGC) Edit Source",
   "contrib.cmd.annotate": "Annotate with Git Blame",
-  "contrib.cmd.clearAnnotation": "Close Annotations",
-  "contrib.cmd.worktreeNew": "New Worktree...",
-  "contrib.cmd.worktreeRefresh": "Refresh Worktrees",
   "contrib.config.title": "JetBrains Git Control",
-
   "worktree.noMatches": "No matches",
   "worktree.dialogTitle": "New Worktree",
   "worktree.dialogLoading": "Loading...",
@@ -292,7 +287,6 @@
   "worktree.deleteConfirmSingle": "Delete worktree \"{path}\"?",
   "worktree.deleteDetailSingle": "This will remove the worktree directory and its associated branch.",
   "worktree.cannotDeleteMain": "Cannot delete the main worktree",
-
   "commit.toolbar.groupBy": "Group By",
   "commit.toolbar.directory": "Directory",
   "commit.toolbar.show": "Show",
@@ -302,7 +296,6 @@
   "push.noRemotes": "No remotes found",
   "push.branch": "Branch",
   "push.branchNamePlaceholder": "branch name",
-
   "contrib.config.locale": "User-interface language for the JGC panels. Leave empty to follow the VS Code display language automatically (recommended). Set a value such as `en` or `zh-cn` to force a language. Requires a window reload to take effect.",
   "contrib.config.locale.auto": "Follow the VS Code display language (auto)",
   "contrib.config.blame.columns.desc": "Which columns to show in inline Git blame annotations. Display order is always: Revision → Date → Author → Commit Number.",
@@ -333,7 +326,6 @@
   "contrib.config.onboarding.desc": "Whether JGC may offer, via one dialog, to disable VS Code's built-in Git extension (git.enabled = false). Answering the dialog sets this to \"never\"; change it back to \"ask\" to see the dialog again.",
   "contrib.config.onboarding.ask": "Show the dialog offering to disable VS Code's built-in Git extension",
   "contrib.config.onboarding.never": "Never show the built-in Git dialog",
-
   "common.actionFailed": "{action} failed: {detail}",
   "changes.loading": "Loading…",
   "changes.retry": "Retry",
@@ -353,9 +345,7 @@
   "panel.reset.keep": "Files will be reverted to the state of the selected commit, but local changes will be kept intact.",
   "panel.reset.reset": "Reset",
   "panel.reset.action": "Reset ({mode})",
-
   "common.close": "Close",
-
   "worktree.branchCheckedOutElsewhere": "Selected branch is already checked out in another worktree",
   "worktree.setupTitle": "Copy local project setup",
   "worktree.setupCount": "{on} of {total} settings on",
@@ -370,7 +360,6 @@
   "worktree.setupScriptHint": "The IDE runs the script once, with the new worktree path as the argument, before it opens the project. The worktree stays even if the script fails.",
   "worktree.setupScriptFailed": "Worktree created, but the setup script failed: {error}",
   "worktree.createdWithFiles": "Worktree created at {path} ({count} local files copied)",
-
   "common.ok": "OK",
   "common.yes": "Yes",
   "common.no": "No",
@@ -389,7 +378,6 @@
   "panel.remotes.loadFailed": "Load remotes",
   "panel.remotes.removeTitle": "Remove Remote",
   "panel.remotes.removeConfirm": "Remove remote {name} '{url}'?",
-
   "panel.menu.showDiffWithWorkingTree": "Show Diff with Working Tree",
   "panel.menu.mergeTagConfirm": "Merge '{tag}' into '{current}'?",
   "panel.menu.mergeTagInto": "Merge '{tag}' into '{current}'",
@@ -414,9 +402,7 @@
   "panel.headMenu.worktreeFailed": "Create worktree",
   "panel.headMenu.updateFailed": "Update",
   "panel.headMenu.renameFailed": "Rename",
-
   "common.select": "Select...",
-
   "contrib.view.changes": "Changes",
   "contrib.cmd.prevChange": "Previous Change",
   "contrib.cmd.nextChange": "Next Change",
@@ -440,7 +426,6 @@
   "contrib.config.caretBlame.enabled.desc": "Enable the caret line-end blame: `Who, date * summary` at the end of the line the caret is on. Turn off to hide it and keep the full inline blame annotations.",
   "contrib.config.caretBlame.format.desc": "Template for the caret blame text. Tokens: ${who} (author name, or You for your own commits and uncommitted lines), ${date} (formatted by jgc.blame.dateFormat, default yyyy-MM-dd HH:mm), ${message} (commit summary), ${hash} (short hash).",
   "contrib.config.caretBlame.messageMaxLength.desc": "Maximum number of characters of the commit summary (${message}); longer summaries end with an ellipsis. Other parts of the template are never truncated.",
-
   "panel.action.editRemote": "Edit remote",
   "panel.action.checkoutAndRebase": "Checkout and rebase",
   "panel.action.createPatch": "Create patch",
@@ -454,14 +439,12 @@
   "panel.action.revertFileChanges": "Revert file changes",
   "panel.action.cherryPickFileChanges": "Cherry-pick file changes",
   "panel.action.showDiffWithWorkingTree": "Show diff with working tree",
-
   "commit.action.generate": "Generate commit message",
   "commit.action.chooseModel": "Choose AI model",
   "commit.action.cancelGenerate": "Cancel AI generation",
   "push.loadAheadFailed": "Load ahead commits",
   "push.loadFilesFailed": "Load commit files",
   "push.fetchRemotesFailed": "Fetch remotes",
-
   "panel.remotes.manage": "Manage Remotes...",
   "panel.menu.createPatch": "Create Patch...",
   "panel.menu.showRepositoryAtRevision": "Show Repository at Revision",
@@ -471,5 +454,23 @@
   "panel.menu.goToChild": "Go to Child Commit",
   "panel.menu.goToParent": "Go to Parent Commit",
   "panel.list.branchExistsHint": "Branch '{branch}' already exists.\nChange the name or overwrite existing branch.",
-  "panel.tree.headCurrentBranch": "HEAD (Current Branch)"
+  "panel.tree.headCurrentBranch": "HEAD (Current Branch)",
+  "contrib.cmd.openPanel": "Open Git Control Panel",
+  "panel.action.refresh": "Refresh",
+  "panel.action.loadMore": "Load more commits",
+  "panel.action.loadCommitDetails": "Load commit details",
+  "panel.action.loadFiles": "Load files",
+  "commit.action.stage": "Stage",
+  "commit.action.stageAll": "Stage all",
+  "commit.action.unstageAll": "Unstage all",
+  "commit.action.delete": "Delete",
+  "commit.action.unshelve": "Unshelve",
+  "commit.action.loadShelves": "Load shelves",
+  "panel.reset.mode.soft": "Soft",
+  "panel.reset.mode.mixed": "Mixed",
+  "panel.reset.mode.hard": "Hard",
+  "panel.reset.mode.keep": "Keep",
+  "commit.action.deleteShelf": "Delete shelved changes",
+  "common.unknownError": "Unknown error",
+  "commit.action.shelvedChanges": "Shelved changes"
 }

@@ -41,8 +41,50 @@ describe("t() / tpl()", () => {
     expect(t("definitely.not.a.key")).toBe("definitely.not.a.key");
   });
 
+  it("resolves a regional variant to the same-language dictionary", () => {
+    // vscode.env.language is "zh-tw" / "pt-br" style; without this, a
+    // Traditional Chinese user would silently get English.
+    expect(setLocale("zh-tw")).toBe("zh-cn");
+    expect(t("worktree.colBranch")).toBe("分支");
+    setLocale("en");
+  });
+
   it("plural via _one/_other", () => {
     expect(tpl("worktree.deleteConfirmMany", 1)).toBe("Delete 1 worktree?");
     expect(tpl("worktree.deleteConfirmMany", 3)).toBe("Delete 3 worktrees?");
+  });
+});
+
+describe("dictionary parity", () => {
+  const dicts = allDictionaries();
+  const locales = Object.keys(dicts).sort();
+
+  it("has the same keys in every locale", () => {
+    const en = Object.keys(dicts.en).sort();
+    for (const locale of locales) {
+      const keys = Object.keys(dicts[locale]).sort();
+      const missing = en.filter((k) => !keys.includes(k));
+      const extra = keys.filter((k) => !en.includes(k));
+      expect({ locale, missing, extra }).toEqual({
+        locale,
+        missing: [],
+        extra: [],
+      });
+    }
+  });
+
+  it("keeps the same {placeholders} in every translation", () => {
+    const placeholders = (value: string) =>
+      [...value.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
+    for (const locale of locales) {
+      for (const [key, enValue] of Object.entries(dicts.en)) {
+        const translated = dicts[locale][key];
+        expect({ locale, key, ph: placeholders(translated) }).toEqual({
+          locale,
+          key,
+          ph: placeholders(enValue),
+        });
+      }
+    }
   });
 });
