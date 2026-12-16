@@ -18,6 +18,8 @@ Releases before 1.0.0 are archived in [CHANGELOG-archive.md](https://github.com/
 ### Fixed
 
 - **Commit panel remembers the Directory grouping toggle** — Turning directory grouping off and reopening the panel used to turn grouping back on; the choice is now remembered.
+- **Checkout explains local changes instead of failing** — Checking out a branch while you have uncommitted changes used to dump git's raw error. It now offers Smart Checkout (stash, switch, restore) or Force Checkout (discard), like IDEA.
+- **Checking out a remote branch reuses the local branch** — If a local branch of the same name already exists, checking out the remote branch now switches to it instead of failing with "already exists".
 
 ## [1.2.0] - 2026-11-14
 

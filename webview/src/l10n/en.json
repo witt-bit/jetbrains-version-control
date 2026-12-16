@@ -472,5 +472,11 @@
   "panel.reset.mode.keep": "Keep",
   "commit.action.deleteShelf": "Delete shelved changes",
   "common.unknownError": "Unknown error",
-  "commit.action.shelvedChanges": "Shelved changes"
+  "commit.action.shelvedChanges": "Shelved changes",
+  "checkout.conflict.title": "Local Changes Conflict — \"{branch}\"",
+  "checkout.conflict.message": "Your uncommitted changes would be overwritten by checkout.",
+  "checkout.conflict.smartHint": "Smart Checkout stashes the changes, switches, then restores them.",
+  "checkout.conflict.forceHint": "Force Checkout discards the changes.",
+  "checkout.conflict.smart": "Smart Checkout",
+  "checkout.conflict.force": "Force Checkout"
 }

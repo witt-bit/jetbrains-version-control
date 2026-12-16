@@ -472,5 +472,11 @@
   "panel.reset.mode.keep": "保留",
   "commit.action.deleteShelf": "删除搁置的更改",
   "common.unknownError": "未知错误",
-  "commit.action.shelvedChanges": "搁置的更改"
+  "commit.action.shelvedChanges": "搁置的更改",
+  "checkout.conflict.title": "本地改动冲突 — “{branch}”",
+  "checkout.conflict.message": "检出会覆盖你未提交的改动。",
+  "checkout.conflict.smartHint": "智能检出会先暂存改动、切换分支后再恢复。",
+  "checkout.conflict.forceHint": "强制检出会丢弃这些改动。",
+  "checkout.conflict.smart": "智能检出",
+  "checkout.conflict.force": "强制检出"
 }

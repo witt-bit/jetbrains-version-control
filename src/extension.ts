@@ -813,7 +813,66 @@ export function activate(context: vscode.ExtensionContext) {
     if (!gitService) return NOT_GIT_REPO;
     const branchName = params.branchName as string;
     return withProgress(messageRouter, async () => {
-      await gitService.checkout(branchName);
+      try {
+        await gitService.checkout(branchName);
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        // IDEA lets the user pick between stashing and discarding local
+        // changes instead of dumping git's raw error. The dialog lives in the
+        // webview: a modal vscode.window.showWarningMessage would block this
+        // request past the webview's 10 s timeout.
+        if (GitService.isLocalChangesConflict(message)) {
+          return {
+            success: false,
+            needsDecision: true,
+            targetBranch: branchName,
+          };
+        }
+        throw err;
+      }
+      messageRouter.broadcastEvent("gitStateChanged", { scope: "all" });
+      return { success: true };
+    });
+  });
+
+  messageRouter.handle("checkoutResolveLocalChanges", async (params) => {
+    if (!gitService) return NOT_GIT_REPO;
+    const branchName = params.branchName as string;
+    const mode = params.mode as string;
+    return withProgress(messageRouter, async () => {
+      if (mode === "force") {
+        await gitService.forceCheckout(branchName);
+      } else {
+        await gitService.smartCheckout(branchName);
+      }
+      messageRouter.broadcastEvent("gitStateChanged", { scope: "all" });
+      return { success: true };
+    });
+  });
+
+  messageRouter.handle("checkoutRemoteBranch", async (params) => {
+    if (!gitService) return NOT_GIT_REPO;
+    const remoteRef = params.remoteRef as string;
+    const localName = params.localName as string;
+    return withProgress(messageRouter, async () => {
+      // A local branch of the same name already exists: just switch to it
+      // instead of failing with "a branch named X already exists".
+      if (!(await gitService.branchExists(localName))) {
+        await gitService.createBranch(localName, remoteRef, false);
+      }
+      try {
+        await gitService.checkout(localName);
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        if (GitService.isLocalChangesConflict(message)) {
+          return {
+            success: false,
+            needsDecision: true,
+            targetBranch: localName,
+          };
+        }
+        throw err;
+      }
       messageRouter.broadcastEvent("gitStateChanged", { scope: "all" });
       return { success: true };
     });

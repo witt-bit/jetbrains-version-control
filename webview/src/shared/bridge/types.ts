@@ -31,6 +31,8 @@ export type CommandType =
   | "checkoutAndRebase"
   | "checkoutBranch"
   | "checkoutCommit"
+  | "checkoutRemoteBranch"
+  | "checkoutResolveLocalChanges"
   | "checkoutTag"
   | "cherryPick"
   | "cherryPickAction"

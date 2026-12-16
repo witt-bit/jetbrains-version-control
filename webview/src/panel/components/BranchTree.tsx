@@ -22,6 +22,11 @@ import { t } from "../../shared/i18n";
 import { usePanelStore } from "../../shared/store/panel-store";
 import type { BranchInfo, TagInfo } from "../../shared/types/git";
 import { BranchSidebar as BranchSidebarComponent } from "./BranchSidebar";
+import {
+  type CheckoutConflictChoice,
+  CheckoutConflictDialog,
+  type CheckoutResult,
+} from "./CheckoutConflictDialog";
 import { CreateBranchDialog } from "./CreateBranchDialog";
 import { HeadContextMenu } from "./HeadContextMenu";
 import { PushDialog } from "./PushDialog";
@@ -315,6 +320,9 @@ export function BranchTree({
   const [pushDialog, setPushDialog] = useState<{
     branchName: string;
   } | null>(null);
+
+  // Shown when git refuses a checkout because of local changes (Smart/Force)
+  const [checkoutConflict, setCheckoutConflict] = useState<string | null>(null);
 
   const handleContextMenu = useCallback(
     (e: React.MouseEvent, branch: BranchInfo) => {
@@ -867,6 +875,31 @@ export function BranchTree({
                 closeContextMenu();
                 setPushDialog({ branchName });
               }}
+              onCheckoutConflict={(branchName) =>
+                setCheckoutConflict(branchName)
+              }
+            />,
+            document.body,
+          )}
+
+        {/* Checkout conflict (Smart / Force) dialog */}
+        {checkoutConflict &&
+          createPortal(
+            <CheckoutConflictDialog
+              branchName={checkoutConflict}
+              onClose={() => setCheckoutConflict(null)}
+              onChoose={async (choice: CheckoutConflictChoice) => {
+                const branchName = checkoutConflict;
+                setCheckoutConflict(null);
+                try {
+                  await bridgeWithProgress("checkoutResolveLocalChanges", {
+                    branchName,
+                    mode: choice,
+                  });
+                } catch (err) {
+                  await reportActionError(t("panel.menu.checkout"), err);
+                }
+              }}
             />,
             document.body,
           )}
@@ -1409,6 +1442,7 @@ function BranchContextMenu({
   onClose,
   onCreateBranch,
   onPush,
+  onCheckoutConflict,
 }: {
   x: number;
   y: number;
@@ -1417,6 +1451,7 @@ function BranchContextMenu({
   onClose: () => void;
   onCreateBranch: (startPoint: string, defaultName: string) => void;
   onPush: (branchName: string) => void;
+  onCheckoutConflict: (branchName: string) => void;
 }) {
   const menuRef = useRef<HTMLDivElement>(null);
   const [position, setPosition] = useState<{
@@ -1506,16 +1541,18 @@ function BranchContextMenu({
   const handleCheckout = async () => {
     onClose();
     try {
-      if (branch.isRemote) {
-        // For remote branches like "origin/dev", create a local tracking branch "dev"
-        const localName = branch.name.substring(branch.name.indexOf("/") + 1);
-        await bridgeWithProgress("createBranch", {
-          newBranchName: localName,
-          startPoint: branch.name,
-          checkout: true,
-        });
-      } else {
-        await bridgeWithProgress("checkoutBranch", { branchName: branch.name });
+      const result = branch.isRemote
+        ? // For remote branches like "origin/dev", check out (or create) the
+          // local tracking branch "dev"
+          ((await bridgeWithProgress("checkoutRemoteBranch", {
+            remoteRef: branch.name,
+            localName: branch.name.substring(branch.name.indexOf("/") + 1),
+          })) as CheckoutResult | undefined)
+        : ((await bridgeWithProgress("checkoutBranch", {
+            branchName: branch.name,
+          })) as CheckoutResult | undefined);
+      if (result?.needsDecision && result.targetBranch) {
+        onCheckoutConflict(result.targetBranch);
       }
     } catch (err) {
       await reportActionError(t("panel.menu.checkout"), err);
