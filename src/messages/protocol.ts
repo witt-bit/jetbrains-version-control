@@ -204,12 +204,14 @@ export interface RemoteBranchGroup {
   branches: string[];
 }
 
-export enum ErrorCode {
-  GIT_NOT_FOUND = "GIT_NOT_FOUND",
-  GIT_COMMAND_FAILED = "GIT_COMMAND_FAILED",
-  NOT_A_GIT_REPO = "NOT_A_GIT_REPO",
-  INVALID_REF = "INVALID_REF",
-  FILE_NOT_FOUND = "FILE_NOT_FOUND",
-  MERGE_CONFLICT = "MERGE_CONFLICT",
-  UNKNOWN = "UNKNOWN",
-}
+export const ErrorCode = {
+  GIT_NOT_FOUND: "GIT_NOT_FOUND",
+  GIT_COMMAND_FAILED: "GIT_COMMAND_FAILED",
+  NOT_A_GIT_REPO: "NOT_A_GIT_REPO",
+  INVALID_REF: "INVALID_REF",
+  FILE_NOT_FOUND: "FILE_NOT_FOUND",
+  MERGE_CONFLICT: "MERGE_CONFLICT",
+  UNKNOWN: "UNKNOWN",
+} as const;
+
+export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

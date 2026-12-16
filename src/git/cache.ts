@@ -1,7 +1,10 @@
 export class GitCache {
   private store = new Map<string, { data: unknown; timestamp: number }>();
+  private ttlMs: number;
 
-  constructor(private ttlMs = 5000) {}
+  constructor(ttlMs = 5000) {
+    this.ttlMs = ttlMs;
+  }
 
   get<T>(key: string): T | undefined {
     const entry = this.store.get(key);

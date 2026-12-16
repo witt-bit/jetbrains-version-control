@@ -5,7 +5,7 @@ import {
   type EventType,
   type RequestMessage,
   type ResponseMessage,
-} from "./protocol";
+} from "./protocol.ts";
 
 export type CommandHandler = (
   params: Record<string, unknown>,

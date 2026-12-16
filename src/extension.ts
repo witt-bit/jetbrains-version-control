@@ -24,7 +24,7 @@ import {
   parseIncludePatterns,
 } from "./git/worktreeInclude";
 import { MessageRouter } from "./messages/messageRouter";
-import { ErrorCode } from "./messages/protocol";
+import { ErrorCode } from "./messages/protocol.ts";
 import { StatusBarController } from "./statusBar";
 import { ChangesViewProvider } from "./views/changesViewProvider";
 import { CommitViewProvider } from "./views/commitViewProvider";

@@ -136,12 +136,18 @@ export const useMergeStore = create<MergeStoreState>((set) => ({
         if (block.id !== id) return block;
         if (side === "left" && (block.leftAccepted || block.leftSkipped)) {
           const next = { ...block, leftAccepted: false, leftSkipped: false };
+          // Accepting left also decided the right side as skipped; undo that
+          // implicit decision unless the right side was explicitly accepted.
+          if (!block.rightAccepted) next.rightSkipped = false;
           next.resultLines = buildResult(block, next);
           next.isResolved = false;
           return next;
         }
         if (side === "right" && (block.rightAccepted || block.rightSkipped)) {
           const next = { ...block, rightAccepted: false, rightSkipped: false };
+          // Accepting right also decided the left side as skipped; undo that
+          // implicit decision unless the left side was explicitly accepted.
+          if (!block.leftAccepted) next.leftSkipped = false;
           next.resultLines = buildResult(block, next);
           next.isResolved = false;
           return next;
