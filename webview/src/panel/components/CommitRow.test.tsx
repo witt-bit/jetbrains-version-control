@@ -180,11 +180,9 @@ describe("CommitRow", () => {
     const today = now.toISOString();
     const yesterday = new Date(now.getTime() - 86_400_000).toISOString();
     setup(commit([], { authorDate: today }));
-    expect(screen.getByText(new RegExp(`^Today \\d\\d:\\d\\d$`))).toBeTruthy();
+    expect(screen.getByText(/^Today \d\d:\d\d$/)).toBeTruthy();
     cleanup();
     setup(commit([], { authorDate: yesterday }));
-    expect(
-      screen.getByText(new RegExp(`^Yesterday \\d\\d:\\d\\d$`)),
-    ).toBeTruthy();
+    expect(screen.getByText(/^Yesterday \d\d:\d\d$/)).toBeTruthy();
   });
 });
