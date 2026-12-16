@@ -34,6 +34,37 @@ const STUB_SOURCE = `
   export const ProgressLocation = { SourceControl: 1, Window: 10, Notification: 15 };
   export const ViewColumn = { Active: -1, Beside: -2, One: 1, Two: 2 };
   export const TreeItemCollapsibleState = { None: 0, Collapsed: 1, Expanded: 2 };
+  export const FileType = { Unknown: 0, File: 1, Directory: 2, SymbolicLink: 64 };
+
+  export class Disposable {
+    constructor(callOnDispose) {
+      this.disposed = false;
+      this.callOnDispose = callOnDispose;
+    }
+    dispose() {
+      if (!this.disposed) {
+        this.disposed = true;
+        this.callOnDispose?.();
+      }
+    }
+    static from(...disposables) {
+      return new Disposable(() => {
+        for (const d of disposables) d?.dispose?.();
+      });
+    }
+  }
+
+  export const FileSystemError = {
+    NoPermissions: (message) => new Error(message ?? "NoPermissions"),
+    FileNotFound: (message) => new Error(message ?? "FileNotFound"),
+  };
+
+  export const TabInputTextDiff = class {
+    constructor(original, modified) {
+      this.original = original;
+      this.modified = modified;
+    }
+  };
 
   export const MarkdownString = class {
     constructor(value = "") { this.value = value; }
@@ -65,6 +96,35 @@ const STUB_SOURCE = `
       this.pattern = pattern;
     }
   };
+
+  export const CancellationError = class extends Error {
+    constructor() {
+      super("Canceled");
+      this.name = "Canceled";
+    }
+  };
+
+  export const CancellationTokenSource = class {
+    constructor() {
+      this.token = { isCancellationRequested: false };
+      this.disposed = false;
+    }
+    cancel() {
+      this.token.isCancellationRequested = true;
+    }
+    dispose() {
+      this.disposed = true;
+    }
+  };
+
+  export const LanguageModelChatMessage = {
+    User: (content) => ({ role: "user", content }),
+    Assistant: (content) => ({ role: "assistant", content }),
+  };
+
+  export const lm = new Proxy({}, {
+    get: (_t, prop) => stub().lm?.[prop],
+  });
 
   export const window = new Proxy({}, {
     get: (_t, prop) => stub().window?.[prop],
@@ -98,12 +158,20 @@ const STUB_SOURCE = `
     commands,
     env,
     extensions,
+    lm,
+    CancellationError,
+    CancellationTokenSource,
+    LanguageModelChatMessage,
     ColorThemeKind,
     ConfigurationTarget,
     StatusBarAlignment,
     ProgressLocation,
     ViewColumn,
     TreeItemCollapsibleState,
+    FileType,
+    Disposable,
+    FileSystemError,
+    TabInputTextDiff,
     MarkdownString,
     ThemeColor,
     EventEmitter,
