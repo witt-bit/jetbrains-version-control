@@ -143,11 +143,50 @@ export class GitService {
     return names;
   }
 
+  /**
+   * Resolves a hash-shaped search term to a commit. Returns null when the term
+   * is not a full/abbreviated hash of a commit we know about, so ordinary text
+   * searches keep going through `--grep`.
+   */
+  private async resolveSearchHash(
+    term: string | undefined,
+  ): Promise<string | null> {
+    if (!term || !/^[0-9a-f]{4,40}$/i.test(term)) return null;
+    try {
+      const out = await this.execGit([
+        "rev-parse",
+        "--verify",
+        "--quiet",
+        `${term}^{commit}`,
+      ]);
+      const hash = out.trim();
+      return hash || null;
+    } catch {
+      return null;
+    }
+  }
+
   async getLog(options: LogOptions = {}): Promise<CommitNode[]> {
     const cacheKey = `log:${JSON.stringify(options)}`;
     const cached = this.cache.get<CommitNode[]>(cacheKey);
     if (cached) {
       return cached;
+    }
+
+    // A commit id typed into the search box must find the commit even when it
+    // is far outside the first page of history, which `--grep` cannot do.
+    const searchHash = await this.resolveSearchHash(options.search);
+    if (searchHash) {
+      const output = await this.execGit([
+        "log",
+        `--format=${LOG_FORMAT}${FMT_RECORD_SEP}`,
+        "--max-count=1",
+        searchHash,
+      ]);
+      const remoteNames = await this.getRemoteNames();
+      const commits = parseLogOutput(output, remoteNames);
+      this.cache.set(cacheKey, commits);
+      return commits;
     }
 
     const args = [
@@ -168,7 +207,10 @@ export class GitService {
       args.push(`--author=${options.author}`);
     }
     if (options.search) {
+      // -F keeps the term literal (a `[` in a subject used to be read as a
+      // regex and match nothing); -i matches the client-side behaviour.
       args.push(`--grep=${options.search}`);
+      args.push("-F", "-i");
     }
     if (options.since) {
       args.push(`--since=${options.since}`);
@@ -197,7 +239,15 @@ export class GitService {
     prevSnapshot?: LaneSnapshot,
   ): Promise<GraphLayoutResult> {
     const commits = await this.getLog(options);
-    const breakHiddenParents = !!options.search;
+    // Any filter narrows the commit set, so a parent that was filtered out
+    // must end its lane instead of being drawn as a dangling edge.
+    const breakHiddenParents = !!(
+      options.search ||
+      options.author ||
+      options.since ||
+      options.until ||
+      options.file
+    );
     return computeGraphLayout(commits, prevSnapshot, breakHiddenParents);
   }
 

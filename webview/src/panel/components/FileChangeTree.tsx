@@ -57,6 +57,7 @@ export function FileChangeTree() {
     return bridge.onEvent((event) => {
       // The broadcast reaches every webview, so only act if this one has focus.
       if (event !== "jumpToSourceRequested" || !document.hasFocus()) return;
+      if (!selectedFilePath) return;
       const file = commitFiles.find((f) =>
         fileMatchesPath(f, selectedFilePath),
       );

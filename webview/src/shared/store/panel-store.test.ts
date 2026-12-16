@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { usePanelStore } from "./panel-store";
+import { dateRangeToSince, usePanelStore } from "./panel-store";
 
 // Mock bridge.request to avoid network calls in tests
 const mockBridgeRequest = vi.fn().mockResolvedValue([]);
@@ -154,5 +154,153 @@ describe("PanelStore mutual exclusion", () => {
       expect(state.selectedTags).toEqual([]);
       expect(state.selectedCommitHashes).toEqual([]);
     });
+  });
+});
+
+describe("dateRangeToSince", () => {
+  const now = new Date("2026-06-15T12:00:00.000Z");
+
+  it("starts today at local midnight", () => {
+    const since = dateRangeToSince("today", now);
+    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    expect(since).toBe(start.toISOString());
+  });
+
+  it("subtracts whole days for the rolling ranges", () => {
+    expect(dateRangeToSince("7days", now)).toBe(
+      new Date(now.getTime() - 7 * 86400000).toISOString(),
+    );
+    expect(dateRangeToSince("30days", now)).toBe(
+      new Date(now.getTime() - 30 * 86400000).toISOString(),
+    );
+    expect(dateRangeToSince("90days", now)).toBe(
+      new Date(now.getTime() - 90 * 86400000).toISOString(),
+    );
+  });
+
+  it("returns undefined for an empty or unknown range", () => {
+    expect(dateRangeToSince("", now)).toBeUndefined();
+    expect(dateRangeToSince("all", now)).toBeUndefined();
+  });
+});
+
+describe("server-side filters", () => {
+  beforeEach(() => {
+    mockBridgeRequest.mockClear();
+    usePanelStore.setState({
+      commits: [],
+      visibleCommits: [],
+      filter: {
+        searchQuery: "",
+        branch: "",
+        author: "",
+        dateRange: "",
+        file: "",
+      },
+      selectedCommitHashes: [],
+      pendingSelectionFromFilter: [],
+      collapsedSequenceIds: new Set(),
+      collapsedIntermediates: new Map(),
+    });
+  });
+
+  it("sends search, author and since to getGraphData", async () => {
+    await getState().fetchInitialData();
+    const call = mockBridgeRequest.mock.calls.find(
+      ([cmd]) => cmd === "getGraphData",
+    );
+    expect(call).toBeDefined();
+    expect(call?.[1]).toMatchObject({
+      maxCount: 200,
+      search: undefined,
+      author: undefined,
+      since: undefined,
+    });
+
+    mockBridgeRequest.mockClear();
+    usePanelStore.setState({
+      filter: {
+        searchQuery: "abc",
+        branch: "",
+        author: "Witt",
+        dateRange: "7days",
+        file: "src/a.ts",
+      },
+    });
+    await getState().fetchInitialData();
+    const filtered = mockBridgeRequest.mock.calls.find(
+      ([cmd]) => cmd === "getGraphData",
+    );
+    expect(filtered?.[1]).toMatchObject({
+      search: "abc",
+      author: "Witt",
+      file: "src/a.ts",
+    });
+    expect((filtered?.[1] as { since?: string }).since).toBeDefined();
+  });
+
+  it("sends the same filters when paging", async () => {
+    usePanelStore.setState({
+      hasMore: true,
+      loading: false,
+      commits: [],
+      laneSnapshot: null,
+      filter: {
+        searchQuery: "abc",
+        branch: "main",
+        author: "Witt",
+        dateRange: "30days",
+        file: "src/a.ts",
+      },
+    });
+    await getState().loadMore();
+    const call = mockBridgeRequest.mock.calls.find(
+      ([cmd]) => cmd === "loadMoreLog",
+    );
+    expect(call?.[1]).toMatchObject({
+      skip: 0,
+      count: 200,
+      search: "abc",
+      branch: "main",
+      author: "Witt",
+      file: "src/a.ts",
+    });
+    expect((call?.[1] as { since?: string }).since).toBeDefined();
+  });
+
+  it("refetches history when the search box changes", () => {
+    usePanelStore.setState({
+      filter: {
+        searchQuery: "",
+        branch: "",
+        author: "",
+        dateRange: "",
+        file: "",
+      },
+      selectedCommitHashes: ["a".repeat(40)],
+    });
+    getState().setFilter({ searchQuery: "abc" });
+    const call = mockBridgeRequest.mock.calls.find(
+      ([cmd]) => cmd === "getGraphData",
+    );
+    expect(call?.[1]).toMatchObject({ search: "abc" });
+    // Narrowing drops the selection instead of trying to restore a commit
+    // that the new query does not contain.
+    expect(getState().pendingSelectionFromFilter).toEqual([]);
+  });
+
+  it("keeps the selection when the search box is cleared", () => {
+    usePanelStore.setState({
+      filter: {
+        searchQuery: "abc",
+        branch: "",
+        author: "",
+        dateRange: "",
+        file: "",
+      },
+      selectedCommitHashes: ["b".repeat(40)],
+    });
+    getState().setFilter({ searchQuery: "" });
+    expect(getState().pendingSelectionFromFilter).toEqual(["b".repeat(40)]);
   });
 });

@@ -115,58 +115,54 @@ interface SelectionSnapshot {
  */
 let commitFilesRequestSeq = 0;
 
+/**
+ * Converts the toolbar's date-range choice into a `--since` value for git.
+ * Mirrors the labels in the Toolbar: today, last 7/30/90 days.
+ */
+export function dateRangeToSince(
+  dateRange: string,
+  now: Date = new Date(),
+): string | undefined {
+  if (dateRange === "today") {
+    return new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate(),
+    ).toISOString();
+  }
+  const days =
+    dateRange === "7days"
+      ? 7
+      : dateRange === "30days"
+        ? 30
+        : dateRange === "90days"
+          ? 90
+          : 0;
+  if (!days) return undefined;
+  return new Date(now.getTime() - days * 24 * 60 * 60 * 1000).toISOString();
+}
+
+/** Server-side query parameters shared by the initial load and paging. */
+function logQueryParams(filter: PanelFilter, now: Date = new Date()) {
+  return {
+    branch: filter.branch || undefined,
+    file: filter.file || undefined,
+    search: filter.searchQuery || undefined,
+    author: filter.author || undefined,
+    since: dateRangeToSince(filter.dateRange, now),
+  };
+}
+
 function filterCommits(
   commits: Commit[],
-  filter: PanelFilter,
   collapsedIntermediates: Map<string, string[]>,
 ): Commit[] {
   const hiddenSet = new Set<string>();
   for (const hashes of collapsedIntermediates.values()) {
     for (const h of hashes) hiddenSet.add(h);
   }
-
-  // Compute date cutoff for dateRange filter
-  let dateCutoff: Date | null = null;
-  if (filter.dateRange) {
-    const now = new Date();
-    if (filter.dateRange === "today") {
-      dateCutoff = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    } else if (filter.dateRange === "7days") {
-      dateCutoff = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-    } else if (filter.dateRange === "30days") {
-      dateCutoff = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
-    } else if (filter.dateRange === "90days") {
-      dateCutoff = new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000);
-    }
-  }
-
-  return commits.filter((c) => {
-    if (hiddenSet.has(c.hash)) return false;
-
-    if (filter.searchQuery) {
-      const q = filter.searchQuery.toLowerCase();
-      if (
-        !c.subject.toLowerCase().includes(q) &&
-        !c.body.toLowerCase().includes(q) &&
-        !c.hash.toLowerCase().includes(q) &&
-        !c.shortHash.toLowerCase().includes(q)
-      ) {
-        return false;
-      }
-    }
-    if (filter.author) {
-      if (!c.authorName.toLowerCase().includes(filter.author.toLowerCase())) {
-        return false;
-      }
-    }
-    if (dateCutoff) {
-      const commitDate = new Date(c.authorDate);
-      if (commitDate < dateCutoff) {
-        return false;
-      }
-    }
-    return true;
-  });
+  if (hiddenSet.size === 0) return commits;
+  return commits.filter((c) => !hiddenSet.has(c.hash));
 }
 
 function deriveSelectionFromVisible(
@@ -269,8 +265,7 @@ export const usePanelStore = create<PanelStore>((set, get) => ({
       const [graphResult, branches, tags] = await Promise.all([
         bridge.request("getGraphData", {
           maxCount: 200,
-          branch: filter.branch || undefined,
-          file: filter.file || undefined,
+          ...logQueryParams(filter),
         }) as Promise<{
           graphData: { commits: Commit[]; lanes: Record<string, LaneInfo> };
           snapshot: LaneSnapshot;
@@ -288,7 +283,7 @@ export const usePanelStore = create<PanelStore>((set, get) => ({
 
       const { pendingSelectionFromFilter, collapsedIntermediates } = get();
 
-      const visible = filterCommits(commits, filter, collapsedIntermediates);
+      const visible = filterCommits(commits, collapsedIntermediates);
 
       // Check if we need to restore selection from a cleared filter
       if (pendingSelectionFromFilter.length > 0) {
@@ -364,7 +359,7 @@ export const usePanelStore = create<PanelStore>((set, get) => ({
         skip: commits.length,
         count: 200,
         snapshot: laneSnapshot,
-        branch: filter.branch || undefined,
+        ...logQueryParams(filter),
       })) as {
         graphData: { commits: Commit[]; lanes: Record<string, LaneInfo> };
         snapshot: LaneSnapshot;
@@ -377,7 +372,6 @@ export const usePanelStore = create<PanelStore>((set, get) => ({
           commits: allCommits,
           visibleCommits: filterCommits(
             allCommits,
-            get().filter,
             get().collapsedIntermediates,
           ),
           graphLayout: { ...get().graphLayout, ...result.graphData.lanes },
@@ -479,28 +473,30 @@ export const usePanelStore = create<PanelStore>((set, get) => ({
   async focusCommit(hash: string) {
     const { filter, collapsedSequenceIds } = get();
 
-    // Drop client-side filters / collapsed sequences that would hide the target.
-    // Note: branch="" → backend --all (already maximal); a file filter still
-    // contains the commit because blame commits touched this very file.
-    if (
+    // Drop server-side filters / collapsed sequences that would hide the
+    // target. Note: branch="" → backend --all (already maximal); a file filter
+    // still contains the commit because blame commits touched this very file.
+    const hadFilters = !!(
       filter.searchQuery ||
       filter.author ||
-      filter.dateRange ||
-      collapsedSequenceIds.size > 0
-    ) {
-      const nextFilter = {
-        ...filter,
-        searchQuery: "",
-        author: "",
-        dateRange: "",
-      };
-      const nextVisible = filterCommits(get().commits, nextFilter, new Map());
+      filter.dateRange
+    );
+    if (hadFilters || collapsedSequenceIds.size > 0) {
       set({
-        filter: nextFilter,
+        filter: {
+          ...filter,
+          searchQuery: "",
+          author: "",
+          dateRange: "",
+        },
         collapsedSequenceIds: new Set(),
         collapsedIntermediates: new Map(),
-        visibleCommits: nextVisible,
       });
+    }
+    if (hadFilters) {
+      // Search/author/date are applied by git now, so dropping them requires
+      // a fresh page of history before we can page towards the target.
+      await get().fetchInitialData();
     }
 
     // Initial data may still be loading (cold start): let it finish first so
@@ -574,47 +570,30 @@ export const usePanelStore = create<PanelStore>((set, get) => ({
   },
 
   setFilter(partial: Partial<PanelFilter>) {
-    const { filter: current, selectedCommitHashes, commits } = get();
+    const { filter: current, selectedCommitHashes } = get();
     const next = { ...current, ...partial };
+    const changed = (
+      ["searchQuery", "branch", "author", "dateRange", "file"] as const
+    ).some((k) => partial[k] !== undefined && partial[k] !== current[k]);
+    if (!changed) return;
 
-    // Branch or file filter changes require a backend re-fetch
-    if (
-      (partial.branch !== undefined && partial.branch !== current.branch) ||
-      (partial.file !== undefined && partial.file !== current.file)
-    ) {
-      set({
-        filter: next,
-        pendingSelectionFromFilter: [],
-        collapsedSequenceIds: new Set(),
-        collapsedIntermediates: new Map(),
-      });
-      get().fetchInitialData();
-      return;
-    }
-
-    // Search/author filter: client-side only
     const wasFiltered = !!(
       current.searchQuery ||
       current.author ||
       current.dateRange
     );
     const isNowFiltered = !!(next.searchQuery || next.author || next.dateRange);
-    const visible = filterCommits(commits, next, get().collapsedIntermediates);
 
-    if (wasFiltered && !isNowFiltered) {
-      // Clearing filter → save current selection for restoration
-      set({
-        filter: next,
-        visibleCommits: visible,
-        pendingSelectionFromFilter: selectedCommitHashes,
-      });
-    } else {
-      set({
-        filter: next,
-        visibleCommits: visible,
-        pendingSelectionFromFilter: [],
-      });
-    }
+    set({
+      filter: next,
+      // Clearing a filter restores the selection once the wider history is
+      // back; narrowing a filter keeps no selection (the old commits are gone).
+      pendingSelectionFromFilter:
+        wasFiltered && !isNowFiltered ? selectedCommitHashes : [],
+      collapsedSequenceIds: new Set(),
+      collapsedIntermediates: new Map(),
+    });
+    get().fetchInitialData();
   },
 
   selectBranch(
@@ -853,7 +832,6 @@ export const usePanelStore = create<PanelStore>((set, get) => ({
   toggleSequenceCollapse(sequenceId: string, intermediates: string[]) {
     const {
       commits,
-      filter,
       collapsedSequenceIds,
       collapsedIntermediates,
       selectedCommitHashes,
@@ -871,7 +849,7 @@ export const usePanelStore = create<PanelStore>((set, get) => ({
       nextMap.set(sequenceId, intermediates);
     }
 
-    const nextVisible = filterCommits(commits, filter, nextMap);
+    const nextVisible = filterCommits(commits, nextMap);
     const nextSelection = deriveSelectionFromVisible(
       nextVisible,
       selectedCommitHashes,

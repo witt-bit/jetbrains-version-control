@@ -531,6 +531,8 @@ export function activate(context: vscode.ExtensionContext) {
       search: params.search as string | undefined,
       author: params.author as string | undefined,
       file: params.file as string | undefined,
+      since: params.since as string | undefined,
+      until: params.until as string | undefined,
     };
     const snapshot = params.snapshot as LaneSnapshot | undefined;
     const result = await gitService.getGraphTopology(options, snapshot);
@@ -556,6 +558,9 @@ export function activate(context: vscode.ExtensionContext) {
       branch: params.branch as string | undefined,
       search: params.search as string | undefined,
       author: params.author as string | undefined,
+      file: params.file as string | undefined,
+      since: params.since as string | undefined,
+      until: params.until as string | undefined,
     };
     const snapshot = params.snapshot as LaneSnapshot | undefined;
     const result = await gitService.getGraphTopology(options, snapshot);
