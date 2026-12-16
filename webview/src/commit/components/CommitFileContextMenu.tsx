@@ -1,4 +1,5 @@
 import { useCallback } from "react";
+import CodiconHistory from "~icons/codicon/history";
 import { bridge } from "../../shared/bridge";
 import {
   ContextMenu,
@@ -114,6 +115,11 @@ export function CommitFileContextMenu({
     onClose();
   }, [file, onClose]);
 
+  const handleShowLocalHistory = useCallback(() => {
+    bridge.request("showLocalHistory", { filePath: file.path });
+    onClose();
+  }, [file, onClose]);
+
   return (
     <ContextMenu x={x} y={y} minWidth={200} onClose={onClose}>
       <ContextMenuItem
@@ -137,6 +143,13 @@ export function CommitFileContextMenu({
         icon={<IconFolderOpen />}
       >
         {t("commit.fileMenu.openInSystemFolder")}
+      </ContextMenuItem>
+
+      <ContextMenuItem
+        onClick={handleShowLocalHistory}
+        icon={<CodiconHistory />}
+      >
+        {t("commit.fileMenu.showLocalHistory")}
       </ContextMenuItem>
 
       <ContextMenuSeparator />

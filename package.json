@@ -185,6 +185,24 @@
         "category": "%contrib.cmd.category%"
       },
       {
+        "command": "git-brains.showLocalHistory",
+        "title": "%contrib.cmd.showLocalHistory%",
+        "icon": "$(history)",
+        "category": "%contrib.cmd.category%"
+      },
+      {
+        "command": "git-brains.createLocalHistoryEntry",
+        "title": "%contrib.cmd.createLocalHistoryEntry%",
+        "icon": "$(bookmark)",
+        "category": "%contrib.cmd.category%"
+      },
+      {
+        "command": "git-brains.showProjectHistory",
+        "title": "%contrib.cmd.showProjectHistory%",
+        "icon": "$(history)",
+        "category": "%contrib.cmd.category%"
+      },
+      {
         "command": "git-brains.nextDiff",
         "title": "%contrib.cmd.nextDiff%",
         "icon": "$(arrow-down)",
@@ -305,6 +323,16 @@
           "group": "1_history@1"
         },
         {
+          "command": "git-brains.showLocalHistory",
+          "when": "editorTextFocus",
+          "group": "1_history@3"
+        },
+        {
+          "command": "git-brains.createLocalHistoryEntry",
+          "when": "editorTextFocus",
+          "group": "1_history@4"
+        },
+        {
           "command": "git-brains.editSource",
           "when": "isInDiffEditor && resourceScheme != file",
           "group": "1_history@2"
@@ -337,6 +365,11 @@
           "command": "git-brains.showFileHistory",
           "when": "!explorerResourceIsFolder",
           "group": "git@1"
+        },
+        {
+          "command": "git-brains.showLocalHistory",
+          "when": "!explorerResourceIsFolder",
+          "group": "git@2"
         }
       ]
     },

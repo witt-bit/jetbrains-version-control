@@ -398,6 +398,49 @@ export function activate(context: vscode.ExtensionContext) {
         });
       },
     ),
+    vscode.commands.registerCommand(
+      "git-brains.showLocalHistory",
+      async (uri?: vscode.Uri) => {
+        const resource = uri ?? vscode.window.activeTextEditor?.document.uri;
+        if (resource) {
+          await vscode.commands.executeCommand("files.openTimeline", resource);
+          return;
+        }
+        await vscode.commands.executeCommand("timeline.focus");
+      },
+    ),
+    vscode.commands.registerCommand(
+      "git-brains.createLocalHistoryEntry",
+      async () => {
+        if (!vscode.window.activeTextEditor) {
+          void vscode.window.showWarningMessage(
+            vscode.l10n.t("Open a file to create a local history entry."),
+          );
+          return;
+        }
+        await vscode.commands.executeCommand(
+          "workbench.action.localHistory.create",
+        );
+      },
+    ),
+    vscode.commands.registerCommand(
+      "git-brains.showProjectHistory",
+      async () => {
+        await vscode.commands.executeCommand("timeline.focus");
+        try {
+          await vscode.commands.executeCommand(
+            "timeline.showWorkspaceTimeline",
+          );
+        } catch (error) {
+          void vscode.window.showWarningMessage(
+            vscode.l10n.t(
+              "Unable to open the project timeline: {0}",
+              String(error),
+            ),
+          );
+        }
+      },
+    ),
     vscode.commands.registerCommand("git-brains.editSource", async () => {
       const editor = vscode.window.activeTextEditor;
       if (!editor) return;
@@ -1887,6 +1930,17 @@ export function activate(context: vscode.ExtensionContext) {
       await gitService.rollbackFile(filePath);
     }
     messageRouter.broadcastEvent("commitStateChanged", {});
+    return { success: true };
+  });
+
+  messageRouter.handle("showLocalHistory", async (params) => {
+    const filePath = params.filePath as string;
+    if (!filePath || !workspaceRoot) return { success: false };
+    const absPath = vscode.Uri.joinPath(
+      vscode.Uri.file(workspaceRoot),
+      filePath,
+    );
+    await vscode.commands.executeCommand("files.openTimeline", absPath);
     return { success: true };
   });
 

@@ -19,6 +19,7 @@ Releases before 1.0.0 are archived in [CHANGELOG-archive.md](https://github.com/
 - **Panel layout is remembered per project** — The branch tree starts at 22% and the details pane at 24% of the panel width; resizing either one is saved for that workspace.
 - **Commit panel hover actions** — Hovering a file, directory or group shows inline buttons to open the file, stage or unstage (whole directories and groups included).
 - **Branch prefix tree and prefix picker** — Branches are grouped by their `/` prefix by default (`feature/login` folds into a `feature` folder that shows how many branches it holds, with the full path on hover); the New Branch dialog offers a remembered prefix picker (`feature/`, `bugfix/`, `hotfix/`, `release/`, `chore/`).
+- **Local History through VS Code's Timeline** — **Show Local History** on a file (editor or Commit panel context menu) opens VS Code's Timeline for it, **Show Project History** pins the workspace timeline, and **Create Local History Entry** takes a named snapshot (JetBrains' Put Label). Everything is backed by VS Code's built-in local history, so nothing extra is stored.
 
 ### Improved
 

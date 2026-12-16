@@ -137,5 +137,7 @@
   "Rollback Changes": "Rollback Changes",
   "Conflicts": "Conflicts",
   "Push Commits to {0}": "Push Commits to {0}",
-  "Merge: {0}": "Merge: {0}"
+  "Merge: {0}": "Merge: {0}",
+  "Open a file to create a local history entry.": "Open a file to create a local history entry.",
+  "Unable to open the project timeline: {0}": "Unable to open the project timeline: {0}"
 }

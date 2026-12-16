@@ -137,5 +137,7 @@
   "Rollback Changes": "回滚更改",
   "Conflicts": "冲突",
   "Push Commits to {0}": "推送提交到 {0}",
-  "Merge: {0}": "合并:{0}"
+  "Merge: {0}": "合并:{0}",
+  "Open a file to create a local history entry.": "请先打开一个文件再创建本地历史条目。",
+  "Unable to open the project timeline: {0}": "无法打开项目时间线：{0}"
 }
