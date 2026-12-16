@@ -20,6 +20,7 @@ Releases before 1.0.0 are archived in [CHANGELOG-archive.md](https://github.com/
 - **Commit panel remembers the Directory grouping toggle** — Turning directory grouping off and reopening the panel used to turn grouping back on; the choice is now remembered.
 - **Checkout explains local changes instead of failing** — Checking out a branch while you have uncommitted changes used to dump git's raw error. It now offers Smart Checkout (stash, switch, restore) or Force Checkout (discard), like IDEA.
 - **Checking out a remote branch reuses the local branch** — If a local branch of the same name already exists, checking out the remote branch now switches to it instead of failing with "already exists".
+- **The merge editor no longer hides your sidebar** — Opening a merge used to maximize the editor and hide the sidebar with no way back; the merge editor now opens as a normal tab.
 - **Branch colors stay put** — A branch used to take whatever color the next free lane offered, so its line could change color after reloading or scrolling. Colors now derive from the branch name.
 - **Git Log remembers its column layout** — Column visibility and the widths you drag the header dividers to are now kept between sessions.
 - **Branch checked out in another worktree explains itself** — Checkout used to fail with git's raw "already used by worktree at …" error. It now says so and offers to open that worktree.

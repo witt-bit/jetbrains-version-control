@@ -47,10 +47,10 @@ export class MergeEditorManager {
       routerDisposable.dispose();
     });
 
-    // Maximize editor area for full-screen merge experience
-    void vscode.commands.executeCommand(
-      "workbench.action.maximizeEditorHideSidebar",
-    );
+    // The merge editor opens as an ordinary editor tab. It used to call
+    // workbench.action.maximizeEditorHideSidebar, which hides the sidebar and
+    // has no inverse — closing the merge editor left the sidebar collapsed for
+    // the rest of the session.
   }
 
   closeMergeEditor(filePath: string): void {
