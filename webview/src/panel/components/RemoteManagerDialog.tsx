@@ -323,10 +323,10 @@ export function RemoteManagerDialog({ onClose }: RemoteManagerDialogProps) {
     setDefineDialog({ mode: "add", name: "", url: "" });
   };
 
-  const openEdit = () => {
+  const openEdit = (index = selectedIdx) => {
     setError(null);
-    if (!hasSelection) return;
-    const remote = remotes[selectedIdx];
+    const remote = remotes[index];
+    if (!remote) return;
     setDefineDialog({ mode: "edit", name: remote.name, url: remote.url });
   };
 
@@ -452,7 +452,7 @@ export function RemoteManagerDialog({ onClose }: RemoteManagerDialogProps) {
           <Tooltip text={t("common.edit")} delay={200}>
             <button
               type="button"
-              onClick={openEdit}
+              onClick={() => openEdit()}
               style={iconButtonStyle}
               disabled={!hasSelection}
             >
@@ -508,7 +508,7 @@ export function RemoteManagerDialog({ onClose }: RemoteManagerDialogProps) {
                 onClick={() => setSelectedIdx(idx)}
                 onDoubleClick={() => {
                   setSelectedIdx(idx);
-                  void openEdit();
+                  openEdit(idx);
                 }}
                 style={{
                   display: "flex",
