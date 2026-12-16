@@ -15,6 +15,10 @@ Releases before 1.0.0 are archived in [CHANGELOG-archive.md](https://github.com/
   - Shipped locales are English and Simplified Chinese; `jgc.locale` can force a language.
   - Adding a language means translating `webview/src/l10n/<locale>.json` and `l10n/bundle.l10n.<locale>.json`, then running `pnpm run generate:nls`.
 
+### Fixed
+
+- **Commit panel remembers the Directory grouping toggle** — Turning directory grouping off and reopening the panel used to turn grouping back on; the choice is now remembered.
+
 ## [1.2.0] - 2026-11-14
 
 ### Added
