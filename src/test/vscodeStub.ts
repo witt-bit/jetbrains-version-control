@@ -74,10 +74,43 @@ const STUB_SOURCE = `
     constructor(id) { this.id = id; }
   };
 
+  export const Position = class {
+    constructor(line, character) {
+      this.line = line;
+      this.character = character;
+    }
+  };
+
   export const Range = class {
-    constructor(start, end) {
-      this.start = start;
-      this.end = end;
+    constructor(a, b, c, d) {
+      if (typeof a === "number") {
+        this.start = new Position(a, b);
+        this.end = new Position(c, d);
+      } else {
+        this.start = a;
+        this.end = b;
+      }
+    }
+  };
+
+  export const Selection = class {
+    constructor(a, b, c, d) {
+      if (typeof a === "number") {
+        this.anchor = new Position(a, b);
+        this.active = new Position(c, d);
+      } else {
+        this.anchor = a;
+        this.active = b;
+      }
+    }
+  };
+
+  export const TextEditorRevealType = { Default: 0, InCenter: 1, InCenterIfOutsideViewport: 2, AtTop: 3 };
+
+  export const WorkspaceEdit = class {
+    constructor() { this.edits = []; }
+    replace(uri, range, newText) {
+      this.edits.push({ uri, range, newText });
     }
   };
 
@@ -182,6 +215,10 @@ const STUB_SOURCE = `
     MarkdownString,
     ThemeColor,
     Range,
+    Position,
+    Selection,
+    TextEditorRevealType,
+    WorkspaceEdit,
     EventEmitter,
     RelativePattern,
   };
