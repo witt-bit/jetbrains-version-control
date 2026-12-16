@@ -23,6 +23,7 @@ Releases before 1.0.0 are archived in [CHANGELOG-archive.md](https://github.com/
 ### Improved
 
 - **Much smaller webview bundle** — Only the languages and themes the merge editor uses are bundled (JavaScript, TypeScript, JSON, CSS, HTML, Markdown), shrinking the webview bundle from ~10 MB to ~1.3 MB.
+- **Refresh updates both panels** — The refresh button in the Commit panel and the Refresh Git Log command now invalidate the git cache and refresh both the Commit panel and the Git Log together.
 
 ### Fixed
 

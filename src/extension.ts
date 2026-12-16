@@ -327,6 +327,13 @@ export function activate(context: vscode.ExtensionContext) {
       },
     ),
     vscode.commands.registerCommand("git-brains.refreshLog", () => {
+      gitService?.invalidateCache();
+      messageRouter.broadcastEvent("gitStateChanged", { scope: "all" });
+    }),
+    vscode.commands.registerCommand("git-brains.commitPanel.refresh", () => {
+      // Same refresh as the Commit toolbar button: one broadcast makes both
+      // the Commit panel and the Git Log webviews refetch.
+      gitService?.invalidateCache();
       messageRouter.broadcastEvent("gitStateChanged", { scope: "all" });
     }),
     vscode.commands.registerCommand("git-brains.nextDiff", async () => {
