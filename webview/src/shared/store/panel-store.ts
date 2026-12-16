@@ -263,11 +263,13 @@ export const usePanelStore = create<PanelStore>((set, get) => ({
   selectedRemoteFolder: null,
   currentBranchRowSelected: false,
   tagsSectionVisible: true,
+  // WebStorm-style: group branches by their `/` prefix (feature/foo → feature ▸ foo)
+  // by default. Users who explicitly flattened the list keep that preference.
   branchGroupByDirectory: (() => {
     try {
-      return localStorage.getItem("branchGroupByDirectory") === "true";
+      return localStorage.getItem("branchGroupByDirectory") !== "false";
     } catch {
-      return false;
+      return true;
     }
   })(),
 
