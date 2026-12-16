@@ -9,6 +9,8 @@ export interface CheckoutResult {
   success: boolean;
   needsDecision?: boolean;
   targetBranch?: string;
+  worktreeConflict?: boolean;
+  worktreePath?: string;
 }
 
 interface CheckoutConflictDialogProps {

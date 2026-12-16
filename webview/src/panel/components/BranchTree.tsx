@@ -33,6 +33,7 @@ import { PushDialog } from "./PushDialog";
 import { RemoteFolderContextMenu } from "./RemoteFolderContextMenu";
 import { DefineRemoteDialog, RemoteManagerDialog } from "./RemoteManagerDialog";
 import { TagContextMenu } from "./TagContextMenu";
+import { WorktreeConflictDialog } from "./WorktreeConflictDialog";
 
 // ---------------------------------------------------------------------------
 // Inline SVG Icons (stroke-based, IDEA style)
@@ -323,6 +324,12 @@ export function BranchTree({
 
   // Shown when git refuses a checkout because of local changes (Smart/Force)
   const [checkoutConflict, setCheckoutConflict] = useState<string | null>(null);
+
+  // Shown when the branch is already checked out in another worktree
+  const [worktreeConflict, setWorktreeConflict] = useState<{
+    branchName: string;
+    worktreePath: string;
+  } | null>(null);
 
   const handleContextMenu = useCallback(
     (e: React.MouseEvent, branch: BranchInfo) => {
@@ -878,6 +885,33 @@ export function BranchTree({
               onCheckoutConflict={(branchName) =>
                 setCheckoutConflict(branchName)
               }
+              onWorktreeConflict={(branchName, worktreePath) =>
+                setWorktreeConflict({ branchName, worktreePath })
+              }
+            />,
+            document.body,
+          )}
+
+        {/* Checkout conflict (Smart / Force) dialog */}
+        {worktreeConflict &&
+          createPortal(
+            <WorktreeConflictDialog
+              branchName={worktreeConflict.branchName}
+              worktreePath={worktreeConflict.worktreePath}
+              onClose={() => setWorktreeConflict(null)}
+              onOpenWorktree={async (worktreePath) => {
+                setWorktreeConflict(null);
+                try {
+                  await bridge.request("openWorktree", {
+                    path: worktreePath,
+                  });
+                } catch (err) {
+                  await reportActionError(
+                    t("checkout.worktreeConflict.open"),
+                    err,
+                  );
+                }
+              }}
             />,
             document.body,
           )}
@@ -1443,6 +1477,7 @@ function BranchContextMenu({
   onCreateBranch,
   onPush,
   onCheckoutConflict,
+  onWorktreeConflict,
 }: {
   x: number;
   y: number;
@@ -1452,6 +1487,7 @@ function BranchContextMenu({
   onCreateBranch: (startPoint: string, defaultName: string) => void;
   onPush: (branchName: string) => void;
   onCheckoutConflict: (branchName: string) => void;
+  onWorktreeConflict: (branchName: string, worktreePath: string) => void;
 }) {
   const menuRef = useRef<HTMLDivElement>(null);
   const [position, setPosition] = useState<{
@@ -1553,6 +1589,8 @@ function BranchContextMenu({
           })) as CheckoutResult | undefined);
       if (result?.needsDecision && result.targetBranch) {
         onCheckoutConflict(result.targetBranch);
+      } else if (result?.worktreeConflict && result.worktreePath) {
+        onWorktreeConflict(branch.name, result.worktreePath);
       }
     } catch (err) {
       await reportActionError(t("panel.menu.checkout"), err);

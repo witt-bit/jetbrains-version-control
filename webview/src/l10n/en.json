@@ -478,5 +478,8 @@
   "checkout.conflict.smartHint": "Smart Checkout stashes the changes, switches, then restores them.",
   "checkout.conflict.forceHint": "Force Checkout discards the changes.",
   "checkout.conflict.smart": "Smart Checkout",
-  "checkout.conflict.force": "Force Checkout"
+  "checkout.conflict.force": "Force Checkout",
+  "checkout.worktreeConflict.title": "Branch Is Checked Out Elsewhere — \"{branch}\"",
+  "checkout.worktreeConflict.message": "Another worktree already has this branch checked out.",
+  "checkout.worktreeConflict.open": "Open Worktree"
 }

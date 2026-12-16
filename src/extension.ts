@@ -17,6 +17,7 @@ import { patchFileName } from "./git/exportFileName";
 import { GitService } from "./git/gitService";
 import { runSetupScript } from "./git/setupScript";
 import type { DiffFile, LaneSnapshot } from "./git/types";
+import { parseWorktreeConflict } from "./git/worktreeConflict";
 import {
   buildIncludeFileContent,
   copyIncludedFiles,
@@ -834,6 +835,14 @@ export function activate(context: vscode.ExtensionContext) {
             targetBranch: branchName,
           };
         }
+        const worktreePath = parseWorktreeConflict(message);
+        if (worktreePath) {
+          return {
+            success: false,
+            worktreeConflict: true,
+            worktreePath,
+          };
+        }
         throw err;
       }
       messageRouter.broadcastEvent("gitStateChanged", { scope: "all" });
@@ -875,6 +884,14 @@ export function activate(context: vscode.ExtensionContext) {
             success: false,
             needsDecision: true,
             targetBranch: localName,
+          };
+        }
+        const worktreePath = parseWorktreeConflict(message);
+        if (worktreePath) {
+          return {
+            success: false,
+            worktreeConflict: true,
+            worktreePath,
           };
         }
         throw err;

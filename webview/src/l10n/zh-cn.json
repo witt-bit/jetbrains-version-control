@@ -478,5 +478,8 @@
   "checkout.conflict.smartHint": "智能检出会先暂存改动、切换分支后再恢复。",
   "checkout.conflict.forceHint": "强制检出会丢弃这些改动。",
   "checkout.conflict.smart": "智能检出",
-  "checkout.conflict.force": "强制检出"
+  "checkout.conflict.force": "强制检出",
+  "checkout.worktreeConflict.title": "分支已在别处检出 — “{branch}”",
+  "checkout.worktreeConflict.message": "另一个 worktree 已检出该分支。",
+  "checkout.worktreeConflict.open": "打开 worktree"
 }
