@@ -19,6 +19,10 @@ Releases before 1.0.0 are archived in [CHANGELOG-archive.md](https://github.com/
 - **Panel layout is remembered per project** — The branch tree starts at 22% and the details pane at 24% of the panel width; resizing either one is saved for that workspace.
 - **Commit panel hover actions** — Hovering a file, directory or group shows inline buttons to open the file, stage or unstage (whole directories and groups included).
 
+### Improved
+
+- **Much smaller webview bundle** — Only the languages and themes the merge editor uses are bundled (JavaScript, TypeScript, JSON, CSS, HTML, Markdown), shrinking the webview bundle from ~10 MB to ~1.3 MB.
+
 ### Fixed
 
 - **Commit panel remembers the Directory grouping toggle** — Turning directory grouping off and reopening the panel used to turn grouping back on; the choice is now remembered.
