@@ -188,4 +188,42 @@ describe("useDialogDrag", () => {
     });
     expect(result.current.style.cursor).toBe("grab");
   });
+
+  it("re-clamps the dialog when the viewport shrinks", () => {
+    const result = setup();
+    const handlers = result.current.handlers;
+
+    act(() => {
+      handlers.onPointerDown(
+        pointerEvent("pointerdown", { clientX: 120, clientY: 110 }),
+      );
+      handlers.onPointerMove(
+        pointerEvent("pointermove", { clientX: 400, clientY: 380 }),
+      );
+      handlers.onPointerUp(pointerEvent("pointerup", { pointerId: 1 }));
+    });
+    expect(result.current.style.transform).not.toBe("translate(0px, 0px)");
+
+    // The area shrinks around the dialog: it has to come back inside.
+    rects.set(area, rect(0, 0, 200, 150));
+    act(() => {
+      window.dispatchEvent(new Event("resize"));
+    });
+    const moved = result.current.style.transform;
+    expect(moved).toMatch(/translate\(-?\d+px, -?\d+px\)/);
+  });
+
+  it("ignores a pointer-up from a pointer that never started the drag", () => {
+    const result = setup();
+    const handlers = result.current.handlers;
+
+    act(() => {
+      handlers.onPointerDown(
+        pointerEvent("pointerdown", { clientX: 120, clientY: 110 }),
+      );
+      handlers.onPointerUp(pointerEvent("pointerup", { pointerId: 99 }));
+    });
+    // Still dragging: the foreign pointer-up did not end the gesture.
+    expect(result.current.style.cursor).toBe("grabbing");
+  });
 });
