@@ -98,4 +98,69 @@ describe("SearchableSelect", () => {
     ).toBeGreaterThan(0);
     expect(container.querySelector(".ss-select-display-icon")).not.toBeNull();
   });
+
+  it("filters the list as the user types, ignoring case", () => {
+    const container = open();
+    const input = container.querySelector(".ss-select-search-input");
+    if (!input) throw new Error("search input not found");
+    fireEvent.change(input, { target: { value: "FEAT" } });
+    const labels = [...container.querySelectorAll(".ss-select-item-label")].map(
+      (node) => node.textContent,
+    );
+    expect(labels).toEqual(["feature-x"]);
+  });
+
+  it("says so when nothing matches", () => {
+    const container = open();
+    const input = container.querySelector(".ss-select-search-input");
+    if (!input) throw new Error("search input not found");
+    fireEvent.change(input, { target: { value: "zzz" } });
+    expect(container.querySelector(".ss-select-empty")).not.toBeNull();
+    expect(container.querySelectorAll(".ss-select-item").length).toBe(0);
+  });
+
+  it("closes on Escape and on a click outside", () => {
+    const container = open();
+    const input = container.querySelector(".ss-select-search-input");
+    if (!input) throw new Error("search input not found");
+    fireEvent.keyDown(input, { key: "Escape" });
+    expect(container.querySelector(".ss-select-dropdown")).toBeNull();
+
+    fireEvent.click(container.querySelector(".ss-select-display") as Element);
+    expect(container.querySelector(".ss-select-dropdown")).not.toBeNull();
+    fireEvent.mouseDown(document.body);
+    expect(container.querySelector(".ss-select-dropdown")).toBeNull();
+  });
+
+  it("reports the picked value and closes", () => {
+    const picked: string[] = [];
+    const { container } = render(
+      <SearchableSelect
+        options={OPTIONS}
+        value="main"
+        onChange={(value) => picked.push(value)}
+      />,
+    );
+    fireEvent.click(container.querySelector(".ss-select-display") as Element);
+    const items = container.querySelectorAll(".ss-select-item");
+    fireEvent.click(items[1] as Element);
+    expect(picked).toEqual(["feature-x"]);
+    expect(container.querySelector(".ss-select-dropdown")).toBeNull();
+  });
+
+  it("shows the group heading and the placeholder", () => {
+    const { container } = render(
+      <SearchableSelect
+        options={[{ value: "a", label: "a", group: "Local" }]}
+        value=""
+        placeholder="Pick me"
+        onChange={() => {}}
+      />,
+    );
+    expect(container.textContent).toContain("Pick me");
+    fireEvent.click(container.querySelector(".ss-select-display") as Element);
+    expect(container.querySelector(".ss-select-item-group")?.textContent).toBe(
+      "Local",
+    );
+  });
 });

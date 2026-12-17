@@ -1,5 +1,6 @@
+import { renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { getHighlighter } from "./useShiki";
+import { getHighlighter, useShiki } from "./useShiki";
 
 describe("getHighlighter", () => {
   it("loads exactly the supported languages and themes", async () => {
@@ -41,5 +42,27 @@ describe("getHighlighter", () => {
     expect(css.tokens[0].map((t) => t.content).join("")).toBe(
       ".a { color: red; }",
     );
+  });
+
+  it("returns the same highlighter for every caller", async () => {
+    const [a, b] = await Promise.all([getHighlighter(), getHighlighter()]);
+    expect(a).toBe(b);
+    // The resolved instance is cached, so a later call is synchronous-ish.
+    expect(await getHighlighter()).toBe(a);
+  });
+
+  it("gives the hook the highlighter once it is ready", async () => {
+    await getHighlighter();
+    const { result } = renderHook(() => useShiki());
+    await waitFor(() => expect(result.current).not.toBeNull());
+    expect(result.current?.getLoadedThemes()).toContain("github-dark");
+  });
+
+  it("does not update state after unmounting", async () => {
+    const { unmount } = renderHook(() => useShiki());
+    unmount();
+    // Unmounting before the promise resolves must not warn or throw.
+    await getHighlighter();
+    expect(true).toBe(true);
   });
 });

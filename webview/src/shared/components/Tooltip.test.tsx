@@ -104,4 +104,20 @@ describe("Tooltip", () => {
     });
     expect(screen.queryByText("Hint")).toBeNull();
   });
+
+  it("flips below the trigger when there is no room above", () => {
+    spy.mockImplementation(() => rect(100, 10, 40, 20));
+    render(
+      <Tooltip text="Hint" delay={0}>
+        <span>Trigger</span>
+      </Tooltip>,
+    );
+    hover(screen.getByText("Trigger").parentElement as HTMLElement);
+    act(() => {
+      vi.advanceTimersByTime(0);
+    });
+
+    const popup = screen.getByText("Hint").closest("[style]") as HTMLElement;
+    expect(popup.style.top).toBe("34px"); // 10 + 20 + gap
+  });
 });
