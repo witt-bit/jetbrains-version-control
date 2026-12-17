@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import fsSync from "node:fs";
+import path from "node:path";
 import { before, describe, it } from "node:test";
 import { installVscodeStub } from "../test/vscodeStub.ts";
 
@@ -7,8 +9,9 @@ const stub = installVscodeStub({
 });
 
 let hoverFor: typeof import("./markerHover.ts").hoverFor;
+let loadMarkerIcons: typeof import("./markerHover.ts").loadMarkerIcons;
 before(async () => {
-  ({ hoverFor } = await import("./markerHover.ts"));
+  ({ hoverFor, loadMarkerIcons } = await import("./markerHover.ts"));
 });
 
 const uri = {
@@ -100,5 +103,26 @@ describe("hoverFor", () => {
     };
     const md = hoverFor(card(), uri);
     assert.ok(md.value.includes("data:image/svg+xml,"));
+  });
+
+  it("inlines the bundled JetBrains icons once they are loaded", () => {
+    // The tests run from the repository root (see the `test:unit` script).
+    loadMarkerIcons(process.cwd());
+
+    // Kind 2 is Dark: the dark variant has to be the one embedded.
+    const dark = hoverFor(card(), uri).value;
+    assert.match(dark, /data:image\/svg\+xml;base64,/);
+    const darkIcon = dark.match(/base64,([^"')]+)/)?.[1];
+    assert.ok(darkIcon);
+    const light = fsSync
+      .readFileSync(path.join(process.cwd(), "images", "icons", "diff.svg"))
+      .toString("base64");
+    assert.notEqual(darkIcon, light);
+
+    (stub as Record<string, unknown>).window = {
+      activeColorTheme: { kind: 1 },
+    };
+    const lightMd = hoverFor(card(), uri).value;
+    assert.ok(lightMd.includes(light));
   });
 });
