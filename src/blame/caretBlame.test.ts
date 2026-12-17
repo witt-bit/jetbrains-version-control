@@ -15,7 +15,7 @@ const config: Record<string, Record<string, unknown>> = {
   "jgc.blame": { dateFormat: "yyyy-MM-dd HH:mm" },
 };
 
-installVscodeStub({
+const vscodeStub = installVscodeStub({
   workspace: {
     workspaceFolders: [{ uri: { fsPath: "/repo", path: "/repo" } }],
     getConfiguration: (section: string) => ({
@@ -52,7 +52,15 @@ installVscodeStub({
   },
   env: { language: "en" },
   l10n: { t: (message: string) => message },
-});
+}) as {
+  window: Record<string, unknown>;
+  workspace: Record<string, unknown>;
+};
+
+/** Point the stubbed `vscode.window.activeTextEditor` at an editor. */
+function setActiveEditor(editor: FakeEditor | undefined) {
+  vscodeStub.window = { ...vscodeStub.window, activeTextEditor: editor };
+}
 
 interface FakeEditor {
   document: {
@@ -358,5 +366,182 @@ describe("CaretBlameController", () => {
     await settle();
     assert.equal(calls, 1);
     controller.dispose();
+  });
+
+  it("clears the decoration of the editor it moves away from", async () => {
+    const router = makeRouter();
+    const controller = new CaretBlameController(
+      [makeService([blameLine()]) as never],
+      router as never,
+    );
+    const first = makeEditor({ line: 0 });
+    await render(controller, first);
+    const second = makeEditor({ line: 0, fsPath: "/repo/src/b.ts" });
+    await render(controller, second);
+
+    // The first editor got an empty decoration list before the second render.
+    const cleared = decorationCalls.find(
+      (call) => call.editor === first && call.decorations.length === 0,
+    );
+    assert.ok(cleared);
+    controller.dispose();
+  });
+
+  it("ignores an active-editor change that leaves no editor", () => {
+    const router = makeRouter();
+    const controller = new CaretBlameController(
+      [makeService([blameLine()]) as never],
+      router as never,
+    );
+    for (const fn of listeners.active ?? []) fn(undefined);
+    assert.deepEqual(decorationCalls, []);
+    controller.dispose();
+  });
+
+  it("ignores a save of a document that is not the active editor", async () => {
+    const router = makeRouter();
+    let calls = 0;
+    const controller = new CaretBlameController(
+      [
+        {
+          root: "/repo",
+          service: {
+            blame: async () => {
+              calls += 1;
+              return [blameLine()];
+            },
+            getCurrentUser: async () => null,
+          },
+        } as never,
+      ],
+      router as never,
+    );
+    const editor = makeEditor({ line: 0 });
+    await render(controller, editor);
+    assert.equal(calls, 1);
+
+    setActiveEditor(undefined);
+    for (const fn of listeners.save ?? []) fn(editor.document);
+    await settle();
+    assert.equal(calls, 1);
+    controller.dispose();
+  });
+
+  it("re-blames after the document is closed and reopened", async () => {
+    const router = makeRouter();
+    let calls = 0;
+    const controller = new CaretBlameController(
+      [
+        {
+          root: "/repo",
+          service: {
+            blame: async () => {
+              calls += 1;
+              return [blameLine()];
+            },
+            getCurrentUser: async () => null,
+          },
+        } as never,
+      ],
+      router as never,
+    );
+    const editor = makeEditor({ line: 0 });
+    await render(controller, editor);
+    for (const fn of listeners.close ?? []) fn(editor.document);
+    await render(controller, editor);
+    assert.equal(calls, 2);
+    controller.dispose();
+  });
+
+  it("re-renders when only the blame date format changes", async () => {
+    const router = makeRouter();
+    const controller = new CaretBlameController(
+      [makeService([blameLine()]) as never],
+      router as never,
+    );
+    const editor = makeEditor({ line: 0 });
+    setActiveEditor(editor);
+    for (const fn of listeners.config ?? [])
+      fn({
+        affectsConfiguration: (key: string) => key === "jgc.blame",
+      });
+    await settle();
+    assert.ok(decorationCalls.length > 0);
+    controller.dispose();
+  });
+
+  it("ignores a configuration change that touches neither setting", async () => {
+    const router = makeRouter();
+    const controller = new CaretBlameController(
+      [makeService([blameLine()]) as never],
+      router as never,
+    );
+    setActiveEditor(makeEditor({ line: 0 }));
+    for (const fn of listeners.config ?? [])
+      fn({
+        affectsConfiguration: () => false,
+      });
+    await settle();
+    assert.deepEqual(decorationCalls, []);
+    controller.dispose();
+  });
+
+  it("clears and re-renders when the annotation is toggled off and on", async () => {
+    const router = makeRouter();
+    const controller = new CaretBlameController(
+      [makeService([blameLine()]) as never],
+      router as never,
+    );
+    const editor = makeEditor({ line: 0 });
+    setActiveEditor(editor);
+    await render(controller, editor);
+    assert.equal(decorationCalls.length, 1);
+
+    config["jgc.caretBlame"] = {
+      enabled: false,
+      format: "${who}",
+    };
+    for (const fn of listeners.config ?? [])
+      fn({
+        affectsConfiguration: (key: string) => key === "jgc.caretBlame",
+      });
+    // The decorated editor is cleared and nothing new is drawn.
+    assert.equal(decorationCalls.at(-1)?.decorations.length, 0);
+
+    config["jgc.caretBlame"] = {
+      enabled: true,
+      format: "${who}",
+    };
+    for (const fn of listeners.config ?? [])
+      fn({
+        affectsConfiguration: (key: string) => key === "jgc.caretBlame",
+      });
+    await settle();
+    assert.ok(decorationCalls.at(-1)?.decorations.length);
+    controller.dispose();
+  });
+
+  it("shows nothing for a file outside every repository", async () => {
+    const router = makeRouter();
+    const controller = new CaretBlameController([], router as never);
+    const editor = makeEditor({ line: 0, fsPath: "/elsewhere/a.ts" });
+    await render(controller, editor);
+    assert.equal(decorationCalls.at(-1)?.decorations.length, 0);
+    controller.dispose();
+  });
+
+  it("disposes its decoration type and listeners once", () => {
+    const router = makeRouter();
+    const controller = new CaretBlameController(
+      [makeService([blameLine()]) as never],
+      router as never,
+    );
+    const editor = makeEditor({ line: 0 });
+    setActiveEditor(editor);
+    for (const fn of listeners.selection ?? []) fn({ textEditor: editor });
+    controller.dispose();
+    // Disposing twice must not throw and must not draw anything.
+    controller.dispose();
+    assert.deepEqual(decorationCalls, []);
   });
 });
