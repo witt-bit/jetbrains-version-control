@@ -182,6 +182,24 @@ describe("RollbackPanel", () => {
   });
 });
 
+describe("RollbackPanel lifecycle", () => {
+  beforeEach(() => {
+    panels.length = 0;
+  });
+
+  it("closes the panel it owns and forgets it once disposed", () => {
+    const panel = new RollbackPanel(extensionUri as never, router());
+    panel.open([{ path: "a.ts", status: "M", staged: false }]);
+    panel.close();
+    assert.equal(panels[0]?.disposed, true);
+    // onDidDispose cleared the reference, so a second close is a no-op.
+    panel.close();
+    assert.equal(panels.length, 1);
+    panel.open([{ path: "b.ts", status: "M", staged: false }]);
+    assert.equal(panels.length, 2);
+  });
+});
+
 describe("ConflictsManager", () => {
   beforeEach(() => {
     panels.length = 0;

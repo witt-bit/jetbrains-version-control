@@ -217,6 +217,28 @@ describe("CommitViewProvider", () => {
     );
   });
 
+  it("refreshes once after the first open", () => {
+    const router = makeRouter();
+    const invalidations: string[] = [];
+    const provider = new CommitViewProvider(
+      extensionUri as never,
+      router as never,
+      [{ invalidate: () => invalidations.push("cache") }] as never,
+      [makeService([])] as never,
+      makeBadgeView() as never,
+    );
+    const view = makeView(true);
+    provider.resolveWebviewView(view as never, {} as never, {} as never);
+
+    const first = scheduled.at(-1);
+    assert.equal(first?.delay, 200);
+    first?.fn();
+    assert.deepEqual(invalidations, ["cache"]);
+    assert.ok(
+      router.broadcasts.some((entry) => entry.event === "commitStateChanged"),
+    );
+  });
+
   it("does nothing when the view is hidden", () => {
     const router = makeRouter();
     const provider = new CommitViewProvider(
