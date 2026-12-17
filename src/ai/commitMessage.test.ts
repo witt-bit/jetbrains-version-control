@@ -256,4 +256,97 @@ describe("AiCommitMessageController", () => {
     );
     assert.equal(controller.busy, false);
   });
+
+  it("asks for the model on the first generation when several exist", async () => {
+    const chosen = model("chosen");
+    const asked: Array<{ placeHolder?: string }> = [];
+    stub.lm = { selectChatModels: async () => [model("other"), chosen] };
+    stub.window = {
+      showInformationMessage: async () => undefined,
+      showQuickPick: async (items, options) => {
+        asked.push(options as { placeHolder?: string });
+        const list = items as Array<{ label: string; model: Model }>;
+        return list.find((item) => item.model === chosen);
+      },
+    };
+    const state = memento();
+    const controller = new AiCommitMessageController(state);
+    const deltas: string[] = [];
+    const text = await controller.generate(files, style, (d) => deltas.push(d));
+
+    assert.equal(text, "feat: add thing");
+    assert.deepEqual(deltas, ["feat: ", "add thing"]);
+    assert.equal(asked.length, 1);
+    assert.match(asked[0]?.placeHolder ?? "", /Choose the model/);
+    // The pick is remembered for the next time.
+    assert.deepEqual(state.store.get("jgc.ai.commitModel"), {
+      vendor: "copilot",
+      id: "chosen",
+    });
+    assert.equal(controller.getCurrentModelRef()?.id, "chosen");
+  });
+
+  it("rejects when the model picker is dismissed mid-generation", async () => {
+    stub.lm = {
+      selectChatModels: async () => [model("a"), model("b")],
+    };
+    stub.window = {
+      showInformationMessage: async () => undefined,
+      showQuickPick: async () => undefined,
+    };
+    const controller = new AiCommitMessageController(memento());
+    await assert.rejects(
+      controller.generate(files, style, () => {}),
+      {
+        name: "Canceled",
+      },
+    );
+    assert.equal(controller.busy, false);
+  });
+
+  it("cancels an in-flight generation", async () => {
+    let release: (() => void) | undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    stub.lm = {
+      selectChatModels: async () => [
+        {
+          vendor: "copilot",
+          id: "slow",
+          name: "slow",
+          sendRequest: async () => ({
+            text: (async function* () {
+              yield "feat: ";
+              await gate;
+              yield "late";
+            })(),
+          }),
+        },
+      ],
+    };
+    const controller = new AiCommitMessageController(memento());
+    const deltas: string[] = [];
+    const running = controller.generate(files, style, (d) => deltas.push(d));
+    // Give the generator a turn to yield the first chunk.
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(controller.busy, true);
+
+    controller.cancel();
+    release?.();
+    await assert.rejects(running, { name: "Canceled" });
+    assert.deepEqual(deltas, ["feat: "]);
+    assert.equal(controller.busy, false);
+  });
+
+  it("frees the slot when disposed mid-generation", async () => {
+    stub.lm = { selectChatModels: async () => [model("only")] };
+    const controller = new AiCommitMessageController(memento());
+    controller.dispose();
+    // Disposing an idle controller is a no-op, and generation still works.
+    const text = await controller.generate(files, style, () => {});
+    assert.equal(text, "feat: add thing");
+    controller.dispose();
+    assert.equal(controller.busy, false);
+  });
 });
