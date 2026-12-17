@@ -696,4 +696,336 @@ describe("GitService conflict, shelf and worktree flows", () => {
       true,
     );
   });
+
+  // ------------------------------------------------------ smaller commands
+
+  it("stages and unstages files one by one and in bulk", async () => {
+    await write("a.txt", "staged\n");
+    await write("b.txt", "also\n");
+
+    await service.stageFile("a.txt");
+    assert.equal(
+      (await service.getStatus()).find((f) => f.path === "a.txt")?.indexStatus,
+      "M",
+    );
+    await service.unstageFile("a.txt");
+    // Unstaged, but still tracked: a space in the index column.
+    assert.equal(
+      (await service.getStatus()).find((f) => f.path === "a.txt")?.indexStatus,
+      " ",
+    );
+
+    await service.stageAll();
+    assert.equal(
+      (await service.getStatus()).filter((f) => f.indexStatus !== "?").length,
+      2,
+    );
+    await service.unstageAll();
+    // Nothing is left in the index: tracked files are " M"/" D", new are "??".
+    assert.equal(
+      (await service.getStatus()).every(
+        (f) => f.indexStatus === " " || f.indexStatus === "?",
+      ),
+      true,
+    );
+  });
+
+  it("explains a checkout blocked by local changes and can resolve it", async () => {
+    await run(["checkout", "-q", "-b", "other"]);
+    await write("a.txt", "on other\n");
+    await commitAll("other changes");
+    await run(["checkout", "-q", "main"]);
+    // The same file edited locally: plain git refuses to overwrite it.
+    await write("a.txt", "local edit\n");
+
+    assert.equal(await service.branchExists("other"), true);
+    await assert.rejects(service.checkout("other"));
+
+    // Smart checkout stashes, switches and re-applies — and says so when the
+    // two versions collide, instead of leaving the user with a raw git error.
+    await assert.rejects(service.smartCheckout("other"), {
+      message: /could not be re-applied automatically/,
+    });
+    assert.equal(await service.getCurrentBranch(), "other");
+    // The stash was popped and left a conflict for the user to resolve.
+    assert.match(await read("a.txt"), /<<<<<<< /);
+
+    await run(["checkout", "-q", "-f", "main"]);
+    await service.forceCheckout("other");
+    assert.equal(await read("a.txt"), "on other\n");
+  });
+
+  it("renames and deletes branches", async () => {
+    await run(["checkout", "-q", "-b", "old-name"]);
+    await write("c.txt", "unmerged\n");
+    await commitAll("unmerged work");
+    await service.renameBranch("old-name", "new-name");
+    assert.equal(await service.getCurrentBranch(), "new-name");
+    assert.equal(await service.branchExists("old-name"), false);
+
+    await run(["checkout", "-q", "main"]);
+    // Unmerged branch: refused unless forced.
+    await assert.rejects(service.deleteBranch("new-name"));
+    await service.deleteBranch("new-name", true);
+    assert.equal(await service.branchExists("new-name"), false);
+  });
+
+  it("manages remotes", async () => {
+    await service.addRemote("fork", "https://example.com/fork.git");
+    let urls = await service.getRemoteUrls();
+    assert.deepEqual(
+      urls.find((u) => u.name === "fork"),
+      { name: "fork", url: "https://example.com/fork.git" },
+    );
+
+    await service.setRemoteUrl("fork", "https://example.com/moved.git");
+    urls = await service.getRemoteUrls();
+    assert.equal(
+      urls.find((u) => u.name === "fork")?.url,
+      "https://example.com/moved.git",
+    );
+
+    await service.renameRemote("fork", "upstream");
+    urls = await service.getRemoteUrls();
+    assert.equal(
+      urls.some((u) => u.name === "fork"),
+      false,
+    );
+    assert.equal(
+      urls.some((u) => u.name === "upstream"),
+      true,
+    );
+
+    await service.removeRemote("upstream");
+    assert.equal(
+      (await service.getRemoteUrls()).some((u) => u.name === "upstream"),
+      false,
+    );
+  });
+
+  it("creates, checks out, merges, pushes and deletes tags", async () => {
+    await run(["push", "-qf", "origin", "main"]);
+    await write("a.txt", "tagged\n");
+    await commitAll("tagged");
+    const head = (await run(["rev-parse", "HEAD"])).trim();
+    // The repository is shared by the whole file, so earlier cases may have
+    // left tags behind; pick names that cannot collide.
+    await service.createTag("cases-a", head);
+    await service.createTag("cases-b", head, "release one");
+
+    const tags = await service.getTags();
+    assert.equal(tags.filter((t) => t.name.startsWith("cases-")).length, 2);
+
+    // Merging a tag that is already contained is a no-op, not an error.
+    await service.mergeTag("cases-b");
+    assert.equal(await service.showTagDiff("cases-b"), "");
+    // `git push` writes its progress to stderr, so the stdout is empty; the
+    // tag itself is what matters.
+    assert.equal(typeof (await service.pushTag("cases-b", "origin")), "string");
+
+    await service.checkoutTag("cases-a");
+    assert.equal(await service.getCurrentBranch(), null);
+    await run(["checkout", "-q", "main"]);
+
+    await service.deleteTag("cases-a");
+    assert.equal(
+      (await service.getTags()).some((t) => t.name === "cases-a"),
+      false,
+    );
+    await service.deleteTag("cases-b");
+  });
+
+  it("labels and exports a commit", async () => {
+    await write("a.txt", "labelled\n");
+    await commitAll("a useful subject");
+    const hash = (await run(["rev-parse", "HEAD"])).trim();
+
+    // Leave a local edit behind so the diff against the commit is non-empty.
+    await write("a.txt", "local edit\n");
+
+    const label = await service.getCommitLabel(hash);
+    assert.equal(label.subject, "a useful subject");
+    assert.equal(label.short.length, 7);
+
+    assert.ok((await service.getRepoTreeAtRevision(hash)).includes("a.txt"));
+    assert.match(await service.getDiffWithLocal(hash), /labelled/);
+    assert.match(await service.getPatchForCommit(hash), /a useful subject/);
+  });
+
+  it("checks out a commit and a single file from it", async () => {
+    await write("a.txt", "from commit\n");
+    await commitAll("one");
+    const hash = (await run(["rev-parse", "HEAD"])).trim();
+    await write("a.txt", "after\n");
+    await commitAll("two");
+
+    await service.checkoutCommit(hash);
+    assert.equal(await service.getCurrentBranch(), null);
+    assert.equal(await read("a.txt"), "from commit\n");
+
+    await run(["checkout", "-q", "main"]);
+    await service.checkoutFileFromCommit(hash, "a.txt");
+    assert.equal(await read("a.txt"), "from commit\n");
+    await run(["checkout", "--", "a.txt"]);
+  });
+
+  it("pushes everything up to a commit", async () => {
+    await run(["push", "-qf", "origin", "main"]);
+    await write("a.txt", "one more\n");
+    await commitAll("one more");
+    const hash = (await run(["rev-parse", "HEAD"])).trim();
+
+    await service.pushAllUpToHere(hash, "origin");
+    const remoteHead = (
+      await run(["--git-dir", origin, "rev-parse", "main"])
+    ).trim();
+    assert.equal(remoteHead, hash);
+  });
+
+  it("commits and pushes in one step", async () => {
+    await run(["push", "-qf", "origin", "main"]);
+    await write("a.txt", "combined\n");
+    await run(["add", "-A"]);
+
+    await service.commitAndPush("combined");
+
+    const remoteHead = (
+      await run(["--git-dir", origin, "rev-parse", "main"])
+    ).trim();
+    assert.equal(remoteHead, (await run(["rev-parse", "HEAD"])).trim());
+    assert.match(await run(["log", "-1", "--format=%s"]), /combined/);
+  });
+
+  it("undoes a commit, keeping its changes staged", async () => {
+    // Undo is refused on main, like IDEA: the commit is duplicated there.
+    const mainHead = (await run(["rev-parse", "HEAD"])).trim();
+    await assert.rejects(service.undoCommit(mainHead), {
+      message: "Cannot undo commit on main branch",
+    });
+
+    await run(["checkout", "-q", "-b", "topic"]);
+    await write("a.txt", "undo me\n");
+    await commitAll("to undo");
+    const hash = (await run(["rev-parse", "HEAD"])).trim();
+
+    await service.undoCommit(hash);
+
+    assert.equal((await run(["log", "-1", "--format=%s"])).trim(), "first");
+    const status = await service.getStatus();
+    assert.equal(status.find((f) => f.path === "a.txt")?.indexStatus, "M");
+  });
+
+  it("reports the conflict version of each side of a file", async () => {
+    await run(["checkout", "-q", "-b", "theirs"]);
+    await write("a.txt", "theirs\n");
+    await commitAll("theirs");
+    await run(["checkout", "-q", "main"]);
+    await write("a.txt", "ours\n");
+    await commitAll("ours");
+    await assert.rejects(service.merge("theirs"));
+
+    assert.deepEqual(await service.getConflictFiles(), ["a.txt"]);
+    const versions = await service.getFileVersions("a.txt");
+    assert.equal(versions.ours, "ours\n");
+    assert.equal(versions.theirs, "theirs\n");
+
+    await service.acceptOurs("a.txt");
+    assert.equal(await read("a.txt"), "ours\n");
+    await service.mergeAbort();
+  });
+
+  it("reads refs from the log: HEAD, tag, remote and a slashy local branch", async () => {
+    await run(["checkout", "-q", "-B", "dev/sub"]);
+    await write("a.txt", "slashy\n");
+    await commitAll("on dev/sub");
+    const head = (await run(["rev-parse", "HEAD"])).trim();
+    await service.createTag("log-tag", head);
+    await run(["push", "-qf", "origin", "dev/sub:refs/heads/dev/sub"]);
+
+    const log = await service.getLog({ branch: "dev/sub", maxCount: 1 });
+    const refs = log[0]?.refs ?? [];
+    const kinds = refs.map((r) => `${r.type}:${r.name}`);
+
+    // origin is a real remote, so its ref is a remote branch.
+    assert.ok(kinds.includes("tag:log-tag"));
+    assert.ok(kinds.includes("branch:dev/sub"));
+    assert.ok(kinds.includes("remote-branch:origin/dev/sub"));
+
+    await service.deleteTag("log-tag");
+    await run(["checkout", "-q", "main"]);
+    await run(["branch", "-q", "-D", "dev/sub"]);
+  });
+
+  it("tells a local slashed branch apart from a remote-tracking one", async () => {
+    await run(["checkout", "-q", "-B", "user/feature"]);
+    await write("a.txt", "local only\n");
+    await commitAll("local slashed");
+
+    const log = await service.getLog({ branch: "user/feature", maxCount: 1 });
+    const kinds = (log[0]?.refs ?? []).map((r) => r.type);
+    // No remote named "user": this is a local branch despite the slash.
+    assert.equal(kinds.includes("remote-branch"), false);
+    assert.equal(kinds.includes("branch"), true);
+
+    await run(["checkout", "-q", "main"]);
+    await run(["branch", "-q", "-D", "user/feature"]);
+  });
+
+  it("shelves an empty and a newline-less file without corrupting them", async () => {
+    await write("empty.txt", "");
+    await write("no-newline.txt", "tail");
+    await service.ideaShelveChanges("edge cases");
+    const shelves = await service.getIdeaShelves();
+    const shelf = shelves.find((s) => s.description === "edge cases");
+    assert.ok(shelf);
+
+    assert.equal(await exists("empty.txt"), false);
+    assert.equal(await exists("no-newline.txt"), false);
+
+    await service.ideaUnshelveChanges(shelf.name, true);
+    assert.equal(await read("empty.txt"), "");
+    assert.equal(await read("no-newline.txt"), "tail");
+  });
+
+  it("keeps a second shelf with the same description apart", async () => {
+    await write("a.txt", "first shelf\n");
+    await service.ideaShelveChanges("duplicate");
+    await write("a.txt", "second shelf\n");
+    await service.ideaShelveChanges("duplicate");
+
+    const names = (await service.getIdeaShelves())
+      .filter((s) => s.description === "duplicate")
+      .map((s) => s.name);
+    assert.equal(names.length, 2);
+    assert.notEqual(names[0], names[1]);
+    for (const name of names) await service.deleteIdeaShelf(name);
+    await run(["checkout", "--", "a.txt"]);
+  });
+
+  it("reports a shelf that cannot be applied", async () => {
+    await assert.rejects(service.ideaUnshelveChanges("no-such-shelf"), {
+      message: /Failed to apply shelf "no-such-shelf"/,
+    });
+    // Deleting something that is not there is not an error.
+    await service.deleteIdeaShelf("no-such-shelf");
+  });
+
+  it("reads the last and the recent commit messages", async () => {
+    await write("a.txt", "message one\n");
+    await commitAll("message one");
+    await write("a.txt", "message two\n");
+    await commitAll("message two");
+
+    assert.equal(await service.getLastCommitMessage(), "message two");
+    const recent = await service.getRecentCommitMessages(5);
+    assert.deepEqual(recent.slice(0, 2), ["message two", "message one"]);
+  });
+
+  it("resolves the default remote, falling back to origin", async () => {
+    assert.equal(await service.getDefaultRemote("main"), "origin");
+    await service.addRemote("backup", "https://example.com/backup.git");
+    // `backup` is configured but has no branch of its own, so origin wins.
+    assert.equal(await service.getDefaultRemote("main"), "origin");
+    await service.removeRemote("backup");
+  });
 });
