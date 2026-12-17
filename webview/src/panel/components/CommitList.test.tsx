@@ -50,8 +50,53 @@ vi.mock("./CommitRow", () => ({
 }));
 
 vi.mock("./CommitContextMenu", () => ({
-  CommitContextMenu: ({ commit }: { commit: { hash: string } }) => (
-    <div data-testid="commit-menu">{commit.hash}</div>
+  CommitContextMenu: ({
+    commit,
+    onCreateBranch,
+    onReset,
+  }: {
+    commit: { hash: string };
+    onCreateBranch: (hash: string, name: string) => void;
+    onReset: (commit: unknown, branch: string) => void;
+  }) => (
+    <div data-testid="commit-menu">
+      <button type="button" onClick={() => onCreateBranch(commit.hash, "")}>
+        menu-create-branch
+      </button>
+      <button type="button" onClick={() => onReset(commit, "main")}>
+        menu-reset
+      </button>
+      <span data-testid="menu-hash">{commit.hash}</span>
+    </div>
+  ),
+}));
+
+// The dialog is reduced to the two things this file is responsible for: that
+// it opens, and what its confirm handler does with the bridge result.
+vi.mock("./CreateBranchDialog", () => ({
+  CreateBranchDialog: ({
+    onConfirm,
+  }: {
+    onConfirm: (input: {
+      branchName: string;
+      checkout: boolean;
+      force: boolean;
+    }) => Promise<unknown>;
+  }) => (
+    <div data-testid="create-branch-dialog">
+      <button
+        type="button"
+        onClick={() =>
+          void onConfirm({
+            branchName: "from-hash",
+            checkout: true,
+            force: false,
+          })
+        }
+      >
+        dialog-confirm
+      </button>
+    </div>
   ),
 }));
 
@@ -150,7 +195,7 @@ describe("CommitList", () => {
   it("opens the commit context menu on right click", () => {
     render(<CommitList maxColumn={0} />);
     fireEvent.contextMenu(screen.getByTestId("row-bbb"));
-    expect(screen.getByTestId("commit-menu").textContent).toBe("bbb");
+    expect(screen.getByTestId("menu-hash").textContent).toBe("bbb");
   });
 
   it("opens the header menu on right click of the header", () => {
@@ -263,5 +308,49 @@ describe("CommitList", () => {
     const onHeaderHeight = vi.fn();
     render(<CommitList maxColumn={0} onHeaderHeight={onHeaderHeight} />);
     expect(onHeaderHeight).toHaveBeenCalled();
+  });
+
+  it("creates a branch from a commit and closes the dialog", async () => {
+    mockRequest.mockResolvedValue({ success: true, data: undefined });
+    render(<CommitList maxColumn={0} />);
+
+    fireEvent.contextMenu(screen.getByTestId("row-aaa"));
+    fireEvent.click(screen.getByText("menu-create-branch"));
+    expect(screen.getByTestId("create-branch-dialog")).toBeTruthy();
+
+    fireEvent.click(screen.getByText("dialog-confirm"));
+    await vi.waitFor(() => expect(mockRequest).toHaveBeenCalled());
+    expect(mockRequest.mock.calls.at(-1)?.[0]).toBe("createBranchFromCommit");
+    expect(mockRequest.mock.calls.at(-1)?.[1]).toEqual({
+      branchName: "from-hash",
+      hash: "aaa",
+      checkout: true,
+      force: false,
+    });
+    await vi.waitFor(() =>
+      expect(screen.queryByTestId("create-branch-dialog")).toBeNull(),
+    );
+  });
+
+  it("keeps the branch dialog open with the error when creating fails", async () => {
+    mockRequest.mockRejectedValue(new Error("branch exists"));
+    render(<CommitList maxColumn={0} />);
+
+    fireEvent.contextMenu(screen.getByTestId("row-aaa"));
+    fireEvent.click(screen.getByText("menu-create-branch"));
+    fireEvent.click(screen.getByText("dialog-confirm"));
+
+    await vi.waitFor(() => expect(mockRequest).toHaveBeenCalled());
+    // Still open: the dialog shows the failure instead of silently closing.
+    expect(screen.getByTestId("create-branch-dialog")).toBeTruthy();
+  });
+
+  it("opens the reset dialog for the commit's branch", () => {
+    render(<CommitList maxColumn={0} />);
+
+    fireEvent.contextMenu(screen.getByTestId("row-aaa"));
+    fireEvent.click(screen.getByText("menu-reset"));
+
+    expect(screen.getByTestId("reset-dialog").textContent).toBe("main");
   });
 });
