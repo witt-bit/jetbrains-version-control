@@ -25,6 +25,7 @@ AGENTS.md
 **/eslint.config.mjs
 **/*.map
 **/*.ts
+**/*.tsx
 **/.vscode-test.*
 **/.DS_Store
 

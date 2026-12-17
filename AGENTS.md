@@ -250,6 +250,8 @@ pnpm run test:unit        # unit tests (vitest)
 pnpm run package          # production build for vsce
 ```
 
+**Nothing from `src/` or `webview/` ships.** esbuild bundles only `src/extension.ts`, and `.vscodeignore` excludes `src/**`, `webview/**`, `**/*.ts` and `**/*.tsx`, so the ~27 000 lines of tests never reach the VSIX (a production package is 30 files / ~470 KB). `src/packaging.test.ts` guards this: it fails if those ignore rules disappear, if a test file lands outside `src/` or `webview/`, if `.vscodeignore` grows a `!` negation, or if a bundled file contains vitest / `@testing-library` / the vscode stub.
+
 **Always run `pnpm run compile` after making changes.**
 
 ## Tech Stack
