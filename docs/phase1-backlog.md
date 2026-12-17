@@ -6,7 +6,7 @@
 - 上游 issue：[aotemj/jetbrains-git-graph](https://github.com/aotemj/jetbrains-git-graph)（issues 关闭，但 4 个 PR 有内容）、[zhyc9de/jet-git](https://github.com/zhyc9de/jet-git/issues)（4 open）
 - Fork 改进：`cscolley/jetbrains-git`、`wwiki/jetbrains-version-control`、`dunlingzi/jetbrains-version-control`、`Le-dawn/jetbrains-git-graph`、`jiuxianzai/git-graph-jetbrains`、`chiyanking/jetbrains-git-graph`、`SealinRepo/jetbrains-git-graph`、`bbjyzzwwy/jetbrains-git-graph`、`fangkehou-team/jetbrains-git-graph`、`wangpi26/jetbrains-git-graph`、`zhy-ty/jetbrains-git-graph`
 
-状态以 `main`（`ecdef45`，v1.2.0 之后 20 个提交，`[Unreleased]`）为准，已核实源码。
+状态以 `main`（`feb946f`，v1.2.0 之后 131 个提交，`[Unreleased]`）为准，已核实源码。
 
 > 进度：待修 bug 已清零（`B10` 主问题不存在，副问题已修）；fork 参考需求 7 项已落地（相对时间、提交信息区拖拽、面板比例记忆、hover 快捷操作、worktree 打开入口、分支前缀树+前缀选择器、webview bundle 体积）。剩余见文末「剩余清单」。
 
@@ -126,26 +126,58 @@
 
 ---
 
-## 四、剩余清单
+## 四、剩余清单（截至 `feb946f`，v1.2.0 已发布）
 
-### A. 未适配项（fork 已有实现，可直接参考移植）
+Bug 侧已清零，剩下的全是需求与工程债。按「能不能马上开工」分三档。
+
+### A. 被卡住：需要确认或提供信息
+
+| # | 事项 | 卡在哪 |
+|---|---|---|
+| A1 | 本仓库 #10「按路径（Paths）过滤提交」 | 需要确认是「子模块」还是「父目录下多个独立仓库」，以及 IDEA 对应截图；`PanelFilter` 目前只有 searchQuery/branch/author/dateRange/file（`webview/src/shared/store/panel-store.ts:14-20`），没有路径输入框 |
+| A2 | zhyc9de #2「多 root 工作区只识别第一个仓库」 | 要定产品形态：面板顶部仓库下拉（chiyanking `6cac80f`）、每仓一个面板实例、还是按 root 合并展示。`src/extension.ts:130` 现在写死 `allGitServices[0]` |
+| A3 | 两个 issue 的追问尚未回帖 | #10 要截图、要确认场景；zhyc9de #4 的老提交搜索已随 B5 修好，可以回帖关闭 |
+
+### B. 可直接开工：fork 已有实现，照抄即可
 
 | 优先级 | 来源 | 内容 | 参考 |
 |---|---|---|---|
-| P1 | aotemj PR #5、jiuxianzai `26e281b` | Conventional Commits 提交模板对话框（类型/scope/breaking/closed issues/实时预览） | zhy-ty `commit-template` |
-| P1 | jiuxianzai `0d95377` | 分支对比（split commit view 比较两个分支的提交差异） | `0d95377` |
-| P1 | chiyanking `6cac80f`、`21d950f`、`381442b` | 接入 VS Code 原生右键菜单 + 快捷键、仓库选择器、拖拽仓库 | 同名提交 |
-| P2 | jiuxianzai `b8f9fb8`、`b4d2fd4`、`9d801db` | Git Log 紧凑布局剩余部分：作者/日期列内容自适应、固定作者/日期列 + 横向滚动 | 同名提交 |
+| P1 | aotemj PR #5、jiuxianzai `26e281b` | Conventional Commits 提交模板对话框（类型/scope/breaking/closed issues/实时预览） | zhy-ty `commit-template` 分支的 `CommitTemplateDialog.tsx` |
+| P1 | jiuxianzai `0d95377` | 分支对比：split commit view 比较两个分支的提交差异 | `0d95377` |
+| P1 | chiyanking `6cac80f`、`21d950f`、`381442b` | 接入 VS Code 原生右键菜单 + 快捷键、仓库选择器、拖拽仓库 | 同名提交（和 A2 一起做最省事） |
+| P2 | jiuxianzai `b8f9fb8`、`b4d2fd4`、`9d801db` | Git Log 紧凑布局剩余：作者/日期列内容自适应、固定作者/日期列 + 横向滚动 | 同名提交 |
 | P2 | jiuxianzai `c6bc477` | 当前分支星标固定（去掉「当前分支」表头行） | 同名提交 |
 | P2 | wangpi26 `d1c3261` | SCM 面板重构 + 子仓库支持 | `d1c3261` |
 | P2 | SealinRepo `571088e`、`053116f` | 新快捷键、差异编辑器逻辑增强 | 同名提交 |
 
-### B. 未开发项（需自研或参考 cscolley）
+### C. 需自研：cscolley 的 17 项差距（1–15 未做，16 已改为委托 VS Code 本地历史）
 
-| 优先级 | 来源 | 内容 |
+| 组 | 内容 |
+|---|---|
+| 历史改写 | 1. 交互式 rebase（pick/reword/edit/squash/fixup/drop、重排、`--onto`、autosquash、keep-empty、update-refs、rebase-merges）+ Edit Commit Message / Fixup / Squash Into |
+| 推送与更新 | 2. Push 被拒流程（Merge / Rebase / Force with lease，记住选择，首次推送自动设 upstream）<br>3. `jgc.update.method` / `jgc.update.saveChangesPolicy` |
+| 检出与清理 | 4. Smart checkout 完整版（分支级已做，提交/文件级未做）<br>5. Fetch 选项（prune、tags mode、后台 auto-fetch）<br>9. 分支清理/合并检测、set/unset upstream、worktree lock |
+| 提交质量门 | 6. Commit 选项与检查（sign-off、run hooks、大文件/CRLF/detached HEAD/缺身份警告）<br>14. GPG 签名 |
+| 储藏与变更列表 | 7. Stash 选项（keep index、unstash as branch、clear）<br>15. Changelists（IDEA 变更列表；SealinRepo 有「加载 IDEA 项目 changelists」「AI 提交消息行级标注」可参考） |
+| 分支保护 | 8. Protected branches（拒绝 force push、删除确认、排除清理） |
+| cherry-pick / annotate | 10. Cherry-pick 空提交策略、`-x`、Log 中弱化已 cherry-pick 提交<br>12. Annotate 移动检测与空白忽略 |
+| 日志导航 | 11. Log 消息/路径过滤（match case、regex、path）+ Go To Hash/Branch/Tag |
+| 仓库生命周期 | 13. Clone / Init / submodule / sparse checkout / unshallow |
+| 集成 | 17. GitHub / GitLab 集成（延后） |
+
+### D. 工程债与发布
+
+| # | 事项 | 现状 |
 |---|---|---|
-| P1 | 本仓库 #10 | 多仓库工程按路径（Paths）过滤提交（待用户确认场景） |
-| P1 | zhyc9de #2 | 多 root 工作区仓库选择器（面板只绑第一个仓库） |
-| 二期 | cscolley 1–15 | 交互式 rebase、Push 被拒流程、Update 策略、Smart checkout 完整版、Fetch 选项、Commit 检查、Stash 选项、Protected branches、分支清理/upstream/worktree lock、cherry-pick 策略、Log 消息/路径过滤 + Go To、Annotate 移动检测、Clone/Init/submodule/sparse、GPG 签名、Changelists |
-| 已做 | cscolley 16 | Local History —— 改为委托 VS Code 内置本地历史（Timeline）：`git-brains.showLocalHistory` / `showProjectHistory` / `createLocalHistoryEntry`（`f620c1a`），不另建快照存储 |
-| 延后 | cscolley 17 | GitHub / GitLab 集成 |
+| D1 | 覆盖率缺口 | 扩展 95.8%、webview 91.3%。最低：`panel/components/Toolbar.tsx` 78.8%、`commit/components/CommitTab.tsx` 81.2%、`panel/components/BranchTree.tsx` 81.4%、`panel/components/CommitList.tsx` 85.1%、`conflicts/utils` 87.8%；`gitService` 剩余是 catch 兜底与 `push` refspec 分支；`Tooltip.tsx:89-91,97-99`（溢出修正）因 mock 固定矩形会死循环，无法覆盖 |
+| D2 | i18n 收尾 | 已合并进 main（`89f964b`）。剩余：README「新增语言要做什么」需与 `jgc.locale` 的 enum 对齐——该 enum 与 enumDescriptions 写死在 `package.json`，只加词典不够，还要手动加枚举项 |
+| D3 | 发布 1.3.0 | `package.json` 仍是 1.2.0、tag `v1.2.0` 已推；`[Unreleased]` 已积累 28 条（Added/Improved/Fixed 齐全），发版时切成 `[1.3.0]` 加日期、同步中英两份、改版本号、打 tag |
+| D4 | 本地分支清理 | `backup/feat-i18n-rebased`、`backup/i18n-244056a`、`backup/i18n-before-rebase`、`tmp/merged-i18n`、`pr-4` 的内容都已 rebase 进 main（sha 全变，所以 `merge-base --is-ancestor` 报「未合并」是假象）；`feat/git-takeover`、`feat/ai-commit-message-research` 已推远端，可保留 |
+
+### E. 已定案、不再重复讨论的限制
+
+- **Close All 折叠侧边栏是 VS Code 自身 bug**（`LayoutService` 侧边栏分支无状态守卫），只能事后修复；零闪烁唯一办法是用户设置 `"workbench.editor.closeEmptyGroups": false`，不擅自写入。
+- **状态栏只能渲染纯文本 + codicon**，放不了图片，所以项目标记用 `$(git-commit)`。
+- **webview 是 iframe**，`position: fixed` 的弹窗无法溢出面板，拖拽靠几何 clamp 兜底。
+- **`vscode.diff` 原位替换依赖「不 pin」**：一旦 `workbench.action.keepEditor` 把预览标签 pin 住，之后每次打开都会多一个标签。
+
