@@ -1,4 +1,5 @@
 import { execFile } from "node:child_process";
+import { readFileSync } from "node:fs";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -1942,7 +1943,7 @@ export class GitService {
 
   private parseFilesFromPatchPath(patchPath: string): string[] {
     try {
-      const content = require("node:fs").readFileSync(patchPath, "utf-8");
+      const content = readFileSync(patchPath, "utf-8");
       return this.parseFilesFromPatch(content);
     } catch {
       return [];
