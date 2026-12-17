@@ -273,4 +273,105 @@ describe("GutterMarkers", () => {
     assert.ok(created.slice(10).every((type) => !type.disposed));
     markers.dispose();
   });
+
+  it("logs every step it takes, including a file with no repository", async () => {
+    const lines: string[] = [];
+    const markers = new GutterMarkers(
+      [makeRepo({}, { showFileAtHead: async () => "a\n" }) as never],
+      (message) => lines.push(message),
+    );
+    markers.rebuild();
+    const inRepo = makeEditor(makeDoc(["a", "b"]));
+    const outside = makeEditor(makeDoc(["x"], { path: "/elsewhere/a.ts" }));
+    stub().window.visibleTextEditors = [inRepo, outside];
+    markers.schedule();
+    await new Promise((resolve) => setTimeout(resolve, 40));
+
+    assert.equal(
+      lines.some((l) => /gutter markers rebuilt/.test(l)),
+      true,
+    );
+    assert.ok(
+      lines.some((l) => /gutter: \/elsewhere\/a\.ts/.test(l) === false),
+    );
+    assert.ok(lines.some((l) => /no repo for \/elsewhere\/a\.ts/.test(l)));
+    assert.ok(lines.some((l) => /\/repo\/src\/a\.ts -> a=/.test(l)));
+    markers.dispose();
+  });
+
+  it("pads the lines the blame annotation leaves bare", async () => {
+    const box = { contentText: "" };
+    const markers = new GutterMarkers(
+      [makeRepo({}, { showFileAtHead: async () => "a\n" }) as never],
+      undefined,
+      async () => ({ box, unlabeled: [true, false, true] }),
+    );
+    markers.rebuild();
+    const editor = makeEditor(makeDoc(["a", "b", "c"]));
+    stub().window.visibleTextEditors = [editor];
+    markers.schedule();
+    await new Promise((resolve) => setTimeout(resolve, 40));
+
+    const padType = created.at(-1);
+    const pads = editor.painted.get(padType) ?? [];
+    assert.equal(pads.length, 2);
+    markers.dispose();
+  });
+
+  it("clears every style of an editor that is no longer visible", async () => {
+    const markers = new GutterMarkers([
+      makeRepo({}, { showFileAtHead: async () => "a\n" }) as never,
+    ]);
+    markers.rebuild();
+    const editor = makeEditor(makeDoc(["a", "b"]));
+    stub().window.visibleTextEditors = [editor];
+    markers.schedule();
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    assert.ok(editor.painted.size > 0);
+
+    // The user closed the file: everything it had must be cleared.
+    stub().window.visibleTextEditors = [];
+    markers.schedule();
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    for (const [, decorations] of editor.painted) {
+      assert.deepEqual(decorations, []);
+    }
+    markers.dispose();
+  });
+
+  it("repaints on a change to a visible document only", async () => {
+    const markers = new GutterMarkers([
+      makeRepo({}, { showFileAtHead: async () => "a\n" }) as never,
+    ]);
+    markers.rebuild();
+    const visible = makeEditor(makeDoc(["a", "b"]));
+    const hidden = makeEditor(makeDoc(["z"], { path: "/repo/src/z.ts" }));
+    stub().window.visibleTextEditors = [visible];
+    markers.schedule();
+    await new Promise((resolve) => setTimeout(resolve, 40));
+
+    const before = visible.painted.size;
+    visible.painted.clear();
+    for (const fn of listeners.text ?? []) fn({ document: hidden.document });
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    assert.equal(visible.painted.size, 0);
+
+    for (const fn of listeners.text ?? []) fn({ document: visible.document });
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    assert.equal(visible.painted.size, before);
+    markers.dispose();
+  });
+
+  it("repaints when the visible editors change", async () => {
+    const markers = new GutterMarkers([
+      makeRepo({}, { showFileAtHead: async () => "a\n" }) as never,
+    ]);
+    markers.rebuild();
+    const editor = makeEditor(makeDoc(["a", "b"]));
+    stub().window.visibleTextEditors = [editor];
+    for (const fn of listeners.visible ?? []) fn([]);
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    assert.ok(editor.painted.size > 0);
+    markers.dispose();
+  });
 });

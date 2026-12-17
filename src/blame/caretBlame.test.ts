@@ -497,10 +497,8 @@ describe("CaretBlameController", () => {
     await render(controller, editor);
     assert.equal(decorationCalls.length, 1);
 
-    config["jgc.caretBlame"] = {
-      enabled: false,
-      format: "${who}",
-    };
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: config template tokens
+    config["jgc.caretBlame"] = { enabled: false, format: "${who}" };
     for (const fn of listeners.config ?? [])
       fn({
         affectsConfiguration: (key: string) => key === "jgc.caretBlame",
@@ -508,10 +506,8 @@ describe("CaretBlameController", () => {
     // The decorated editor is cleared and nothing new is drawn.
     assert.equal(decorationCalls.at(-1)?.decorations.length, 0);
 
-    config["jgc.caretBlame"] = {
-      enabled: true,
-      format: "${who}",
-    };
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: config template tokens
+    config["jgc.caretBlame"] = { enabled: true, format: "${who}" };
     for (const fn of listeners.config ?? [])
       fn({
         affectsConfiguration: (key: string) => key === "jgc.caretBlame",
