@@ -378,10 +378,9 @@ export class BlameManager implements vscode.Disposable {
     const existing = this.states.get(target.document.uri.toString());
 
     const config = readConfig();
-    const labels = blameLines.map((line) => this.renderLabel(line, config));
-    const maxWidth = Math.max(...labels.map((label) => label.length));
 
-    // Commit numbers: newest commit = 1, oldest = N
+    // Commit numbers: newest commit = 1, oldest = N. Built before the labels,
+    // because the `commitNumber` column reads it while rendering them.
     const commitNumberByHash = new Map<string, number>();
     const uniqueCommits = [
       ...new Map(
@@ -394,6 +393,9 @@ export class BlameManager implements vscode.Disposable {
       commitNumberByHash.set(c.hash, i + 1);
     }
     this.commitNumberByHash = commitNumberByHash;
+
+    const labels = blameLines.map((line) => this.renderLabel(line, config));
+    const maxWidth = Math.max(...labels.map((label) => label.length));
 
     const darkTheme =
       vscode.window.activeColorTheme.kind === vscode.ColorThemeKind.Dark;

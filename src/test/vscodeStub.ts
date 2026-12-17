@@ -116,6 +116,8 @@ const STUB_SOURCE = `
 
   export const TextEditorRevealType = { Default: 0, InCenter: 1, InCenterIfOutsideViewport: 2, AtTop: 3 };
 
+  export const TextEditorSelectionChangeKind = { Keyboard: 1, Mouse: 2, Command: 3 };
+
   export const WorkspaceEdit = class {
     constructor() { this.edits = []; }
     replace(uri, range, newText) {
@@ -238,6 +240,7 @@ const STUB_SOURCE = `
     Position,
     Selection,
     TextEditorRevealType,
+    TextEditorSelectionChangeKind,
     WorkspaceEdit,
     EventEmitter,
     RelativePattern,
