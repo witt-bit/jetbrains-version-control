@@ -568,4 +568,132 @@ describe("GitService conflict, shelf and worktree flows", () => {
 
     await fs.rm(clone, { recursive: true, force: true });
   });
+
+  // ------------------------------------------------------- history editing
+
+  it("drops the HEAD commit and keeps its changes", async () => {
+    await write("a.txt", "second\n");
+    await commitAll("second");
+
+    await service.dropCommit((await run(["rev-parse", "HEAD"])).trim());
+
+    assert.equal((await run(["log", "--format=%s"])).trim(), "first");
+    // A mixed reset: the content survives in the working tree, unstaged.
+    const status = await service.getWorkingTreeChanges();
+    assert.deepEqual(
+      status.map((f) => f.path),
+      ["a.txt"],
+    );
+    await run(["checkout", "--", "a.txt"]);
+  });
+
+  it("drops an older commit, replays its diff into the working tree", async () => {
+    await write("a.txt", "changed by middle\n");
+    await commitAll("middle");
+    const middle = (await run(["rev-parse", "HEAD"])).trim();
+    await write("c.txt", "third\n");
+    await commitAll("third");
+
+    await service.dropCommit(middle);
+
+    const subjects = await run(["log", "--format=%s"]);
+    assert.match(subjects, /third/);
+    assert.doesNotMatch(subjects, /middle/);
+    // The dropped commit's diff is applied and left uncommitted.
+    assert.equal(await read("a.txt"), "changed by middle\n");
+    const status = await service.getWorkingTreeChanges();
+    assert.equal(
+      status.some((f) => f.path === "a.txt"),
+      true,
+    );
+  });
+
+  it("restores a dirty working tree around a non-HEAD drop", async () => {
+    await write("a.txt", "changed by middle\n");
+    await commitAll("middle");
+    const middle = (await run(["rev-parse", "HEAD"])).trim();
+    await write("c.txt", "third\n");
+    await commitAll("third");
+    // Uncommitted work in another file has to survive the rebase.
+    await write("wip.txt", "in progress\n");
+
+    await service.dropCommit(middle);
+
+    assert.equal(await read("wip.txt"), "in progress\n");
+    await run(["checkout", "--", "a.txt"]);
+    await service.rollbackFile("wip.txt");
+  });
+
+  it("refuses to drop the initial commit", async () => {
+    const initial = (await run(["rev-list", "--max-parents=0", "HEAD"])).trim();
+    await run(["checkout", "-q", "-B", "only-initial", initial]);
+    await assert.rejects(service.dropCommit(initial), {
+      message: "Cannot drop the initial commit (no parent)",
+    });
+  });
+
+  it("reverts a commit by creating its inverse", async () => {
+    await write("a.txt", "to be reverted\n");
+    await commitAll("change a");
+    const target = (await run(["rev-parse", "HEAD"])).trim();
+
+    await service.revertCommit(target);
+
+    assert.match(await run(["log", "-1", "--format=%s"]), /^Revert/);
+    assert.equal(await read("a.txt"), "one\ntwo\nthree\n");
+  });
+
+  it("restores one file from a commit's parent for each status", async () => {
+    await write("a.txt", "edited\n");
+    await write("added.txt", "brand new\n");
+    await commitAll("edit a and add one");
+    const hash = (await run(["rev-parse", "HEAD"])).trim();
+
+    // Modified: pulled back to the parent version.
+    await service.checkoutFileFromParent(hash, "a.txt", "modified");
+    assert.equal(await read("a.txt"), "one\ntwo\nthree\n");
+
+    // Added: removed from the working tree again.
+    await service.checkoutFileFromParent(hash, "added.txt", "added");
+    assert.equal(await exists("added.txt"), false);
+    await run(["reset", "-q", "--hard", hash]);
+  });
+
+  it("lists the commits ahead of a remote branch", async () => {
+    // Force: earlier tests pushed their own main to the same bare remote.
+    await run(["push", "-qf", "origin", "main"]);
+    await write("ahead.txt", "a\n");
+    await commitAll("ahead one");
+
+    const ahead = await service.getAheadCommits("main");
+    assert.deepEqual(
+      ahead.map((c) => c.subject),
+      ["ahead one"],
+    );
+  });
+
+  it("treats every commit as ahead when there is no upstream", async () => {
+    const ahead = await service.getAheadCommits("main", "nosuchremote");
+    assert.ok(ahead.length >= 1);
+    assert.equal(ahead.at(-1)?.subject, "first");
+  });
+
+  it("can list ignored files", async () => {
+    await write(".gitignore", ".idea/\nignored.txt\n");
+    await run(["add", ".gitignore"]);
+    await run(["commit", "-qm", "ignore"]);
+    await write("ignored.txt", "x\n");
+
+    const plain = await service.getStatus();
+    assert.equal(
+      plain.some((f) => f.path === "ignored.txt"),
+      false,
+    );
+
+    const ignored = await service.getStatus({ ignored: true });
+    assert.equal(
+      ignored.some((f) => f.path === "ignored.txt"),
+      true,
+    );
+  });
 });
