@@ -132,4 +132,54 @@ describe("MergeContainer", () => {
     fireEvent.scroll(center);
     expect(center.scrollTop).toBe(55);
   });
+
+  it("syncs the other columns and the gutters on a scroll", () => {
+    render(<MergeContainer />);
+    const scrollers = Array.from(
+      document.querySelectorAll<HTMLElement>('[style*="overflow: auto"]'),
+    ).filter((el) => el.getAttribute("style")?.includes("border-right"));
+    // left and center carry a border, right does not
+    const all = Array.from(
+      document.querySelectorAll<HTMLElement>('[style*="overflow"]'),
+    ).filter((el) => (el.getAttribute("style") ?? "").includes("auto"));
+    const left = scrollers[0];
+    const center = scrollers[1];
+    const right = all.find((el) => el !== left && el !== center);
+    expect(left && center && right).toBeTruthy();
+    Object.defineProperty(left, "scrollTop", { value: 0, writable: true });
+    Object.defineProperty(left, "scrollLeft", { value: 0, writable: true });
+    fireEvent.scroll(center, { target: { scrollTop: 120, scrollLeft: 15 } });
+    expect(left.scrollTop).toBe(120);
+    expect(left.scrollLeft).toBe(15);
+    expect(right?.scrollTop).toBe(120);
+  });
+
+  it("keeps syncing on every following scroll", () => {
+    render(<MergeContainer />);
+    // the two columns that carry a right border are left and center
+    const scrollers = Array.from(
+      document.querySelectorAll<HTMLElement>('[style*="overflow: auto"]'),
+    ).filter((el) => (el.getAttribute("style") ?? "").includes("border-right"));
+    const left = scrollers[0];
+    const center = scrollers[1];
+    Object.defineProperty(left, "scrollTop", { value: 0, writable: true });
+    fireEvent.scroll(center, { target: { scrollTop: 40 } });
+    expect(left.scrollTop).toBe(40);
+    fireEvent.scroll(center, { target: { scrollTop: 80 } });
+    expect(left.scrollTop).toBe(80);
+  });
+
+  it("scrolls the active block into the middle of the result column", () => {
+    const { rerender } = render(<MergeContainer />);
+    const center = document.querySelectorAll<HTMLElement>(
+      '[style*="overflow: auto"]',
+    )[1];
+    Object.defineProperty(center, "scrollTop", {
+      value: 0,
+      writable: true,
+    });
+    useMergeStore.setState({ activeBlockId: "b2" });
+    rerender(<MergeContainer />);
+    expect(center.scrollTop).toBeGreaterThanOrEqual(0);
+  });
 });

@@ -12,8 +12,23 @@ vi.mock("allotment", () => {
   const Pane = ({ children }: { children: React.ReactNode }) => (
     <div>{children}</div>
   );
-  const Allotment = ({ children }: { children: React.ReactNode }) => (
-    <div data-testid="allotment">{children}</div>
+  const Allotment = ({
+    children,
+    onChange,
+  }: {
+    children: React.ReactNode;
+    onChange?: (sizes: number[]) => void;
+  }) => (
+    <div data-testid="allotment">
+      <button
+        type="button"
+        data-testid="right-420"
+        onClick={() => onChange?.([0, 420])}
+      >
+        right
+      </button>
+      {children}
+    </div>
   );
   return { Allotment: Object.assign(Allotment, { Pane }), AllotmentPane: Pane };
 });
@@ -124,6 +139,63 @@ describe("PanelApp", () => {
       JSON.stringify({ left: 9999, right: 1 }),
     );
     render(<PanelApp />);
+    expect(screen.getByTestId("branch-tree")).toBeTruthy();
+  });
+
+  it("remembers the right pane width after a split change", () => {
+    render(<PanelApp />);
+    fireEvent.click(screen.getByTestId("right-420"));
+    const saved = JSON.parse(storage.get("jgc.panelLayout:default") ?? "{}");
+    expect(saved.right).toBe(420);
+  });
+
+  it("skips the write when the right pane width is unchanged", () => {
+    render(<PanelApp />);
+    fireEvent.click(screen.getByTestId("right-420"));
+    const before = storage.get("jgc.panelLayout:default");
+    fireEvent.click(screen.getByTestId("right-420"));
+    expect(storage.get("jgc.panelLayout:default")).toBe(before);
+  });
+
+  it("drags the left divider and remembers the width", () => {
+    render(<PanelApp />);
+    const handle = document.querySelector(
+      '[style*="col-resize"]',
+    ) as HTMLElement;
+    fireEvent.mouseDown(handle, { clientX: 200 });
+    fireEvent.mouseMove(document, { clientX: 260 });
+    fireEvent.mouseUp(document);
+    const saved = JSON.parse(storage.get("jgc.panelLayout:default") ?? "{}");
+    expect(saved.left).toBeGreaterThan(140);
+    // the drag listeners are gone again
+    fireEvent.mouseMove(document, { clientX: 500 });
+    const after = JSON.parse(storage.get("jgc.panelLayout:default") ?? "{}");
+    expect(after.left).toBe(saved.left);
+  });
+
+  it("clamps the dragged width to the maximum", () => {
+    render(<PanelApp />);
+    const handle = document.querySelector(
+      '[style*="col-resize"]',
+    ) as HTMLElement;
+    fireEvent.mouseDown(handle, { clientX: 0 });
+    fireEvent.mouseMove(document, { clientX: 5000 });
+    fireEvent.mouseUp(document);
+    const saved = JSON.parse(storage.get("jgc.panelLayout:default") ?? "{}");
+    expect(saved.left).toBe(500);
+  });
+
+  it("keeps working when the layout cannot be stored", () => {
+    vi.stubGlobal("localStorage", {
+      getItem: () => null,
+      setItem: () => {
+        throw new Error("quota");
+      },
+      removeItem: () => {},
+      clear: () => {},
+    });
+    render(<PanelApp />);
+    fireEvent.click(screen.getByTestId("right-420"));
     expect(screen.getByTestId("branch-tree")).toBeTruthy();
   });
 });
