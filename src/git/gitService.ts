@@ -1200,7 +1200,10 @@ export class GitService {
    * subjects (ENAMETOOLONG).
    */
   async getPatchForCommit(hash: string): Promise<string> {
-    return this.execGit(["format-patch", "--stdout", hash]);
+    // `-1` is load-bearing: without it `format-patch <hash>` means
+    // `<hash>..HEAD`, so exporting the HEAD commit produced an empty file and
+    // exporting an older one produced every commit after it.
+    return this.execGit(["format-patch", "-1", "--stdout", hash]);
   }
 
   /** `<short> <subject>` for one commit — used to name export files. */
