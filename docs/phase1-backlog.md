@@ -142,7 +142,7 @@ Bug 侧已清零，剩下的全是需求与工程债。按「能不能马上开�
 
 | 优先级 | 来源 | 内容 | 参考 |
 |---|---|---|---|
-| P1 | aotemj PR #5、jiuxianzai `26e281b` | Conventional Commits 提交模板对话框（类型/scope/breaking/closed issues/实时预览） | zhy-ty `commit-template` 分支的 `CommitTemplateDialog.tsx` |
+| — | aotemj PR #5、jiuxianzai `26e281b` | Conventional Commits 提交模板对话框 | 用户已明确不做 |
 | P1 | jiuxianzai `0d95377` | 分支对比：split commit view 比较两个分支的提交差异 | `0d95377` |
 | P2 | jiuxianzai `c6bc477` | 当前分支星标固定（去掉「当前分支」表头行） | 同名提交 |
 | P2 | wangpi26 `d1c3261` | SCM 面板重构 + 子仓库支持 | `d1c3261` |
@@ -169,10 +169,10 @@ Bug 侧已清零，剩下的全是需求与工程债。按「能不能马上开�
 
 | # | 事项 | 现状 |
 |---|---|---|
-| D1 | 覆盖率缺口 | 扩展 95.79%、webview 91.02%（564 + 1257 测试）。最低：`panel/components/Toolbar.tsx` 78.78%、`panel/components/CommitList.tsx` 80.52%（8d4cc77 新增的快捷键分支未全覆）、`commit/components/CommitTab.tsx` 81.22%、`panel/components/BranchTree.tsx` 81.35%、`conflicts/merge-logic.ts` 85.91%、`shared/components/ContextMenu.tsx` 87.61%、`panel/components/GitGraphSvg.tsx` 87.12%、`RemoteManagerDialog.tsx` 88.39%、`shared/components/Tooltip.tsx` 87.5%（89-91,97-99 溢出修正因 mock 固定矩形会死循环，无法覆盖）；`repositoriesViewProvider.ts` 96.33% 行 / 71.92% 分支（71-72,107-108 是 catch 与 dispose） |
-| D2 | i18n 收尾 | 已合并进 main（`89f964b`）。剩余：README「新增语言要做什么」需与 `jgc.locale` 的 enum 对齐——该 enum 与 enumDescriptions 写死在 `package.json`，只加词典不够，还要手动加枚举项 |
+| D1 | 覆盖率缺口 | 已补齐（`test(webview)` / `test(extension)` 系列提交）：扩展 96.4% 语句（575 → 578 测试）、webview 97.3% 语句（1371 测试），函数 97.2%。仍不可覆盖：`shared/components/Tooltip.tsx` 89-91,97-99（mock 固定矩形下溢出修正会死循环）；`conflicts/App.tsx` 92.4%、`MergeStandaloneApp.tsx` 93.6%、`FileChangeTree.tsx` 92.0%、`TagContextMenu.tsx` 92.3%、`FileItem.tsx` 93.9%、`useMultiClick.ts` 93.9% 为剩余较低项 |
+| D2 | i18n 收尾 | 已完成：`pnpm run generate:nls` 现在会同步 `package.json` 里 `jgc.locale` 的 `enum` / `enumDescriptions`（语言自称来自词典的 `contrib.config.locale.name.<locale>`），README 中英两份已改为「放词典 + 跑脚本」两步；`src/localeSetting.test.ts` 守护 enum 与词典一致、`package.nls*.json` 含语言名、`package.json` 所有 `%contrib.*%` 占位可解析 |
 | D3 | 发布 1.3.0 | `package.json` 仍是 1.2.0、tag `v1.2.0` 已推；`[Unreleased]` 已积累 31 条（Added/Improved/Fixed 齐全），发版时切成 `[1.3.0]` 加日期、同步中英两份、改版本号、打 tag |
-| D4 | 本地分支清理 | `backup/feat-i18n-rebased`、`backup/i18n-244056a`、`backup/i18n-before-rebase`、`tmp/merged-i18n`、`pr-4` 的内容都已 rebase 进 main（sha 全变，所以 `merge-base --is-ancestor` 报「未合并」是假象）；`feat/git-takeover`、`feat/ai-commit-message-research` 已推远端，可保留 |
+| D4 | 本地分支清理 | 已完成：`backup/*`、`tmp/merged-i18n`、`pr-4` 已删除，本地仅余 `main`、`feat/git-takeover`、`feat/ai-commit-message-research`（均已推远端） |
 
 ### E. 已定案、不再重复讨论的限制
 

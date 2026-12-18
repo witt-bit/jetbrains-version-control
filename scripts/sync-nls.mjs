@@ -5,6 +5,7 @@
  * 产出:
  *   package.nls.json              contributes 的英文模板(供 package.json 里的 %contrib.*% 占位)
  *   package.nls.<locale>.json     每个语言的 contributes 翻译
+ *   package.json                  同步 jgc.locale 设置的 enum / enumDescriptions 语言列表
  *
  * 单一语言源 = webview/src/l10n/<locale>.json;此后台脚本把其中 `contrib.*` 前缀的 key
  * 导出为 package.nls,保证 contributes 与 Webview 文案同源。
@@ -45,6 +46,42 @@ function contribOnly(dict) {
   return out;
 }
 
+/**
+ * 让 `jgc.locale` 的 enum 始终与词典目录一致: 新增一门语言只需放词典文件再跑本脚本,
+ * 不再手动改 package.json。英文排第一(默认回退),其余按字母序。
+ * enumDescriptions 用 `%contrib.config.locale.name.<locale>%` 占位,由各语言词典提供
+ * 该语言的自称(English / 简体中文),因此描述跟随 VS Code 显示语言。
+ */
+function syncLocaleSetting(dicts) {
+  const locales = Object.keys(dicts).sort((a, b) => {
+    if (a === "en") return -1;
+    if (b === "en") return 1;
+    return a.localeCompare(b);
+  });
+  for (const locale of locales) {
+    if (!dicts[locale][`contrib.config.locale.name.${locale}`]) {
+      console.error(
+        `sync-nls: ${locale} dictionary is missing contrib.config.locale.name.${locale}; aborting.`,
+      );
+      process.exit(1);
+    }
+  }
+
+  const pkgPath = join(root, "package.json");
+  const pkg = JSON.parse(readFileSync(pkgPath, "utf8"));
+  const setting = pkg.contributes?.configuration?.properties?.["jgc.locale"];
+  if (!setting) {
+    console.error("sync-nls: jgc.locale setting not found in package.json; aborting.");
+    process.exit(1);
+  }
+  setting.enum = ["", ...locales];
+  setting.enumDescriptions = [
+    "%contrib.config.locale.auto%",
+    ...locales.map((locale) => `%contrib.config.locale.name.${locale}%`),
+  ];
+  writeFileSync(pkgPath, JSON.stringify(pkg, null, 2) + "\n");
+}
+
 function main() {
   const dicts = loadDictionaries();
   const english = dicts["en"];
@@ -67,6 +104,8 @@ function main() {
       JSON.stringify(contribOnly(dict), null, 2) + "\n",
     );
   }
+
+  syncLocaleSetting(dicts);
 
   const locales = Object.keys(dicts).join(", ");
   console.log(`sync-nls: regenerated package.nls*.json for [${locales}]`);

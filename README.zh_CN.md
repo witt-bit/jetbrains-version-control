@@ -282,12 +282,9 @@ JGC 会自动跟随 **VS Code 的显示语言**。通过“配置显示语言”
 
 **新增一门语言**：
 
-1. 复制 `webview/src/l10n/en.json` → `webview/src/l10n/<locale>.json`（如 `fr.json`）并翻译所有值。该文件驱动 webview 面板，并经其中的 `contrib.*` 键驱动 VS Code 贡献点。
+1. 复制 `webview/src/l10n/en.json` → `webview/src/l10n/<locale>.json`（如 `fr.json`）并翻译所有值。该文件驱动 webview 面板，并经其中的 `contrib.*` 键驱动 VS Code 贡献点。在每个词典（包括 `en.json`）里补上 `contrib.config.locale.name.<locale>`，值为该语言的自称（如 `"Français"`）。
 2. 复制 `l10n/bundle.l10n.json` → `l10n/bundle.l10n.<locale>.json` 并翻译所有值。该文件覆盖扩展宿主通知，由 `vscode.l10n` API 自行解析。
-3. 运行 `pnpm run generate:nls` 重新生成 `package.nls.<locale>.json` 并提交，再重新构建。
-
-这样即可跟随 VS Code 显示语言生效。若还想让用户通过 `jgc.locale` 设置强制指定该语言（不跟随显示语言），
-需要在 `package.json` 里把语言代码加入该设置的 `enum`，并在 `enumDescriptions` 里补一个展示名。
+3. 运行 `pnpm run generate:nls`，提交重新生成的 `package.nls*.json` 与 `package.json`，再重新构建。该脚本会自动把语言代码加入 `jgc.locale` 设置的 `enum` 与 `enumDescriptions`，无需手改——新语言既跟随 VS Code 显示语言，也可通过 `jgc.locale` 强制指定。
 
 缺失的键会自动回退到英文，因此部分翻译永远不会弄坏界面。
 

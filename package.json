@@ -604,8 +604,8 @@
           ],
           "enumDescriptions": [
             "%contrib.config.locale.auto%",
-            "English",
-            "简体中文"
+            "%contrib.config.locale.name.en%",
+            "%contrib.config.locale.name.zh-cn%"
           ],
           "markdownDescription": "%contrib.config.locale%"
         },

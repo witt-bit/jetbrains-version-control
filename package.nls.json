@@ -27,6 +27,8 @@
   "contrib.config.title": "JetBrains Git Control",
   "contrib.config.locale": "User-interface language for the JGC panels. Leave empty to follow the VS Code display language automatically (recommended). Set a value such as `en` or `zh-cn` to force a language. Requires a window reload to take effect.",
   "contrib.config.locale.auto": "Follow the VS Code display language (auto)",
+  "contrib.config.locale.name.en": "English",
+  "contrib.config.locale.name.zh-cn": "简体中文",
   "contrib.config.blame.columns.desc": "Which columns to show in inline Git blame annotations. Display order is always: Revision → Date → Author → Commit Number.",
   "contrib.config.blame.columns.revision": "Short commit hash",
   "contrib.config.blame.columns.date": "Author date",
