@@ -185,6 +185,60 @@ describe("column resizing", () => {
   });
 });
 
+describe("content-fit columns", () => {
+  function headerWidth(label: string) {
+    return (screen.getByText(label).parentElement as HTMLElement).style.width;
+  }
+
+  it("fits the author column to its content", () => {
+    render(<CommitList maxColumn={0} />);
+    // "A" measures short, so the author column drops to its minimum.
+    expect(headerWidth("Author")).toBe("72px");
+  });
+
+  it("keeps a column the user dragged at the dragged width", () => {
+    render(<CommitList maxColumn={0} />);
+    // First render fits the author column to 72px; drag it 50px wider.
+    fireEvent.mouseDown(resizeHandles()[0], { clientX: 500 });
+    fireEvent.mouseMove(document, { clientX: 450 });
+    fireEvent.mouseUp(document);
+    expect(headerWidth("Author")).toBe("122px");
+    cleanup();
+    render(<CommitList maxColumn={0} />);
+    expect(headerWidth("Author")).toBe("122px");
+  });
+
+  it("does not override a stored width the user chose", () => {
+    storage.set(
+      "panelColumnWidths",
+      JSON.stringify({ author: 200, date: 112, hash: 64 }),
+    );
+    render(<CommitList maxColumn={0} />);
+    expect(headerWidth("Author")).toBe("200px");
+  });
+});
+
+describe("horizontal scroll", () => {
+  it("keeps the header in step with the list's horizontal offset", () => {
+    render(<CommitList maxColumn={0} />);
+    const area = scrollArea();
+    const header = screen.getByText("Message").parentElement
+      ?.parentElement as HTMLElement;
+    area.scrollLeft = 40;
+    fireEvent.scroll(area);
+    expect(header.scrollLeft).toBe(40);
+  });
+
+  it("sizes the scroll content and the header to the same width", () => {
+    render(<CommitList maxColumn={0} />);
+    const spacer = scrollArea().firstElementChild as HTMLElement;
+    const headerInner = screen.getByText("Message")
+      .parentElement as HTMLElement;
+    expect(parseFloat(spacer.style.minWidth)).toBeGreaterThan(200);
+    expect(headerInner.style.minWidth).toBe(spacer.style.minWidth);
+  });
+});
+
 describe("pending scroll", () => {
   it("consumes a pending scroll request once the commit is loaded", () => {
     usePanelStore.setState({ pendingScrollToHash: "bbb" });

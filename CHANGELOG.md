@@ -26,6 +26,7 @@ Releases before 1.0.0 are archived in [CHANGELOG-archive.md](https://github.com/
 
 ### Improved
 
+- **Compact Git Log columns** — The author and date columns now size themselves to their content instead of a fixed width, and a long commit message can be read by scrolling horizontally while the graph, author, date and hash columns stay pinned in place.
 - **The commit message keeps its room in narrow panels** — Author, date and hash columns now step aside (hash first, then date, then author) when the panel gets too narrow, instead of squeezing the message to nothing. Widening the panel brings them back, and columns you hid yourself stay hidden.
 - **Much smaller webview bundle** — Only the languages and themes the merge editor uses are bundled (JavaScript, TypeScript, JSON, CSS, HTML, Markdown), shrinking the webview bundle from ~10 MB to ~1.3 MB.
 - **Faster graph scrolling on large histories** — The graph now indexes lines and nodes by vertical extent and only paints what is near the viewport instead of scanning every line in the history on each scroll; very large histories no longer hit the JavaScript argument limit when computing the graph width.

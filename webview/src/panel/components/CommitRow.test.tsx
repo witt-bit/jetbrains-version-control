@@ -175,6 +175,40 @@ describe("CommitRow", () => {
     expect(spans).not.toContain("feature/login");
   });
 
+  it("pins the graph gutter and the right-hand columns", () => {
+    setup(commit());
+    const gutter = document.querySelector(
+      ".selectable-row [aria-hidden='true']",
+    ) as HTMLElement;
+    expect(gutter.style.position).toBe("sticky");
+    expect(gutter.style.left).toBe("0px");
+    expect(gutter.style.width).toBe("30px");
+    const pinned = Array.from(
+      document.querySelectorAll<HTMLElement>(
+        ".selectable-row [style*='position: sticky']",
+      ),
+    ).filter((el) => !el.hasAttribute("aria-hidden"));
+    expect(pinned).toHaveLength(3);
+    const [author, date, hash] = pinned;
+    expect(author.style.right).toBe("150px"); // hash 60 + date 90
+    expect(date.style.right).toBe("60px");
+    expect(hash.style.right).toBe("0px");
+    expect(author.style.background).toContain("var(--commit-row-bg");
+  });
+
+  it("stacks the pinned columns when hash is hidden", () => {
+    setup(commit(), {
+      visibleColumns: { author: true, date: true, hash: false },
+    });
+    const pinned = Array.from(
+      document.querySelectorAll<HTMLElement>(
+        ".selectable-row [style*='position: sticky']",
+      ),
+    ).filter((el) => !el.hasAttribute("aria-hidden"));
+    expect(pinned[0].style.right).toBe("90px"); // date only
+    expect(pinned[1].style.right).toBe("0px");
+  });
+
   it("uses the compact date for today and yesterday", () => {
     const now = new Date();
     const today = now.toISOString();

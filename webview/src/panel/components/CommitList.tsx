@@ -17,7 +17,17 @@ import { useModifierClickSelection } from "../../shared/hooks/useModifierClickSe
 import { t } from "../../shared/i18n";
 import { usePanelStore } from "../../shared/store/panel-store";
 import type { Commit } from "../../shared/types/git";
+import {
+  AUTHOR_FIT,
+  createTextMeasurer,
+  DATE_FIT,
+  fitWidth,
+  MESSAGE_FIT,
+} from "../utils/columnFit";
+import { formatCommitDate } from "../utils/date";
 import { effectiveColumns as computeEffectiveColumns } from "../utils/effectiveColumns";
+import { graphGutterWidth } from "../utils/graphMetrics";
+import { refDisplayLabel } from "../utils/refDisplay";
 import { CommitContextMenu } from "./CommitContextMenu";
 import {
   type ColumnWidths,
@@ -28,9 +38,6 @@ import {
 import { CreateBranchDialog } from "./CreateBranchDialog";
 import { GitResetDialog } from "./GitResetDialog";
 
-const COLUMN_WIDTH = 16;
-const GRAPH_PADDING = 8;
-
 const DEFAULT_COLUMN_WIDTHS: ColumnWidths = {
   author: 88,
   date: 112,
@@ -39,32 +46,54 @@ const DEFAULT_COLUMN_WIDTHS: ColumnWidths = {
 
 const COLUMN_WIDTHS_KEY = "panelColumnWidths";
 
-function loadColumnWidths(): ColumnWidths {
+type ManualWidths = Record<keyof ColumnWidths, boolean>;
+
+interface StoredColumnWidths {
+  widths: ColumnWidths;
+  /** Columns the user dragged; content fitting leaves those alone. */
+  manual: ManualWidths;
+}
+
+function loadColumnWidths(): StoredColumnWidths {
+  const manual: ManualWidths = { author: false, date: false, hash: false };
   try {
     const raw = localStorage.getItem(COLUMN_WIDTHS_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as Record<string, unknown>;
+      const storedManual = parsed.manual;
       const pick = (key: keyof ColumnWidths) => {
         const value = parsed[key];
-        return typeof value === "number" && Number.isFinite(value)
-          ? Math.max(40, value)
-          : DEFAULT_COLUMN_WIDTHS[key];
+        if (typeof value === "number" && Number.isFinite(value)) {
+          // Widths saved before manual tracking existed came from a drag.
+          manual[key] =
+            typeof storedManual === "object" && storedManual !== null
+              ? (storedManual as Record<string, unknown>)[key] === true
+              : true;
+          return Math.max(40, value);
+        }
+        return DEFAULT_COLUMN_WIDTHS[key];
       };
       return {
-        author: pick("author"),
-        date: pick("date"),
-        hash: pick("hash"),
+        widths: {
+          author: pick("author"),
+          date: pick("date"),
+          hash: pick("hash"),
+        },
+        manual,
       };
     }
   } catch {
     // ignore
   }
-  return DEFAULT_COLUMN_WIDTHS;
+  return { widths: DEFAULT_COLUMN_WIDTHS, manual };
 }
 
-function saveColumnWidths(widths: ColumnWidths): void {
+function saveColumnWidths(widths: ColumnWidths, manual: ManualWidths): void {
   try {
-    localStorage.setItem(COLUMN_WIDTHS_KEY, JSON.stringify(widths));
+    localStorage.setItem(
+      COLUMN_WIDTHS_KEY,
+      JSON.stringify({ ...widths, manual }),
+    );
   } catch {
     // ignore
   }
@@ -87,9 +116,15 @@ export function CommitList({
   const selectCommit = usePanelStore((s) => s.selectCommit);
 
   const parentRef = useRef<HTMLDivElement>(null);
-  const [columnWidths, setColumnWidths] =
-    useState<ColumnWidths>(loadColumnWidths);
+  const headerRef = useRef<HTMLDivElement>(null);
+  const [storedWidths] = useState<StoredColumnWidths>(loadColumnWidths);
+  const [columnWidths, setColumnWidths] = useState<ColumnWidths>(
+    storedWidths.widths,
+  );
+  const manualRef = useRef<ManualWidths>(storedWidths.manual);
   const [listWidth, setListWidth] = useState(0);
+  const [verticalScrollbarWidth, setVerticalScrollbarWidth] = useState(0);
+  const measureText = useMemo(() => createTextMeasurer(), []);
   const visibleColumns = usePanelStore((s) => s.visibleColumns);
   const [headerMenu, setHeaderMenu] = useState<{
     x: number;
@@ -196,7 +231,7 @@ export function CommitList({
     });
   }, []);
 
-  const graphWidth = (maxColumn + 1) * COLUMN_WIDTH + GRAPH_PADDING * 2;
+  const graphGutter = graphGutterWidth(maxColumn);
 
   // Compute per-row max column considering ALL lanes passing through each row
   const rowMaxColumns = useMemo(() => {
@@ -380,6 +415,7 @@ export function CommitList({
   const handleScroll = useCallback(() => {
     const el = parentRef.current;
     if (!el) return;
+    if (headerRef.current) headerRef.current.scrollLeft = el.scrollLeft;
     onScroll?.(el.scrollTop);
     if (
       !loading &&
@@ -427,10 +463,79 @@ export function CommitList({
         visibleColumns,
         columnWidths,
         listWidth,
-        graphWidth,
+        graphGutter,
       ),
-    [visibleColumns, listWidth, graphWidth, columnWidths],
+    [visibleColumns, listWidth, graphGutter, columnWidths],
   );
+
+  // Author and date columns fit their content unless the user dragged them.
+  useEffect(() => {
+    if (visibleCommits.length === 0) return;
+    let author = 0;
+    let date = 0;
+    for (const commit of visibleCommits) {
+      author = Math.max(author, measureText(commit.authorName ?? ""));
+      date = Math.max(
+        date,
+        measureText(
+          commit.authorDate ? formatCommitDate(commit.authorDate) : "",
+        ),
+      );
+    }
+    const fit: Partial<ColumnWidths> = {};
+    if (!manualRef.current.author) fit.author = fitWidth(author, AUTHOR_FIT);
+    if (!manualRef.current.date) fit.date = fitWidth(date, DATE_FIT);
+    setColumnWidths((prev) => {
+      const next = { ...prev };
+      let changed = false;
+      if (fit.author !== undefined && next.author !== fit.author) {
+        next.author = fit.author;
+        changed = true;
+      }
+      if (fit.date !== undefined && next.date !== fit.date) {
+        next.date = fit.date;
+        changed = true;
+      }
+      return changed ? next : prev;
+    });
+  }, [visibleCommits, measureText]);
+
+  // The message column is wide enough for its widest commit (clamped) so a
+  // long subject can be read by scrolling horizontally instead of being cut.
+  const messageWidth = useMemo(() => {
+    let widest = 0;
+    for (const commit of visibleCommits) {
+      const label = refDisplayLabel(commit.refs ?? []);
+      const refsWidth = label ? 16 + 4 + measureText(label) + 12 : 0;
+      widest = Math.max(widest, measureText(commit.subject ?? "") + refsWidth);
+    }
+    return fitWidth(widest, MESSAGE_FIT);
+  }, [visibleCommits, measureText]);
+
+  const fixedWidth =
+    (effectiveColumns.author ? columnWidths.author : 0) +
+    (effectiveColumns.date ? columnWidths.date : 0) +
+    (effectiveColumns.hash ? columnWidths.hash : 0);
+  const rowWidth = graphGutter + messageWidth + fixedWidth + 8;
+
+  // The header sits outside the scroll container, so its pinned columns leave
+  // room for the vertical scrollbar the body reserves.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: re-measure when the content width changes
+  useEffect(() => {
+    const el = parentRef.current;
+    if (!el) return;
+    setVerticalScrollbarWidth(Math.max(0, el.offsetWidth - el.clientWidth));
+  }, [rowWidth]);
+
+  const headerStickyRight = {
+    hash: verticalScrollbarWidth,
+    date:
+      verticalScrollbarWidth + (effectiveColumns.hash ? columnWidths.hash : 0),
+    author:
+      verticalScrollbarWidth +
+      (effectiveColumns.hash ? columnWidths.hash : 0) +
+      (effectiveColumns.date ? columnWidths.date : 0),
+  };
 
   const [resizing, setResizing] = useState<string | null>(null);
 
@@ -440,6 +545,7 @@ export function CommitList({
       e.stopPropagation();
       const startX = e.clientX;
       const startWidth = columnWidthsRef.current[column];
+      manualRef.current = { ...manualRef.current, [column]: true };
       setResizing(column);
 
       // Prevent text selection during drag
@@ -457,7 +563,7 @@ export function CommitList({
 
       const onMouseUp = () => {
         setResizing(null);
-        saveColumnWidths(columnWidthsRef.current);
+        saveColumnWidths(columnWidthsRef.current, manualRef.current);
         document.body.style.cursor = "";
         document.body.style.userSelect = "";
         document.removeEventListener("mousemove", onMouseMove);
@@ -479,21 +585,17 @@ export function CommitList({
         minHeight: 0,
       }}
     >
-      {/* Column header with resize handles */}
+      {/* Column header with resize handles (scrolls with the list) */}
       <div
+        ref={headerRef}
         onContextMenu={(e) => {
           e.preventDefault();
           setHeaderMenu({ x: e.clientX, y: e.clientY });
         }}
         style={{
-          display: "flex",
-          alignItems: "center",
+          overflow: "hidden",
           height: 24,
-          paddingLeft: Math.min(graphWidth, 60),
-          paddingRight: 8,
           borderBottom: "1px solid var(--border, #333)",
-          fontSize: "11px",
-          opacity: 0.6,
           flexShrink: 0,
           userSelect: "none",
           position: "relative",
@@ -501,82 +603,61 @@ export function CommitList({
           background: "var(--app-bg, #1e1e1e)",
         }}
       >
-        <span
-          title={t("panel.colMessage")}
+        <div
           style={{
-            flex: 1,
-            paddingRight: 4,
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-            whiteSpace: "nowrap",
+            display: "flex",
+            alignItems: "center",
+            height: "100%",
+            width: "100%",
+            minWidth: rowWidth,
+            paddingLeft: graphGutter,
+            paddingRight: 8,
+            fontSize: "11px",
+            boxSizing: "border-box",
           }}
         >
-          {t("panel.colMessage")}
-        </span>
-        {effectiveColumns.author && (
-          <>
-            <ColumnResizeHandle
-              active={resizing === "author"}
-              onMouseDown={(e) => startResize("author", e)}
+          <span
+            title={t("panel.colMessage")}
+            style={{
+              flex: 1,
+              paddingRight: 4,
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+              whiteSpace: "nowrap",
+              opacity: 0.6,
+            }}
+          >
+            {t("panel.colMessage")}
+          </span>
+          {effectiveColumns.author && (
+            <HeaderColumn
+              label={t("panel.colAuthor")}
+              width={columnWidths.author}
+              stickyRight={headerStickyRight.author}
+              resizing={resizing === "author"}
+              onResize={(e) => startResize("author", e)}
             />
-            <span
-              title={t("panel.colAuthor")}
-              style={{
-                flexShrink: 0,
-                width: columnWidths.author,
-                paddingLeft: 8,
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                whiteSpace: "nowrap",
-              }}
-            >
-              {t("panel.colAuthor")}
-            </span>
-          </>
-        )}
-        {effectiveColumns.date && (
-          <>
-            <ColumnResizeHandle
-              active={resizing === "date"}
-              onMouseDown={(e) => startResize("date", e)}
+          )}
+          {effectiveColumns.date && (
+            <HeaderColumn
+              label={t("panel.colDate")}
+              width={columnWidths.date}
+              stickyRight={headerStickyRight.date}
+              resizing={resizing === "date"}
+              align="right"
+              onResize={(e) => startResize("date", e)}
             />
-            <span
-              title={t("panel.colDate")}
-              style={{
-                flexShrink: 0,
-                width: columnWidths.date,
-                textAlign: "right",
-                paddingLeft: 8,
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                whiteSpace: "nowrap",
-              }}
-            >
-              {t("panel.colDate")}
-            </span>
-          </>
-        )}
-        {effectiveColumns.hash && (
-          <>
-            <ColumnResizeHandle
-              active={resizing === "hash"}
-              onMouseDown={(e) => startResize("hash", e)}
+          )}
+          {effectiveColumns.hash && (
+            <HeaderColumn
+              label={t("panel.colHash")}
+              width={columnWidths.hash}
+              stickyRight={headerStickyRight.hash}
+              resizing={resizing === "hash"}
+              onResize={(e) => startResize("hash", e)}
             />
-            <span
-              title={t("panel.colHash")}
-              style={{
-                flexShrink: 0,
-                width: columnWidths.hash,
-                paddingLeft: 8,
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                whiteSpace: "nowrap",
-              }}
-            >
-              {t("panel.colHash")}
-            </span>
-          </>
-        )}
+          )}
+        </div>
       </div>
 
       {/* Column header context menu */}
@@ -605,6 +686,7 @@ export function CommitList({
         <div
           style={{
             height: virtualizer.getTotalSize(),
+            minWidth: rowWidth,
             width: "100%",
             position: "relative",
           }}
@@ -704,9 +786,11 @@ export function CommitList({
 function ColumnResizeHandle({
   active,
   onMouseDown,
+  style,
 }: {
   active: boolean;
   onMouseDown: (e: React.MouseEvent) => void;
+  style?: React.CSSProperties;
 }) {
   const [hovered, setHovered] = useState(false);
   const highlight = active || hovered;
@@ -725,6 +809,7 @@ function ColumnResizeHandle({
         justifyContent: "center",
         flexShrink: 0,
         padding: "0 3px",
+        ...style,
       }}
     >
       <div
@@ -739,6 +824,63 @@ function ColumnResizeHandle({
         }}
       />
     </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// HeaderColumn – pinned header cell with its resize handle
+// ---------------------------------------------------------------------------
+
+function HeaderColumn({
+  label,
+  width,
+  stickyRight,
+  resizing,
+  align,
+  onResize,
+}: {
+  label: string;
+  width: number;
+  stickyRight: number;
+  resizing: boolean;
+  align?: "left" | "right";
+  onResize: (e: React.MouseEvent) => void;
+}) {
+  return (
+    <span
+      title={label}
+      style={{
+        flexShrink: 0,
+        width,
+        height: "100%",
+        display: "flex",
+        alignItems: "center",
+        position: "sticky",
+        right: stickyRight,
+        zIndex: 2,
+        background: "var(--app-bg, #1e1e1e)",
+      }}
+    >
+      <ColumnResizeHandle
+        active={resizing}
+        onMouseDown={onResize}
+        style={{ position: "absolute", left: -4, top: 0 }}
+      />
+      <span
+        style={{
+          flex: 1,
+          minWidth: 0,
+          paddingLeft: 8,
+          overflow: "hidden",
+          textOverflow: "ellipsis",
+          whiteSpace: "nowrap",
+          opacity: 0.6,
+          textAlign: align,
+        }}
+      >
+        {label}
+      </span>
+    </span>
   );
 }
 

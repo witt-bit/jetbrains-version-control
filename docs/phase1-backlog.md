@@ -126,7 +126,7 @@
 
 ---
 
-## 四、剩余清单（截至 `feb946f`，v1.2.0 已发布）
+## 四、剩余清单（截至 `8d4cc77`，v1.2.0 已发布）
 
 Bug 侧已清零，剩下的全是需求与工程债。按「能不能马上开工」分三档。
 
@@ -134,9 +134,9 @@ Bug 侧已清零，剩下的全是需求与工程债。按「能不能马上开�
 
 | # | 事项 | 卡在哪 |
 |---|---|---|
-| A1 | 本仓库 #10「按路径（Paths）过滤提交」 | 需要确认是「子模块」还是「父目录下多个独立仓库」，以及 IDEA 对应截图；`PanelFilter` 目前只有 searchQuery/branch/author/dateRange/file（`webview/src/shared/store/panel-store.ts:14-20`），没有路径输入框 |
-| A2 | zhyc9de #2「多 root 工作区只识别第一个仓库」 | 要定产品形态：面板顶部仓库下拉（chiyanking `6cac80f`）、每仓一个面板实例、还是按 root 合并展示。`src/extension.ts:130` 现在写死 `allGitServices[0]` |
-| A3 | 两个 issue 的追问尚未回帖 | #10 要截图、要确认场景；zhyc9de #4 的老提交搜索已随 B5 修好，可以回帖关闭 |
+| A1 | 本仓库 #10「按路径（Paths）过滤提交」 | 需要确认是「子模块」还是「父目录下多个独立仓库」，以及 IDEA 对应截图；`PanelFilter` 目前只有 searchQuery/branch/author/dateRange/file（`webview/src/shared/store/panel-store.ts:14-20`），没有路径输入框。多仓库场景已由 8d4cc77 的仓库选择器覆盖，可能只剩「路径过滤」本身 |
+| A2 | ~~zhyc9de #2「多 root 工作区只识别第一个仓库」~~ | 已实现（8d4cc77）：提交面板顶部 Repositories 视图列出工作区（含嵌套）所有仓库，点击切换活动仓库 |
+| A3 | issue 回帖 | #10 要截图/确认场景；zhyc9de #2 多仓库、#4 老提交搜索、#1 状态栏按钮（状态栏项已可点击打开面板）都可以回帖；aotemj PR #4/#6 已修可回帖 |
 
 ### B. 可直接开工：fork 已有实现，照抄即可
 
@@ -144,11 +144,11 @@ Bug 侧已清零，剩下的全是需求与工程债。按「能不能马上开�
 |---|---|---|---|
 | P1 | aotemj PR #5、jiuxianzai `26e281b` | Conventional Commits 提交模板对话框（类型/scope/breaking/closed issues/实时预览） | zhy-ty `commit-template` 分支的 `CommitTemplateDialog.tsx` |
 | P1 | jiuxianzai `0d95377` | 分支对比：split commit view 比较两个分支的提交差异 | `0d95377` |
-| P1 | chiyanking `6cac80f`、`21d950f`、`381442b` | 接入 VS Code 原生右键菜单 + 快捷键、仓库选择器、拖拽仓库 | 同名提交（和 A2 一起做最省事） |
-| P2 | jiuxianzai `b8f9fb8`、`b4d2fd4`、`9d801db` | Git Log 紧凑布局剩余：作者/日期列内容自适应、固定作者/日期列 + 横向滚动 | 同名提交 |
 | P2 | jiuxianzai `c6bc477` | 当前分支星标固定（去掉「当前分支」表头行） | 同名提交 |
 | P2 | wangpi26 `d1c3261` | SCM 面板重构 + 子仓库支持 | `d1c3261` |
-| P2 | SealinRepo `571088e`、`053116f` | 新快捷键、差异编辑器逻辑增强 | 同名提交 |
+| P2 | SealinRepo `571088e`、`053116f` | 差异编辑器逻辑增强（快捷键部分已随 8d4cc77 做了 Git Log 侧） | 同名提交 |
+
+> 已完成、无需再做：jiuxianzai Git Log 紧凑布局（作者/日期列内容自适应、固定列 + 横向滚动，b8f9fb8/b4d2fd4/9d801db 中除去掉表头行外的部分）；chiyanking 的仓库选择器（`381442b`）、拖拽仓库（`21d950f`）、Git Log 快捷键与右键菜单键盘导航（`6cac80f` 的部分）；未整体迁移 VS Code 原生右键菜单（保留 `icons.test.tsx` 守护的 IntelliJ 图标）。
 
 ### C. 需自研：cscolley 的 17 项差距（1–15 未做，16 已改为委托 VS Code 本地历史）
 
@@ -169,9 +169,9 @@ Bug 侧已清零，剩下的全是需求与工程债。按「能不能马上开�
 
 | # | 事项 | 现状 |
 |---|---|---|
-| D1 | 覆盖率缺口 | 扩展 95.8%、webview 91.3%。最低：`panel/components/Toolbar.tsx` 78.8%、`commit/components/CommitTab.tsx` 81.2%、`panel/components/BranchTree.tsx` 81.4%、`panel/components/CommitList.tsx` 85.1%、`conflicts/utils` 87.8%；`gitService` 剩余是 catch 兜底与 `push` refspec 分支；`Tooltip.tsx:89-91,97-99`（溢出修正）因 mock 固定矩形会死循环，无法覆盖 |
+| D1 | 覆盖率缺口 | 扩展 95.79%、webview 91.02%（564 + 1257 测试）。最低：`panel/components/Toolbar.tsx` 78.78%、`panel/components/CommitList.tsx` 80.52%（8d4cc77 新增的快捷键分支未全覆）、`commit/components/CommitTab.tsx` 81.22%、`panel/components/BranchTree.tsx` 81.35%、`conflicts/merge-logic.ts` 85.91%、`shared/components/ContextMenu.tsx` 87.61%、`panel/components/GitGraphSvg.tsx` 87.12%、`RemoteManagerDialog.tsx` 88.39%、`shared/components/Tooltip.tsx` 87.5%（89-91,97-99 溢出修正因 mock 固定矩形会死循环，无法覆盖）；`repositoriesViewProvider.ts` 96.33% 行 / 71.92% 分支（71-72,107-108 是 catch 与 dispose） |
 | D2 | i18n 收尾 | 已合并进 main（`89f964b`）。剩余：README「新增语言要做什么」需与 `jgc.locale` 的 enum 对齐——该 enum 与 enumDescriptions 写死在 `package.json`，只加词典不够，还要手动加枚举项 |
-| D3 | 发布 1.3.0 | `package.json` 仍是 1.2.0、tag `v1.2.0` 已推；`[Unreleased]` 已积累 28 条（Added/Improved/Fixed 齐全），发版时切成 `[1.3.0]` 加日期、同步中英两份、改版本号、打 tag |
+| D3 | 发布 1.3.0 | `package.json` 仍是 1.2.0、tag `v1.2.0` 已推；`[Unreleased]` 已积累 31 条（Added/Improved/Fixed 齐全），发版时切成 `[1.3.0]` 加日期、同步中英两份、改版本号、打 tag |
 | D4 | 本地分支清理 | `backup/feat-i18n-rebased`、`backup/i18n-244056a`、`backup/i18n-before-rebase`、`tmp/merged-i18n`、`pr-4` 的内容都已 rebase 进 main（sha 全变，所以 `merge-base --is-ancestor` 报「未合并」是假象）；`feat/git-takeover`、`feat/ai-commit-message-research` 已推远端，可保留 |
 
 ### E. 已定案、不再重复讨论的限制

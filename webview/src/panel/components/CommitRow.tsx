@@ -1,14 +1,16 @@
 import { Tooltip } from "../../shared/components/Tooltip";
 import { usePreventSelect } from "../../shared/hooks/usePreventSelect";
 import { usePanelStore } from "../../shared/store/panel-store";
-import type { Commit, LaneInfo, RefInfo } from "../../shared/types/git";
+import type { Commit, LaneInfo } from "../../shared/types/git";
 import { formatCommitDate, formatFullDateTime } from "../utils/date";
+import { graphGutterWidth } from "../utils/graphMetrics";
+import { buildRefDisplayItems } from "../utils/refDisplay";
 import { compactRefLabel } from "../utils/refLabel";
 
 export const ROW_HEIGHT = 28;
-const COLUMN_WIDTH = 10;
-const GRAPH_PADDING = 6;
-const NODE_TEXT_GAP = 14;
+
+const STICKY_BG =
+  "linear-gradient(var(--commit-row-bg, var(--app-bg)), var(--commit-row-bg, var(--app-bg))) var(--app-bg)";
 
 /** Tag icon colors matching IDEA */
 const REF_ICON_COLORS: Record<string, string> = {
@@ -17,124 +19,6 @@ const REF_ICON_COLORS: Record<string, string> = {
   tag: "#e5c07b",
   HEAD: "#c75450",
 };
-
-function buildRefDisplayItems(refs: RefInfo[]): Array<{
-  key: string;
-  type: RefInfo["type"];
-  label: string;
-}> {
-  const branchRef = refs.find((ref) => ref.type === "branch");
-  const hasHead = refs.some((ref) => ref.type === "HEAD");
-  const result: Array<{ key: string; type: RefInfo["type"]; label: string }> =
-    [];
-
-  // Collect all branch names (local and remote)
-  const localBranches: string[] = [];
-  const remoteBranches: string[] = [];
-  const tags: string[] = [];
-
-  for (const ref of refs) {
-    if (ref.type === "HEAD") continue;
-    if (ref.type === "branch") {
-      // Always collect local branches for merge logic
-      localBranches.push(ref.name);
-      continue;
-    }
-    if (ref.type === "remote-branch") {
-      // Skip remote HEAD pointers (e.g. origin/HEAD)
-      if (ref.name.endsWith("/HEAD")) continue;
-      remoteBranches.push(ref.name);
-      continue;
-    }
-    if (ref.type === "tag") {
-      tags.push(ref.name);
-    }
-  }
-
-  // Build merged branch display
-  const displayNames: string[] = [];
-  const usedRemotes = new Set<string>();
-  const usedLocals = new Set<string>();
-
-  for (const local of localBranches) {
-    // Find matching remote (e.g. "origin/prod" matches local "prod")
-    const matchingRemote = remoteBranches.find((rb) => {
-      const baseName = rb.includes("/")
-        ? rb.substring(rb.indexOf("/") + 1)
-        : rb;
-      return baseName === local;
-    });
-    if (matchingRemote) {
-      // Merge: show "origin & branchName" style
-      const remote = matchingRemote.substring(0, matchingRemote.indexOf("/"));
-      displayNames.push(`${remote} & ${local}`);
-      usedRemotes.add(matchingRemote);
-      usedLocals.add(local);
-    }
-  }
-
-  // Add local branches that weren't merged (skip if HEAD covers it)
-  for (const local of localBranches) {
-    if (usedLocals.has(local)) continue;
-    if (hasHead && branchRef?.name === local) continue; // HEAD already represents this
-    displayNames.push(local);
-  }
-
-  // Add remaining remote branches not merged with local
-  for (const rb of remoteBranches) {
-    if (!usedRemotes.has(rb)) {
-      displayNames.push(rb);
-    }
-  }
-
-  // HEAD: show icon only (no text label) in row display
-  if (hasHead) {
-    // HEAD adds one extra icon but no text
-    result.push({ key: "HEAD", type: "HEAD", label: "" });
-    // Ensure the branch name is shown if not already merged with remote
-    if (branchRef && !usedLocals.has(branchRef.name)) {
-      displayNames.unshift(branchRef.name);
-    }
-  }
-
-  // Render branch/remote tags
-  for (const name of displayNames) {
-    const isMerged = name.includes(" & ");
-    const isRemote = name.includes("/");
-    if (isMerged) {
-      // Merged label like "origin & main" needs both remote + local icons
-      result.push({
-        key: `remote:${name}`,
-        type: "remote-branch",
-        label: "",
-      });
-      result.push({
-        key: `branch:${name}`,
-        type: "branch",
-        label: name,
-      });
-    } else if (isRemote) {
-      result.push({
-        key: `branch:${name}`,
-        type: "remote-branch",
-        label: name,
-      });
-    } else {
-      result.push({
-        key: `branch:${name}`,
-        type: "branch",
-        label: name,
-      });
-    }
-  }
-
-  // Tags
-  for (const tag of tags) {
-    result.push({ key: `tag:${tag}`, type: "tag", label: tag });
-  }
-
-  return result;
-}
 
 export interface ColumnWidths {
   author: number;
@@ -186,10 +70,18 @@ export function CommitRow({
   // the primary ref type colors the icon.
   const primaryRefType = hasHead ? "HEAD" : (refItems[0]?.type ?? "branch");
 
+  // Pinned columns: hash stays flush right, date and author stack to its left.
+  const hashVisible = visibleColumns?.hash !== false;
+  const dateVisible = visibleColumns?.date !== false;
+  const authorVisible = visibleColumns?.author !== false;
+  const stickyDateRight = hashVisible ? columnWidths.hash : 0;
+  const stickyAuthorRight =
+    stickyDateRight + (dateVisible ? columnWidths.date : 0);
+
   return (
     <div
       ref={rowRef}
-      className={`selectable-row${isSelected ? " row-selected" : ""}`}
+      className={`selectable-row commit-row${isSelected ? " row-selected" : ""}`}
       tabIndex={0}
       onClick={(event) => onCommitClick(event, commit.hash)}
       onKeyDown={(e) => {
@@ -211,12 +103,24 @@ export function CommitRow({
         alignItems: "center",
         height: ROW_HEIGHT,
         userSelect: "none",
-        paddingLeft:
-          GRAPH_PADDING + (rowMaxColumn + 1) * COLUMN_WIDTH + NODE_TEXT_GAP,
         paddingRight: 8,
         color: isSelected ? "var(--selected-fg)" : "inherit",
       }}
     >
+      {/* Graph gutter stays pinned on the left while the message scrolls */}
+      <span
+        aria-hidden="true"
+        style={{
+          width: graphGutterWidth(rowMaxColumn),
+          flexShrink: 0,
+          alignSelf: "stretch",
+          position: "sticky",
+          left: 0,
+          zIndex: 1,
+          background: STICKY_BG,
+        }}
+      />
+
       {/* Subject + refs column (flex) */}
       <span
         style={{
@@ -314,8 +218,8 @@ export function CommitRow({
         )}
       </span>
 
-      {/* Author column */}
-      {visibleColumns?.author !== false && (
+      {/* Author column (pinned) */}
+      {authorVisible && (
         <span
           style={{
             flexShrink: 0,
@@ -325,32 +229,50 @@ export function CommitRow({
             whiteSpace: "nowrap",
             opacity: 0.7,
             paddingLeft: 8,
+            position: "sticky",
+            right: stickyAuthorRight,
+            zIndex: 1,
+            background: STICKY_BG,
           }}
         >
           {commit.authorName}
         </span>
       )}
 
-      {/* Date column */}
-      {visibleColumns?.date !== false && (
-        <Tooltip text={formatFullDateTime(commit.authorDate)}>
-          <span
-            style={{
-              flexShrink: 0,
-              width: columnWidths.date,
-              textAlign: "right",
-              opacity: 0.5,
-              paddingLeft: 8,
-              whiteSpace: "nowrap",
-            }}
-          >
-            {formatCommitDate(commit.authorDate)}
-          </span>
-        </Tooltip>
+      {/* Date column (pinned) */}
+      {dateVisible && (
+        <span
+          style={{
+            flexShrink: 0,
+            width: columnWidths.date,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "flex-end",
+            overflow: "hidden",
+            paddingLeft: 8,
+            position: "sticky",
+            right: stickyDateRight,
+            zIndex: 1,
+            background: STICKY_BG,
+          }}
+        >
+          <Tooltip text={formatFullDateTime(commit.authorDate)}>
+            <span
+              style={{
+                opacity: 0.5,
+                whiteSpace: "nowrap",
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+              }}
+            >
+              {formatCommitDate(commit.authorDate)}
+            </span>
+          </Tooltip>
+        </span>
       )}
 
-      {/* Hash column */}
-      {visibleColumns?.hash !== false && (
+      {/* Hash column (pinned) */}
+      {hashVisible && (
         <span
           style={{
             flexShrink: 0,
@@ -362,6 +284,10 @@ export function CommitRow({
             paddingLeft: 8,
             fontFamily: "monospace",
             fontSize: "0.9em",
+            position: "sticky",
+            right: 0,
+            zIndex: 1,
+            background: STICKY_BG,
           }}
         >
           {commit.shortHash}

@@ -103,6 +103,19 @@ button:disabled {
   border-left: 2px solid var(--vscode-focusBorder, #007fd4);
 }
 
+/* Pinned cells paint over the scrolled content with the row's own colour. */
+.commit-row {
+  --commit-row-bg: var(--app-bg);
+  background: var(--commit-row-bg);
+}
+.selectable-row.commit-row:hover {
+  --commit-row-bg: var(--hover-bg);
+}
+.selectable-row.commit-row.row-selected,
+.selectable-row.commit-row.row-selected:hover {
+  --commit-row-bg: var(--selected-bg);
+}
+
 .graph-line-path {
   transition: all 0.1s ease-in-out;
 }
