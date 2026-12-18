@@ -1,4 +1,5 @@
 import * as vscode from "vscode";
+import { t } from "./i18n.ts";
 
 /**
  * One-time prompt to disable VS Code's built-in Git extension, driven by a
@@ -83,11 +84,11 @@ export class BuiltinGitPrompt implements vscode.Disposable {
     this.log?.("builtin git prompt: asking");
     try {
       const choice = await vscode.window.showInformationMessage(
-        vscode.l10n.t(
+        t(
           "JetBrains Git Control can replace the built-in Git UI. Disable VS Code's built-in Git extension (git.enabled = false)?",
         ),
-        vscode.l10n.t("Disable built-in Git"),
-        vscode.l10n.t("Keep both"),
+        t("Disable built-in Git"),
+        t("Keep both"),
       );
       if (choice === undefined) {
         // Dismissed without deciding — the setting stays "ask" and the
@@ -96,7 +97,7 @@ export class BuiltinGitPrompt implements vscode.Disposable {
       }
       // Either explicit answer settles the prompt.
       await this.settle();
-      if (choice === vscode.l10n.t("Disable built-in Git")) {
+      if (choice === t("Disable built-in Git")) {
         // Workspace scope, not Global: `git.enabled = false` is a heavy hammer
         // and the user asked about THIS project — writing it globally would
         // silently turn off the built-in Git UI in every other folder too.
@@ -109,12 +110,12 @@ export class BuiltinGitPrompt implements vscode.Disposable {
           .getConfiguration("git")
           .update("enabled", false, target);
         const reload = await vscode.window.showInformationMessage(
-          vscode.l10n.t(
+          t(
             "Built-in Git is now disabled. Reload the window to apply it. To remove the Source Control icon from the activity bar, right-click the activity bar and uncheck Source Control.",
           ),
-          vscode.l10n.t("Reload Now"),
+          t("Reload Now"),
         );
-        if (reload === vscode.l10n.t("Reload Now")) {
+        if (reload === t("Reload Now")) {
           await vscode.commands.executeCommand("workbench.action.reloadWindow");
         }
       }

@@ -1,5 +1,6 @@
 import * as vscode from "vscode";
 import { GitService } from "../git/gitService.ts";
+import { t } from "../i18n.ts";
 
 export interface RepositoryViewEntry {
   name: string;
@@ -29,11 +30,11 @@ export class RepositoryTreeItem extends vscode.TreeItem {
     this.contextValue = selected ? "selectedRepository" : "repository";
     this.command = {
       command: "git-brains.selectRepository",
-      title: vscode.l10n.t("Select Repository"),
+      title: t("Select Repository"),
       arguments: [repository.root],
     };
     this.accessibilityInformation = {
-      label: vscode.l10n.t("Repository {0}", repository.name),
+      label: t("Repository {0}", repository.name),
     };
   }
 }

@@ -2,7 +2,12 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import CodiconDebugStop from "~icons/codicon/debug-stop";
 import { bridge } from "../../shared/bridge";
-import { IconSparkle } from "../../shared/components/icons";
+import {
+  ContextMenu,
+  ContextMenuHeader,
+  ContextMenuItem,
+} from "../../shared/components/ContextMenu";
+import { IconSettingsGear, IconSparkle } from "../../shared/components/icons";
 import { Tooltip } from "../../shared/components/Tooltip";
 import "../../shared/components/Tooltip.css";
 import { t } from "../../shared/i18n";
@@ -57,8 +62,13 @@ export function CommitMessageArea() {
   const resizeStartRef = useRef<{ y: number; height: number } | null>(null);
   const [showDropdown, setShowDropdown] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
+  const [settingsPos, setSettingsPos] = useState<{
+    x: number;
+    y: number;
+  } | null>(null);
   const [recentMessages, setRecentMessages] = useState<string[]>([]);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const settingsBtnRef = useRef<HTMLButtonElement>(null);
   const historyBtnRef = useRef<HTMLSpanElement>(null);
   const historyDropdownRef = useRef<HTMLDivElement>(null);
 
@@ -81,6 +91,16 @@ export function CommitMessageArea() {
   const handleChooseModel = useCallback(() => {
     void chooseAiModel();
   }, [chooseAiModel]);
+
+  const handleOpenSettings = useCallback(() => {
+    if (settingsPos) {
+      setSettingsPos(null);
+      return;
+    }
+    const rect = settingsBtnRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    setSettingsPos({ x: Math.max(4, rect.right - 200), y: rect.top - 4 });
+  }, [settingsPos]);
 
   const handleCommit = useCallback(async () => {
     if (!canCommit) return;
@@ -284,24 +304,6 @@ export function CommitMessageArea() {
             {aiGenerating ? <CodiconDebugStop /> : <IconSparkle />}
           </button>
         </Tooltip>
-        <Tooltip text={t("commit.aiChooseModel")} delay={400}>
-          <button
-            type="button"
-            className="commit-btn commit-ai-btn commit-ai-model-btn"
-            onClick={handleChooseModel}
-          >
-            <svg
-              width="10"
-              height="10"
-              viewBox="0 0 16 16"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-            >
-              <polyline points="4,6 8,10 12,6" />
-            </svg>
-          </button>
-        </Tooltip>
         {showHistory &&
           createPortal(
             <HistoryDropdown
@@ -382,7 +384,37 @@ export function CommitMessageArea() {
             </div>
           )}
         </div>
+
+        <Tooltip text={t("commit.settings")}>
+          <button
+            type="button"
+            ref={settingsBtnRef}
+            className="commit-btn commit-settings-btn"
+            aria-label={t("commit.settings")}
+            onClick={handleOpenSettings}
+          >
+            <IconSettingsGear />
+          </button>
+        </Tooltip>
       </div>
+      {settingsPos && (
+        <ContextMenu
+          x={settingsPos.x}
+          y={settingsPos.y}
+          minWidth={200}
+          onClose={() => setSettingsPos(null)}
+        >
+          <ContextMenuHeader>{t("commit.settings.aiModel")}</ContextMenuHeader>
+          <ContextMenuItem
+            onClick={() => {
+              setSettingsPos(null);
+              handleChooseModel();
+            }}
+          >
+            {t("commit.settings.chooseModel")}
+          </ContextMenuItem>
+        </ContextMenu>
+      )}
     </div>
   );
 }

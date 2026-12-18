@@ -1,4 +1,5 @@
 import * as vscode from "vscode";
+import { t } from "../i18n.ts";
 import type { MessageRouter } from "../messages/messageRouter.ts";
 import { getWebviewHtml } from "./html.ts";
 
@@ -23,7 +24,7 @@ export class MergeEditorManager {
     const fileName = filePath.split("/").pop() ?? filePath;
     const panel = vscode.window.createWebviewPanel(
       "git-brains.mergeEditor",
-      vscode.l10n.t("Merge: {0}", fileName),
+      t("Merge: {0}", fileName),
       vscode.ViewColumn.One,
       {
         enableScripts: true,

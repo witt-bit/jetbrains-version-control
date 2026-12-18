@@ -8,6 +8,7 @@ Releases before 1.0.0 are archived in [CHANGELOG-archive.md](https://github.com/
 
 ### Added
 
+- **Commit settings entry** — A gear button at the bottom-right corner of the Commit panel opens the commit settings menu, where the AI model for commit message generation is chosen.
 - **Repository selector** — a Repositories view at the top of the Commit panel lists every Git repository found in the workspace, including nested ones. Selecting one switches the Git Log, Commit panel, blame, decorations and status bar to it, and a repository can be dragged out of the list as a folder path.
 - **Git Log keyboard shortcuts** — Show Diff, Copy Revision Number, Cherry-Pick, Checkout Revision, Revert Commit, New Branch, New Tag, Reset Current Branch and Refresh Git Log are bound while the Git Log has focus, and the bindings are shown in the commit context menu.
 - **Keyboard navigation in context menus** — a menu takes focus when it opens; Up/Down move between items, Home/End jump to the ends and Enter/Space runs the focused item.
@@ -26,6 +27,7 @@ Releases before 1.0.0 are archived in [CHANGELOG-archive.md](https://github.com/
 
 ### Improved
 
+- **Notifications follow the extension language** — Messages, prompts and pickers shown by the extension itself now respect `jgc.locale` instead of always following VS Code's display language, so a forced language applies everywhere.
 - **Compact Git Log columns** — The author and date columns now size themselves to their content instead of a fixed width, and a long commit message can be read by scrolling horizontally while the graph, author, date and hash columns stay pinned in place.
 - **The commit message keeps its room in narrow panels** — Author, date and hash columns now step aside (hash first, then date, then author) when the panel gets too narrow, instead of squeezing the message to nothing. Widening the panel brings them back, and columns you hid yourself stay hidden.
 - **Much smaller webview bundle** — Only the languages and themes the merge editor uses are bundled (JavaScript, TypeScript, JSON, CSS, HTML, Markdown), shrinking the webview bundle from ~10 MB to ~1.3 MB.
@@ -34,6 +36,7 @@ Releases before 1.0.0 are archived in [CHANGELOG-archive.md](https://github.com/
 
 ### Fixed
 
+- **Missing translations** — Relative shelf times ("just now", "3h ago") and file counts in the Commit panel ("1 file" / "2 files") are now translated, and the Chinese label for unversioned files reads 「未跟踪的文件」 (Untracked Files).
 - **Branch labels no longer pile up in the commit list** — A commit with several refs showed overlapping tag icons and a long label. It now shows one icon and one combined label (`origin & main`) right after the subject, ellipsized with the full name on hover; on narrow panels the label collapses to the branch's leaf name (`feature/login` → `login`). Git Log column headers stay on one line instead of wrapping.
 - **Commit panel remembers the Directory grouping toggle** — Turning directory grouping off and reopening the panel used to turn grouping back on; the choice is now remembered.
 - **Checkout explains local changes instead of failing** — Checking out a branch while you have uncommitted changes used to dump git's raw error. It now offers Smart Checkout (stash, switch, restore) or Force Checkout (discard), like IDEA.

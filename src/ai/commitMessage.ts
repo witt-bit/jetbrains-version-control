@@ -1,4 +1,5 @@
 import * as vscode from "vscode";
+import { t } from "../i18n.ts";
 import {
   buildCommitPrompt,
   type PromptFile,
@@ -81,7 +82,7 @@ export class AiCommitMessageController implements vscode.Disposable {
     const models = await this.listModels();
     if (models.length === 0) {
       void vscode.window.showInformationMessage(
-        vscode.l10n.t(
+        t(
           "JGC: No language model available. Add one via 'Chat: Manage Language Models', or install and sign into GitHub Copilot.",
         ),
       );
@@ -93,14 +94,12 @@ export class AiCommitMessageController implements vscode.Disposable {
         label: `${m.vendor} · ${m.name || m.id}`,
         description:
           current && current.vendor === m.vendor && current.id === m.id
-            ? vscode.l10n.t("current")
+            ? t("current")
             : undefined,
         model: m,
       })),
       {
-        placeHolder: vscode.l10n.t(
-          "Choose the model for commit message generation",
-        ),
+        placeHolder: t("Choose the model for commit message generation"),
       },
     );
     if (!picked) {
@@ -184,7 +183,7 @@ export class AiCommitMessageController implements vscode.Disposable {
       // are hidden until the per-extension consent is granted, and consent can
       // only be granted from a request — so guide instead of staying silent.
       void vscode.window.showInformationMessage(
-        vscode.l10n.t(
+        t(
           "JGC: No language model available. Add one via 'Chat: Manage Language Models', or install and sign into GitHub Copilot (the model appears after the first consent).",
         ),
       );
@@ -212,9 +211,7 @@ export class AiCommitMessageController implements vscode.Disposable {
         model: m,
       })),
       {
-        placeHolder: vscode.l10n.t(
-          "Choose the model for commit message generation",
-        ),
+        placeHolder: t("Choose the model for commit message generation"),
       },
     );
     if (!picked) {

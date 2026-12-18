@@ -3,6 +3,7 @@ import * as vscode from "vscode";
 import { blameBoxStyle, blankBlameBox } from "../decorations/box.ts";
 import type { GitService } from "../git/gitService.ts";
 import type { BlameLine } from "../git/types.ts";
+import { t } from "../i18n.ts";
 import type { MessageRouter } from "../messages/messageRouter.ts";
 import { GIT_BRAINS_SCHEME } from "../views/gitContentProvider.ts";
 
@@ -333,7 +334,7 @@ export class BlameManager implements vscode.Disposable {
     const entry = this.resolveService(target.document.uri);
     if (!entry) {
       void vscode.window.showInformationMessage(
-        vscode.l10n.t("JGC: File is outside any workspace folder."),
+        t("JGC: File is outside any workspace folder."),
       );
       return;
     }
@@ -341,9 +342,7 @@ export class BlameManager implements vscode.Disposable {
     const revision = this.revisionOf(target.document.uri);
     if (revision === null) {
       void vscode.window.showInformationMessage(
-        vscode.l10n.t(
-          "JGC: This side of the diff has no git revision to blame.",
-        ),
+        t("JGC: This side of the diff has no git revision to blame."),
       );
       return;
     }
@@ -361,7 +360,7 @@ export class BlameManager implements vscode.Disposable {
           : await entry.service.blameAt(revision, relativePath);
     } catch {
       void vscode.window.showInformationMessage(
-        vscode.l10n.t(
+        t(
           "JGC: File has no Git blame history (untracked, ignored, or not in this revision).",
         ),
       );
@@ -539,7 +538,7 @@ export class BlameManager implements vscode.Disposable {
     if (!target) {
       if (this.states.size === 0) {
         void vscode.window.showInformationMessage(
-          vscode.l10n.t("JGC: No active annotation to clear."),
+          t("JGC: No active annotation to clear."),
         );
       }
       return;
@@ -548,7 +547,7 @@ export class BlameManager implements vscode.Disposable {
       this.onDecorationsChanged?.();
     } else {
       void vscode.window.showInformationMessage(
-        vscode.l10n.t("JGC: No active annotation to clear."),
+        t("JGC: No active annotation to clear."),
       );
     }
   }

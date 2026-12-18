@@ -14,7 +14,7 @@ import {
   type SelectionMode,
   useModifierClickSelection,
 } from "../../shared/hooks/useModifierClickSelection";
-import { t } from "../../shared/i18n";
+import { t, tpl } from "../../shared/i18n";
 import { useDeleteShortcutLabel } from "../../shared/shortcuts";
 import {
   useCommitStore,
@@ -560,9 +560,7 @@ function FileGroup({
           <ChevronIcon />
         </span>
         {label}
-        <span className="commit-group-count">
-          {count} {count === 1 ? "file" : "files"}
-        </span>
+        <span className="commit-group-count">{tpl("commit.files", count)}</span>
         <span className="commit-file-actions">
           {groupType === "staged" ? (
             <button
@@ -917,8 +915,7 @@ function DirNodeView({
                 <FolderIcon />
                 <span className="commit-dir-name">{child.name}</span>
                 <span className="commit-dir-count">
-                  {countFiles(child)}{" "}
-                  {countFiles(child) === 1 ? "file" : "files"}
+                  {tpl("commit.files", countFiles(child))}
                 </span>
                 <span className="commit-file-actions">
                   {groupType === "staged" ? (

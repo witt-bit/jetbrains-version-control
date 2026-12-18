@@ -1,6 +1,7 @@
 import * as vscode from "vscode";
 import type { GitService } from "../git/gitService.ts";
 import type { DiffFile } from "../git/types.ts";
+import { t } from "../i18n.ts";
 import { GIT_BRAINS_SCHEME } from "./gitContentProvider.ts";
 
 export class DiffEditorManager {
@@ -45,7 +46,7 @@ export class DiffEditorManager {
   async nextDiff(): Promise<boolean> {
     if (this.diffFiles.length === 0) {
       void vscode.window.setStatusBarMessage(
-        `$(info) ${vscode.l10n.t("No file list available. Open a diff from Changed Files first.")}`,
+        `$(info) ${t("No file list available. Open a diff from Changed Files first.")}`,
         3000,
       );
       return false;
@@ -59,7 +60,7 @@ export class DiffEditorManager {
   async prevDiff(): Promise<boolean> {
     if (this.diffFiles.length === 0) {
       void vscode.window.setStatusBarMessage(
-        `$(info) ${vscode.l10n.t(
+        `$(info) ${t(
           "No file list available. Open a diff from Changed Files first.",
         )}`,
         3000,
@@ -80,7 +81,7 @@ export class DiffEditorManager {
     const total = this.diffFiles.length;
     const current = this.diffIndex + 1;
     void vscode.window.setStatusBarMessage(
-      `$(arrow-right) ${vscode.l10n.t(
+      `$(arrow-right) ${t(
         "File {0}/{1}: {2}  —  Press again to go to the next file",
         current,
         total,
@@ -178,7 +179,7 @@ export class DiffEditorManager {
     const shortHash = commit.substring(0, 7);
     const title =
       cherryPickHashes && cherryPickHashes.length > 1
-        ? vscode.l10n.t("{0} ({1} commits)", fileName, cherryPickHashes.length)
+        ? t("{0} ({1} commits)", fileName, cherryPickHashes.length)
         : baseRef
           ? `${fileName} (${baseRef.substring(0, 7)}..${shortHash})`
           : `${fileName} (${shortHash})`;

@@ -48,8 +48,8 @@ const aiButton = () =>
   document.querySelector(".commit-ai-btn") as HTMLButtonElement;
 const historyButton = () =>
   document.querySelector(".commit-amend-row span[style*='cursor']") as Element;
-const modelButton = () =>
-  document.querySelector(".commit-ai-model-btn") as HTMLButtonElement;
+const settingsButton = () =>
+  document.querySelector(".commit-settings-btn") as HTMLButtonElement;
 
 const storage = new Map<string, string>();
 
@@ -179,7 +179,8 @@ describe("AI message", () => {
 
   it("opens the model picker", () => {
     render(<CommitMessageArea />);
-    fireEvent.click(modelButton());
+    fireEvent.click(settingsButton());
+    fireEvent.click(screen.getByText("Choose AI model..."));
     expect(actions.chooseAiModel).toHaveBeenCalled();
   });
 });

@@ -1,4 +1,5 @@
 import * as vscode from "vscode";
+import { t } from "../i18n.ts";
 import type { MessageRouter } from "../messages/messageRouter.ts";
 import { getWebviewHtml } from "./html.ts";
 
@@ -31,7 +32,7 @@ export class PushPanel {
 
     this.panel = vscode.window.createWebviewPanel(
       "git-brains.pushPanel",
-      vscode.l10n.t("Push Commits to {0}", branchName),
+      t("Push Commits to {0}", branchName),
       vscode.ViewColumn.One,
       {
         enableScripts: true,

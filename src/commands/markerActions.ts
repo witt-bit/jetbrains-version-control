@@ -12,6 +12,7 @@ import {
 } from "../decorations/markerCard.ts";
 import { hoverFor } from "../decorations/markerHover.ts";
 import type { MarkerPopup } from "../decorations/markerPopup.ts";
+import { t } from "../i18n.ts";
 
 /** Command ids, as contributed in `package.json`. */
 export const MARKER_COMMANDS = {
@@ -94,7 +95,7 @@ export function registerMarkerActions(deps: {
     const peek = await markers.peek(editor);
     if (!peek) {
       void vscode.window.showInformationMessage(
-        vscode.l10n.t("This file is not in a Git repository."),
+        t("This file is not in a Git repository."),
       );
       return;
     }
@@ -102,7 +103,7 @@ export function registerMarkerActions(deps: {
     if (!block) {
       log(`marker action: no change block at line ${line + 1}`);
       void vscode.window.showInformationMessage(
-        vscode.l10n.t("No change block at the cursor."),
+        t("No change block at the cursor."),
       );
       return;
     }
@@ -188,7 +189,7 @@ export function registerMarkerActions(deps: {
           );
           if (!(await vscode.workspace.applyEdit(workspaceEdit))) {
             void vscode.window.showErrorMessage(
-              vscode.l10n.t("Rollback failed: the document was modified."),
+              t("Rollback failed: the document was modified."),
             );
             return;
           }
@@ -213,7 +214,7 @@ export function registerMarkerActions(deps: {
             "vscode.diff",
             leftUri,
             peek.uri,
-            vscode.l10n.t("{0} (HEAD ↔ Working Tree)", relativePath),
+            t("{0} (HEAD ↔ Working Tree)", relativePath),
             { preview: true },
           );
           // The diff editor opens asynchronously; reveal the block once its
@@ -259,9 +260,7 @@ export function registerMarkerActions(deps: {
         const message = reply.text.trim();
         if (!message) {
           void vscode.window.showWarningMessage(
-            vscode.l10n.t(
-              "Type a commit message before committing this change.",
-            ),
+            t("Type a commit message before committing this change."),
           );
           return;
         }
@@ -297,15 +296,11 @@ export function registerMarkerActions(deps: {
           deps.popup?.()?.close();
           deps.onMutated?.();
           void vscode.window.showInformationMessage(
-            vscode.l10n.t(
-              "Committed this change: {0} — {1}",
-              commit.slice(0, 7),
-              basename,
-            ),
+            t("Committed this change: {0} — {1}", commit.slice(0, 7), basename),
           );
         } catch (error) {
           void vscode.window.showErrorMessage(
-            vscode.l10n.t(
+            t(
               "Committing this change failed: {0}",
               error instanceof Error ? error.message : String(error),
             ),

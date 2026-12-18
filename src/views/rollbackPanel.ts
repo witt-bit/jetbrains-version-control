@@ -1,4 +1,5 @@
 import * as vscode from "vscode";
+import { t } from "../i18n.ts";
 import type { MessageRouter } from "../messages/messageRouter.ts";
 import { getWebviewHtml } from "./html.ts";
 
@@ -39,7 +40,7 @@ export class RollbackPanel {
 
     this.panel = vscode.window.createWebviewPanel(
       "git-brains.rollbackPanel",
-      vscode.l10n.t("Rollback Changes"),
+      t("Rollback Changes"),
       vscode.ViewColumn.One,
       {
         enableScripts: true,

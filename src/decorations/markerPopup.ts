@@ -1,4 +1,5 @@
 import * as vscode from "vscode";
+import { t } from "../i18n.ts";
 
 /**
  * A floating card over the editor, anchored to a change block's first line.
@@ -22,13 +23,13 @@ export interface MarkerPopup {
 export function createMarkerPopup(): MarkerPopup {
   const controller = vscode.comments.createCommentController(
     "jgc.markerPopup",
-    vscode.l10n.t("Manage Selection"),
+    t("Manage Selection"),
   );
   // The reply box doubles as the commit-message field: its prompt labels the
   // collapsed button and its placeholder guides the expanded input.
   controller.options = {
-    prompt: vscode.l10n.t("Commit message…"),
-    placeHolder: vscode.l10n.t("Commit message for this change"),
+    prompt: t("Commit message…"),
+    placeHolder: t("Commit message for this change"),
   };
 
   let thread: vscode.CommentThread | undefined;

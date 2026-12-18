@@ -2,6 +2,7 @@ import * as path from "node:path";
 import * as vscode from "vscode";
 import type { RepoEntry } from "./decorations/gutterMarkers.ts";
 import type { GitService } from "./git/gitService.ts";
+import { t } from "./i18n.ts";
 
 const UPDATE_ITEM = "update";
 
@@ -10,16 +11,16 @@ function logFailure(label: string, error: unknown): void {
   const message = error instanceof Error ? error.message : String(error);
   if (/index\.lock/.test(message)) {
     void vscode.window.showErrorMessage(
-      vscode.l10n.t(
+      t(
         "JGC: {0} failed. Another Git process may hold .git/index.lock, or the lock is stale — remove it and retry.",
         label,
       ),
-      vscode.l10n.t("Retry"),
+      t("Retry"),
     );
     return;
   }
   void vscode.window.showErrorMessage(
-    vscode.l10n.t("JGC: {0} failed: {1}", label, message),
+    t("JGC: {0} failed: {1}", label, message),
   );
 }
 
@@ -71,7 +72,7 @@ export class StatusBarController implements vscode.Disposable {
       99,
     );
     this.logoItem.text = "$(git-commit)";
-    this.logoItem.tooltip = vscode.l10n.t("Show or hide JetBrains Git Control");
+    this.logoItem.tooltip = t("Show or hide JetBrains Git Control");
     this.logoItem.command = "git-brains.status.openPanel";
     this.menuDisposable = vscode.commands.registerCommand(
       "git-brains.status.menu",
@@ -107,9 +108,9 @@ export class StatusBarController implements vscode.Disposable {
         this.logoItem.hide();
         return;
       }
-      this.item.text = `$(git-commit) ${vscode.l10n.t("detached HEAD")}`;
+      this.item.text = `$(git-commit) ${t("detached HEAD")}`;
       this.item.tooltip = new vscode.MarkdownString(
-        vscode.l10n.t(
+        t(
           "**JetBrains Git Control**\n\nDetached HEAD at `{0}`\n\nClick for Git actions",
           detached.slice(0, 7),
         ),
@@ -136,11 +137,11 @@ export class StatusBarController implements vscode.Disposable {
 
     this.item.text = text;
     const counts = [
-      ahead > 0 ? vscode.l10n.t("{0} to push", ahead) : "",
-      behind > 0 ? vscode.l10n.t("{0} to pull", behind) : "",
+      ahead > 0 ? t("{0} to push", ahead) : "",
+      behind > 0 ? t("{0} to pull", behind) : "",
     ].filter(Boolean);
     this.item.tooltip = new vscode.MarkdownString(
-      vscode.l10n.t(
+      t(
         "**JetBrains Git Control**\n\nBranch `{0}`{1}\n\nClick for Git actions",
         branch,
         counts.length ? ` — ${counts.join(", ")}` : "",
@@ -202,37 +203,37 @@ export class StatusBarController implements vscode.Disposable {
     if (!repo) return;
 
     const branch =
-      (await repo.service.getCurrentBranch()) ?? vscode.l10n.t("detached HEAD");
+      (await repo.service.getCurrentBranch()) ?? t("detached HEAD");
     const pick = vscode.window.createQuickPick();
     pick.title = `JetBrains Git Control — ${branch}`;
-    pick.placeholder = vscode.l10n.t("Select a Git action");
+    pick.placeholder = t("Select a Git action");
 
     type Item = vscode.QuickPickItem & { id: string };
     const items: Item[] = [
       {
         id: UPDATE_ITEM,
-        label: `$(sync) ${vscode.l10n.t("Update Project")}`,
-        description: vscode.l10n.t("fetch + pull"),
+        label: `$(sync) ${t("Update Project")}`,
+        description: t("fetch + pull"),
       },
       {
         id: COMMIT_ITEM,
-        label: `$(check) ${vscode.l10n.t("Commit…")}`,
-        description: vscode.l10n.t("Open the Commit panel"),
+        label: `$(check) ${t("Commit…")}`,
+        description: t("Open the Commit panel"),
       },
       {
         id: PUSH_ITEM,
-        label: `$(cloud-upload) ${vscode.l10n.t("Push…")}`,
-        description: vscode.l10n.t("Open the Push panel"),
+        label: `$(cloud-upload) ${t("Push…")}`,
+        description: t("Open the Push panel"),
       },
-      { id: NEW_BRANCH_ITEM, label: `$(add) ${vscode.l10n.t("New Branch…")}` },
+      { id: NEW_BRANCH_ITEM, label: `$(add) ${t("New Branch…")}` },
       {
         id: SWITCH_ITEM,
-        label: `$(git-branch) ${vscode.l10n.t("Switch Branch…")}`,
+        label: `$(git-branch) ${t("Switch Branch…")}`,
       },
       {
         id: LOG_ITEM,
-        label: `$(git-commit) ${vscode.l10n.t("Git Log")}`,
-        description: vscode.l10n.t("Open the Git Log view"),
+        label: `$(git-commit) ${t("Git Log")}`,
+        description: t("Open the Git Log view"),
       },
     ];
     pick.items = items;
@@ -260,7 +261,7 @@ export class StatusBarController implements vscode.Disposable {
         await vscode.window.withProgress(
           {
             location: vscode.ProgressLocation.Window,
-            title: vscode.l10n.t("Updating project…"),
+            title: t("Updating project…"),
           },
           async () => {
             await service.fetch();
@@ -289,10 +290,10 @@ export class StatusBarController implements vscode.Disposable {
 
   private async newBranch(service: GitService): Promise<void> {
     const name = await vscode.window.showInputBox({
-      prompt: vscode.l10n.t("New branch name"),
+      prompt: t("New branch name"),
       ignoreFocusOut: true,
       validateInput: (value) =>
-        value.trim() ? undefined : vscode.l10n.t("Branch name cannot be empty"),
+        value.trim() ? undefined : t("Branch name cannot be empty"),
     });
     if (!name) return;
     const trimmed = name.trim();
@@ -301,7 +302,7 @@ export class StatusBarController implements vscode.Disposable {
       await service.checkout(trimmed);
     } catch (error) {
       void vscode.window.showErrorMessage(
-        vscode.l10n.t("Could not create branch: {0}", (error as Error).message),
+        t("Could not create branch: {0}", (error as Error).message),
       );
     }
   }
@@ -312,7 +313,7 @@ export class StatusBarController implements vscode.Disposable {
       branches = await service.getBranches();
     } catch (error) {
       void vscode.window.showErrorMessage(
-        vscode.l10n.t("Could not list branches: {0}", (error as Error).message),
+        t("Could not list branches: {0}", (error as Error).message),
       );
       return;
     }
@@ -322,15 +323,15 @@ export class StatusBarController implements vscode.Disposable {
 
     type BranchItem = vscode.QuickPickItem & { id: string; isRemote: boolean };
     const pick = vscode.window.createQuickPick<BranchItem>();
-    pick.title = vscode.l10n.t("Switch Branch");
-    pick.placeholder = vscode.l10n.t("Type to filter branches");
+    pick.title = t("Switch Branch");
+    pick.placeholder = t("Type to filter branches");
     pick.matchOnDescription = true;
     pick.items = [...local, ...remote].map((branch) => ({
       label: branch.isCurrent ? `$(check) ${branch.name}` : branch.name,
       description: branch.isCurrent
-        ? vscode.l10n.t("current")
+        ? t("current")
         : branch.isRemote
-          ? vscode.l10n.t("remote — checking out detaches HEAD")
+          ? t("remote — checking out detaches HEAD")
           : branch.ahead > 0
             ? `↑${branch.ahead}`
             : "",
@@ -347,15 +348,12 @@ export class StatusBarController implements vscode.Disposable {
       // The answer is compared against the localized label: showWarningMessage
       // returns the exact string we passed in, so comparing to a literal
       // "Checkout" would silently stop matching in every other language.
-      const checkoutLabel = vscode.l10n.t("Checkout");
+      const checkoutLabel = t("Checkout");
       if (selected.isRemote) {
         const answer = await vscode.window.showWarningMessage(
-          vscode.l10n.t(
-            "Checking out {0} leaves you on a detached HEAD.",
-            selected.id,
-          ),
+          t("Checking out {0} leaves you on a detached HEAD.", selected.id),
           checkoutLabel,
-          vscode.l10n.t("Cancel"),
+          t("Cancel"),
         );
         if (answer !== checkoutLabel) return;
       }
@@ -363,10 +361,7 @@ export class StatusBarController implements vscode.Disposable {
         await service.checkout(selected.id);
       } catch (error) {
         void vscode.window.showErrorMessage(
-          vscode.l10n.t(
-            "Could not switch branch: {0}",
-            (error as Error).message,
-          ),
+          t("Could not switch branch: {0}", (error as Error).message),
         );
       }
     });

@@ -2,6 +2,7 @@ import * as path from "node:path";
 import * as vscode from "vscode";
 import type { GitService } from "../git/gitService.ts";
 import type { BlameLine } from "../git/types.ts";
+import { t } from "../i18n.ts";
 import type { MessageRouter } from "../messages/messageRouter.ts";
 import { formatBlameDate } from "./blameManager.ts";
 import {
@@ -220,7 +221,7 @@ export class CaretBlameController implements vscode.Disposable {
                       blame.authorTime > 0
                         ? formatBlameDate(blame.authorTime, this.dateFormat)
                         : undefined,
-                    youLabel: vscode.l10n.t("You"),
+                    youLabel: t("You"),
                   }),
                 },
               },

@@ -1,5 +1,6 @@
 import * as vscode from "vscode";
 import type { GitService } from "../git/gitService.ts";
+import { t } from "../i18n.ts";
 
 export const GIT_BRAINS_SCHEME = "git-brains";
 
@@ -86,20 +87,14 @@ export class GitContentProvider
   }
 
   writeFile(): void {
-    throw vscode.FileSystemError.NoPermissions(
-      vscode.l10n.t("Read-only git content"),
-    );
+    throw vscode.FileSystemError.NoPermissions(t("Read-only git content"));
   }
 
   delete(): void {
-    throw vscode.FileSystemError.NoPermissions(
-      vscode.l10n.t("Read-only git content"),
-    );
+    throw vscode.FileSystemError.NoPermissions(t("Read-only git content"));
   }
 
   rename(): void {
-    throw vscode.FileSystemError.NoPermissions(
-      vscode.l10n.t("Read-only git content"),
-    );
+    throw vscode.FileSystemError.NoPermissions(t("Read-only git content"));
   }
 }

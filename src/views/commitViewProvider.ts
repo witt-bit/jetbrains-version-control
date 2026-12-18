@@ -1,6 +1,7 @@
 import * as vscode from "vscode";
 import type { GitCache } from "../git/cache.ts";
 import type { GitService } from "../git/gitService.ts";
+import { t } from "../i18n.ts";
 import type { MessageRouter } from "../messages/messageRouter.ts";
 import { getWebviewHtml } from "./html.ts";
 
@@ -70,7 +71,7 @@ export class CommitViewProvider implements vscode.WebviewViewProvider {
       count > 0
         ? {
             value: count,
-            tooltip: vscode.l10n.t("{0} pending changes", count),
+            tooltip: t("{0} pending changes", count),
           }
         : undefined;
   }

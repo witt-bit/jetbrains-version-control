@@ -1,6 +1,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import * as vscode from "vscode";
+import { t } from "../i18n.ts";
 import type { MarkerCard } from "./markerCard.ts";
 
 /**
@@ -14,15 +15,15 @@ import type { MarkerCard } from "./markerCard.ts";
 function actionLabel(action: MarkerCard["actions"][number]): string {
   switch (action) {
     case "prev":
-      return vscode.l10n.t("Prev Change");
+      return t("Prev Change");
     case "next":
-      return vscode.l10n.t("Next Change");
+      return t("Next Change");
     case "rollback":
-      return vscode.l10n.t("Rollback Lines");
+      return t("Rollback Lines");
     case "showDiff":
-      return vscode.l10n.t("Show Diff for Lines");
+      return t("Show Diff for Lines");
     case "copy":
-      return vscode.l10n.t("Copy");
+      return t("Copy");
   }
 }
 
@@ -37,11 +38,11 @@ const COMMANDS: Record<MarkerCard["actions"][number], string> = {
 function stateLabel(state: MarkerCard["state"]): string {
   switch (state) {
     case "added":
-      return vscode.l10n.t("Added");
+      return t("Added");
     case "modified":
-      return vscode.l10n.t("Modified");
+      return t("Modified");
     case "deleted":
-      return vscode.l10n.t("Deleted");
+      return t("Deleted");
   }
 }
 
@@ -179,11 +180,11 @@ export function hoverFor(
 ): vscode.MarkdownString {
   const span =
     card.to > card.from
-      ? vscode.l10n.t("lines {0}–{1}", card.from, card.to)
-      : vscode.l10n.t("line {0}", card.from);
+      ? t("lines {0}–{1}", card.from, card.to)
+      : t("line {0}", card.from);
   const title =
     `<span style="color:var(--vscode-gitDecoration-${STATE_COLORS[card.state]});">${stateLabel(card.state)}</span>` +
-    ` · ${span}${card.state === "deleted" ? vscode.l10n.t(" (in HEAD)") : ""}`;
+    ` · ${span}${card.state === "deleted" ? t(" (in HEAD)") : ""}`;
 
   const args = encodeURIComponent(
     JSON.stringify([card.from - 1, uri.toString()]),

@@ -1,4 +1,5 @@
 import * as vscode from "vscode";
+import { t } from "../i18n.ts";
 import type { MessageRouter } from "../messages/messageRouter.ts";
 import { getWebviewHtml } from "./html.ts";
 
@@ -21,7 +22,7 @@ export class ConflictsManager {
 
     const panel = vscode.window.createWebviewPanel(
       "git-brains.conflicts",
-      vscode.l10n.t("Conflicts"),
+      t("Conflicts"),
       vscode.ViewColumn.One,
       {
         enableScripts: true,

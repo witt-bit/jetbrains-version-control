@@ -1,4 +1,5 @@
 import * as vscode from "vscode";
+import { hostLocale } from "../i18n.ts";
 
 export function getWebviewHtml(
   webview: vscode.Webview,
@@ -25,7 +26,7 @@ export function getWebviewHtml(
 
   const dataAttrs = [`data-mode="${mode}"`];
   // i18n:注入当前语言(默认跟随 vscode.env.language,可用 jgc.locale 强制覆盖)
-  const locale = currentLocale();
+  const locale = hostLocale();
   dataAttrs.push(`data-locale="${escapeHtml(locale)}"`);
   // 按项目记忆面板布局(分支树/详情宽度),以首个工作区路径为 key。
   const workspaceKey = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath ?? "";
@@ -56,15 +57,6 @@ export function getWebviewHtml(
   <script nonce="${nonce}" src="${scriptUri}"></script>
 </body>
 </html>`;
-}
-
-/** 解析当前注入语言:jgc.locale 覆盖 > vscode.env.language > en */
-function currentLocale(): string {
-  const override = vscode.workspace
-    .getConfiguration("jgc")
-    .get<string>("locale");
-  const lang = (override ?? "").trim() || vscode.env.language || "en";
-  return lang.toLowerCase();
 }
 
 function getNonce(): string {

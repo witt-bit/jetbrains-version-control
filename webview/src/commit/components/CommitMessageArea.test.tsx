@@ -202,11 +202,12 @@ describe("CommitMessageArea", () => {
     expect(storeActions.generateCommitMessage).toHaveBeenCalledTimes(0);
   });
 
-  it("chooses the AI model from its own button", () => {
+  it("chooses the AI model from the settings menu", () => {
     render(<CommitMessageArea />);
     fireEvent.click(
-      document.querySelector(".commit-ai-model-btn") as HTMLElement,
+      document.querySelector(".commit-settings-btn") as HTMLElement,
     );
+    fireEvent.click(screen.getByText("Choose AI model..."));
     expect(storeActions.chooseAiModel).toHaveBeenCalledTimes(1);
   });
 

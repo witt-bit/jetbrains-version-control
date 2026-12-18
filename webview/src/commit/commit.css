@@ -509,13 +509,6 @@
   width: 14px;
   height: 14px;
 }
-.commit-amend-row .commit-ai-model-btn {
-  padding: 0 4px;
-}
-.commit-amend-row .commit-ai-model-btn svg {
-  width: 10px;
-  height: 10px;
-}
 
 .commit-btn-primary:hover {
   background: var(--vscode-button-hoverBackground);
@@ -725,6 +718,27 @@ button.commit-dropdown-item:hover:not(:disabled) {
     var(--vscode-widget-border)
   );
   margin: 4px 0;
+}
+
+/* Commit settings entry — bottom-right corner of the Commit panel */
+.commit-buttons > .tooltip-wrapper {
+  margin-left: auto;
+}
+
+.commit-settings-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  padding: 0;
+  background: transparent;
+  color: var(--vscode-foreground);
+  border: none;
+  font-size: 13px;
+}
+
+.commit-settings-btn:hover {
+  background: var(--vscode-toolbar-hoverBackground, rgba(128, 128, 128, 0.15));
 }
 
 /* ─── Progress Bar ─────────────────────────────────────────────── */

@@ -28,6 +28,7 @@ import {
   copyIncludedFiles,
   parseIncludePatterns,
 } from "./git/worktreeInclude.ts";
+import { initI18n, t } from "./i18n.ts";
 import { MessageRouter } from "./messages/messageRouter.ts";
 import { ErrorCode } from "./messages/protocol.ts";
 import { StatusBarController } from "./statusBar.ts";
@@ -81,6 +82,9 @@ export async function activate(context: vscode.ExtensionContext) {
   const log = vscode.window.createOutputChannel("JGC", { log: true });
   context.subscriptions.push(log);
   log.info("activating");
+
+  // Host-side messages follow jgc.locale too, not just VS Code's language.
+  context.subscriptions.push(initI18n(context.extensionPath));
 
   // One-time offer to disable VS Code's built-in Git extension — JGC
   // replaces it, and running both duplicates the status bar, SCM decorations
@@ -427,15 +431,13 @@ export async function activate(context: vscode.ExtensionContext) {
         const result = await diffManager.nextDiff();
         if (!result) {
           void vscode.window.showInformationMessage(
-            vscode.l10n.t(
+            t(
               "JGC: No diff file list. Double-click a file in Changed Files first.",
             ),
           );
         }
       } else {
-        void vscode.window.showInformationMessage(
-          vscode.l10n.t("JGC: No workspace open."),
-        );
+        void vscode.window.showInformationMessage(t("JGC: No workspace open."));
       }
     }),
     vscode.commands.registerCommand("git-brains.prevDiff", async () => {
@@ -443,15 +445,13 @@ export async function activate(context: vscode.ExtensionContext) {
         const result = await diffManager.prevDiff();
         if (!result) {
           void vscode.window.showInformationMessage(
-            vscode.l10n.t(
+            t(
               "JGC: No diff file list. Double-click a file in Changed Files first.",
             ),
           );
         }
       } else {
-        void vscode.window.showInformationMessage(
-          vscode.l10n.t("JGC: No workspace open."),
-        );
+        void vscode.window.showInformationMessage(t("JGC: No workspace open."));
       }
     }),
     vscode.commands.registerCommand("git-brains.openConflicts", () => {
@@ -463,7 +463,7 @@ export async function activate(context: vscode.ExtensionContext) {
         const filePath = getScmResourcePath(arg);
         if (!filePath) {
           void vscode.window.showWarningMessage(
-            vscode.l10n.t("Unable to locate conflict file from SCM item."),
+            t("Unable to locate conflict file from SCM item."),
           );
           return;
         }
@@ -513,7 +513,7 @@ export async function activate(context: vscode.ExtensionContext) {
       async () => {
         if (!vscode.window.activeTextEditor) {
           void vscode.window.showWarningMessage(
-            vscode.l10n.t("Open a file to create a local history entry."),
+            t("Open a file to create a local history entry."),
           );
           return;
         }
@@ -532,10 +532,7 @@ export async function activate(context: vscode.ExtensionContext) {
           );
         } catch (error) {
           void vscode.window.showWarningMessage(
-            vscode.l10n.t(
-              "Unable to open the project timeline: {0}",
-              String(error),
-            ),
+            t("Unable to open the project timeline: {0}", String(error)),
           );
         }
       },
@@ -586,7 +583,7 @@ export async function activate(context: vscode.ExtensionContext) {
         await vscode.workspace.fs.stat(fileUri);
       } catch {
         void vscode.window.showWarningMessage(
-          vscode.l10n.t("Source file does not exist in the working directory."),
+          t("Source file does not exist in the working directory."),
         );
         return;
       }
@@ -909,9 +906,9 @@ export async function activate(context: vscode.ExtensionContext) {
   messageRouter.handle("confirmCancelMerge", async (params) => {
     const hasChanges = params.hasChanges as boolean;
     if (!hasChanges) return { confirmed: true };
-    const discard = vscode.l10n.t("Discard");
+    const discard = t("Discard");
     const choice = await vscode.window.showWarningMessage(
-      vscode.l10n.t("You have unsaved merge changes. Discard them?"),
+      t("You have unsaved merge changes. Discard them?"),
       { modal: true },
       discard,
     );
@@ -959,7 +956,7 @@ export async function activate(context: vscode.ExtensionContext) {
 
   messageRouter.handle("showConfirmMessage", async (params) => {
     const message = params.message as string;
-    const confirmLabel = (params.confirmLabel as string) || vscode.l10n.t("OK");
+    const confirmLabel = (params.confirmLabel as string) || t("OK");
     const result = await vscode.window.showWarningMessage(
       message,
       { modal: true },
@@ -1246,7 +1243,7 @@ export async function activate(context: vscode.ExtensionContext) {
     if (!gitService) return NOT_GIT_REPO;
     const svc = gitService;
     const branch = await svc.getCurrentBranch();
-    if (!branch) return { error: vscode.l10n.t("No current branch") };
+    if (!branch) return { error: t("No current branch") };
     const remote = await svc.getDefaultRemote(branch);
     pushPanel.open(branch, remote);
     return { success: true };
@@ -1424,7 +1421,7 @@ export async function activate(context: vscode.ExtensionContext) {
         success: false,
         error: {
           code: ErrorCode.INVALID_REF,
-          message: vscode.l10n.t("Invalid commit hash"),
+          message: t("Invalid commit hash"),
         },
       };
     }
@@ -1436,7 +1433,7 @@ export async function activate(context: vscode.ExtensionContext) {
         success: false,
         error: {
           code: ErrorCode.GIT_COMMAND_FAILED,
-          message: vscode.l10n.t("Merge commits cannot be dropped"),
+          message: t("Merge commits cannot be dropped"),
         },
       };
     }
@@ -1451,7 +1448,7 @@ export async function activate(context: vscode.ExtensionContext) {
         success: false,
         error: {
           code: ErrorCode.GIT_COMMAND_FAILED,
-          message: vscode.l10n.t(
+          message: t(
             "This commit is not on the current branch, so it cannot be dropped",
           ),
         },
@@ -1479,7 +1476,7 @@ export async function activate(context: vscode.ExtensionContext) {
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
       void vscode.window.showErrorMessage(
-        vscode.l10n.t("Could not create patch: {0}", msg),
+        t("Could not create patch: {0}", msg),
       );
       return { success: false, error: msg };
     }
@@ -1489,10 +1486,10 @@ export async function activate(context: vscode.ExtensionContext) {
     const saveUri = await vscode.window.showSaveDialog({
       defaultUri: vscode.Uri.file(path.join(workspaceRoot, defaultName)),
       filters: {
-        [vscode.l10n.t("Patch files")]: ["patch", "diff"],
-        [vscode.l10n.t("All files")]: ["*"],
+        [t("Patch files")]: ["patch", "diff"],
+        [t("All files")]: ["*"],
       },
-      title: vscode.l10n.t("Save Patch File"),
+      title: t("Save Patch File"),
     });
     if (!saveUri) {
       return { success: false, cancelled: true };
@@ -1500,14 +1497,12 @@ export async function activate(context: vscode.ExtensionContext) {
     try {
       await nodefs.writeFile(saveUri.fsPath, patch, "utf-8");
       void vscode.window.showInformationMessage(
-        vscode.l10n.t("Patch saved to {0}", saveUri.fsPath),
+        t("Patch saved to {0}", saveUri.fsPath),
       );
       return { success: true, path: saveUri.fsPath };
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
-      void vscode.window.showErrorMessage(
-        vscode.l10n.t("Could not save patch: {0}", msg),
-      );
+      void vscode.window.showErrorMessage(t("Could not save patch: {0}", msg));
       return { success: false, error: msg };
     }
   });
@@ -1523,7 +1518,7 @@ export async function activate(context: vscode.ExtensionContext) {
       ]);
       if (paths.length === 0) {
         void vscode.window.showInformationMessage(
-          vscode.l10n.t("That revision has no tracked files."),
+          t("That revision has no tracked files."),
         );
         return { success: false, error: "empty revision" };
       }
@@ -1542,7 +1537,7 @@ export async function activate(context: vscode.ExtensionContext) {
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
       void vscode.window.showErrorMessage(
-        vscode.l10n.t("Could not show repository at revision: {0}", msg),
+        t("Could not show repository at revision: {0}", msg),
       );
       return { success: false, error: msg };
     }
@@ -1559,10 +1554,7 @@ export async function activate(context: vscode.ExtensionContext) {
       ]);
       if (!diff.trim()) {
         void vscode.window.showInformationMessage(
-          vscode.l10n.t(
-            "No differences between {0} and your working tree.",
-            label.short,
-          ),
+          t("No differences between {0} and your working tree.", label.short),
         );
         return { success: true, empty: true };
       }
@@ -1575,7 +1567,7 @@ export async function activate(context: vscode.ExtensionContext) {
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
       void vscode.window.showErrorMessage(
-        vscode.l10n.t("Could not compare with local: {0}", msg),
+        t("Could not compare with local: {0}", msg),
       );
       return { success: false, error: msg };
     }
@@ -1599,7 +1591,7 @@ export async function activate(context: vscode.ExtensionContext) {
     const remotes = (await gitService.getRemoteUrls().catch(() => [])) ?? [];
     if (remotes.length === 0) {
       void vscode.window.showErrorMessage(
-        vscode.l10n.t("No remote configured — nothing to push to."),
+        t("No remote configured — nothing to push to."),
       );
       return { success: false, error: "no remote" };
     }
@@ -1607,7 +1599,7 @@ export async function activate(context: vscode.ExtensionContext) {
     if (remotes.length > 1) {
       const picked = await vscode.window.showQuickPick(
         remotes.map((r) => r.name),
-        { placeHolder: vscode.l10n.t("Push to which remote?") },
+        { placeHolder: t("Push to which remote?") },
       );
       if (!picked) return { success: false, cancelled: true };
       remote = picked;
@@ -1937,7 +1929,7 @@ export async function activate(context: vscode.ExtensionContext) {
     if (aiCommit.busy) {
       return {
         success: false,
-        error: vscode.l10n.t("A generation is already in progress"),
+        error: t("A generation is already in progress"),
       };
     }
     const files =
@@ -1945,7 +1937,7 @@ export async function activate(context: vscode.ExtensionContext) {
         | { path: string; staged: boolean; status: string }[]
         | undefined) ?? [];
     if (files.length === 0) {
-      return { success: false, error: vscode.l10n.t("No files are checked") };
+      return { success: false, error: t("No files are checked") };
     }
 
     try {
@@ -2014,7 +2006,7 @@ export async function activate(context: vscode.ExtensionContext) {
       // Surface failures (consent denied, quota, model gone) visibly — the
       // webview only resets its spinner.
       void vscode.window.showErrorMessage(
-        vscode.l10n.t("JGC: AI commit message failed: {0}", text),
+        t("JGC: AI commit message failed: {0}", text),
       );
       return { success: false, error: text };
     }
@@ -2057,12 +2049,9 @@ export async function activate(context: vscode.ExtensionContext) {
     if (!gitService) return NOT_GIT_REPO;
     const svc = gitService;
     const filePath = params.filePath as string;
-    const rollback = vscode.l10n.t("Rollback");
+    const rollback = t("Rollback");
     const choice = await vscode.window.showWarningMessage(
-      vscode.l10n.t(
-        'Rollback changes to "{0}"? This cannot be undone.',
-        filePath,
-      ),
+      t('Rollback changes to "{0}"? This cannot be undone.', filePath),
       { modal: true },
       rollback,
     );
@@ -2077,9 +2066,9 @@ export async function activate(context: vscode.ExtensionContext) {
     const svc = gitService;
     const filePaths = params.filePaths as string[];
     if (!filePaths || filePaths.length === 0) return { success: false };
-    const rollback = vscode.l10n.t("Rollback");
+    const rollback = t("Rollback");
     const choice = await vscode.window.showWarningMessage(
-      vscode.l10n.t(
+      t(
         "Rollback changes to {0} file(s)? This cannot be undone.",
         filePaths.length,
       ),
@@ -2124,9 +2113,9 @@ export async function activate(context: vscode.ExtensionContext) {
     const fileCount = filePaths.length;
     const message =
       fileCount === 1
-        ? vscode.l10n.t('Delete "{0}"? This cannot be undone.', filePaths[0])
-        : vscode.l10n.t("Delete {0} files? This cannot be undone.", fileCount);
-    const del = vscode.l10n.t("Delete");
+        ? t('Delete "{0}"? This cannot be undone.', filePaths[0])
+        : t("Delete {0} files? This cannot be undone.", fileCount);
+    const del = t("Delete");
 
     const choice = await vscode.window.showWarningMessage(
       message,
@@ -2218,9 +2207,9 @@ export async function activate(context: vscode.ExtensionContext) {
     let rightLabel: string;
     if (staged) {
       rightUri = vscode.Uri.parse(`${GIT_BRAINS_SCHEME}:/${filePath}?ref=:0`);
-      rightLabel = vscode.l10n.t("Staged");
+      rightLabel = t("Staged");
     } else {
-      rightLabel = vscode.l10n.t("Working Tree");
+      rightLabel = t("Working Tree");
       try {
         await vscode.workspace.fs.stat(diskUri);
         rightUri = diskUri;
@@ -2343,12 +2332,9 @@ export async function activate(context: vscode.ExtensionContext) {
     if (!gitService) return NOT_GIT_REPO;
     const svc = gitService;
     const stashId = params.stashId as string;
-    const del = vscode.l10n.t("Delete");
+    const del = t("Delete");
     const choice = await vscode.window.showWarningMessage(
-      vscode.l10n.t(
-        'Delete shelved changes "{0}"? This cannot be undone.',
-        stashId,
-      ),
+      t('Delete shelved changes "{0}"? This cannot be undone.', stashId),
       { modal: true },
       del,
     );
@@ -2374,7 +2360,7 @@ export async function activate(context: vscode.ExtensionContext) {
       "vscode.diff",
       parentUri,
       stashUri,
-      vscode.l10n.t("{0} (Shelved: {1})", filePath, stashId),
+      t("{0} (Shelved: {1})", filePath, stashId),
     );
     return { success: true };
   });
@@ -2392,7 +2378,7 @@ export async function activate(context: vscode.ExtensionContext) {
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : String(err);
       void vscode.window.showErrorMessage(
-        vscode.l10n.t("Failed to unshelve file: {0}", message),
+        t("Failed to unshelve file: {0}", message),
       );
       return { success: false };
     }
@@ -2430,9 +2416,9 @@ export async function activate(context: vscode.ExtensionContext) {
     if (!gitService) return NOT_GIT_REPO;
     const svc = gitService;
     const shelfName = params.shelfName as string;
-    const del = vscode.l10n.t("Delete");
+    const del = t("Delete");
     const choice = await vscode.window.showWarningMessage(
-      vscode.l10n.t('Delete shelf "{0}"? This cannot be undone.', shelfName),
+      t('Delete shelf "{0}"? This cannot be undone.', shelfName),
       { modal: true },
       del,
     );
@@ -2473,7 +2459,7 @@ export async function activate(context: vscode.ExtensionContext) {
         "vscode.diff",
         baseUri,
         modifiedUri,
-        vscode.l10n.t(
+        t(
           "{0} (Shelved in {1})",
           filePath.split("/").pop() ?? filePath,
           shelfName,
@@ -2483,7 +2469,7 @@ export async function activate(context: vscode.ExtensionContext) {
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
       void vscode.window.showErrorMessage(
-        vscode.l10n.t('Could not show diff for "{0}": {1}', filePath, msg),
+        t('Could not show diff for "{0}": {1}', filePath, msg),
       );
       return { success: false };
     }
@@ -2498,10 +2484,10 @@ export async function activate(context: vscode.ExtensionContext) {
     const saveUri = await vscode.window.showSaveDialog({
       defaultUri: vscode.Uri.file(`${workspaceRoot}/${shelfName}.patch`),
       filters: {
-        [vscode.l10n.t("Patch files")]: ["patch", "diff"],
-        [vscode.l10n.t("All files")]: ["*"],
+        [t("Patch files")]: ["patch", "diff"],
+        [t("All files")]: ["*"],
       },
-      title: vscode.l10n.t("Save Patch File"),
+      title: t("Save Patch File"),
     });
 
     if (!saveUri) return { success: false };
@@ -2510,13 +2496,13 @@ export async function activate(context: vscode.ExtensionContext) {
       const patchContent = await nodefs.readFile(patchFile, "utf-8");
       await nodefs.writeFile(saveUri.fsPath, patchContent, "utf-8");
       void vscode.window.showInformationMessage(
-        vscode.l10n.t("Patch saved to {0}", saveUri.fsPath),
+        t("Patch saved to {0}", saveUri.fsPath),
       );
       return { success: true };
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
       void vscode.window.showErrorMessage(
-        vscode.l10n.t("Failed to create patch: {0}", msg),
+        t("Failed to create patch: {0}", msg),
       );
       return { success: false };
     }
@@ -2530,15 +2516,11 @@ export async function activate(context: vscode.ExtensionContext) {
     try {
       const patchContent = await nodefs.readFile(patchFile, "utf-8");
       await vscode.env.clipboard.writeText(patchContent);
-      void vscode.window.showInformationMessage(
-        vscode.l10n.t("Patch copied to clipboard"),
-      );
+      void vscode.window.showInformationMessage(t("Patch copied to clipboard"));
       return { success: true };
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
-      void vscode.window.showErrorMessage(
-        vscode.l10n.t("Failed to copy patch: {0}", msg),
-      );
+      void vscode.window.showErrorMessage(t("Failed to copy patch: {0}", msg));
       return { success: false };
     }
   });
@@ -2550,10 +2532,10 @@ export async function activate(context: vscode.ExtensionContext) {
     const fileUris = await vscode.window.showOpenDialog({
       canSelectMany: true,
       filters: {
-        [vscode.l10n.t("Patch files")]: ["patch", "diff"],
-        [vscode.l10n.t("All files")]: ["*"],
+        [t("Patch files")]: ["patch", "diff"],
+        [t("All files")]: ["*"],
       },
-      title: vscode.l10n.t("Import Patch Files"),
+      title: t("Import Patch Files"),
     });
 
     if (!fileUris || fileUris.length === 0) return { success: false };
@@ -2571,14 +2553,14 @@ export async function activate(context: vscode.ExtensionContext) {
       messageRouter.broadcastEvent("commitStateChanged", {});
       void vscode.window.showInformationMessage(
         fileUris.length === 1
-          ? vscode.l10n.t("Imported 1 patch")
-          : vscode.l10n.t("Imported {0} patches", fileUris.length),
+          ? t("Imported 1 patch")
+          : t("Imported {0} patches", fileUris.length),
       );
       return { success: true };
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
       void vscode.window.showErrorMessage(
-        vscode.l10n.t("Failed to import patches: {0}", msg),
+        t("Failed to import patches: {0}", msg),
       );
       return { success: false };
     }
@@ -2591,9 +2573,7 @@ export async function activate(context: vscode.ExtensionContext) {
       const clipboardContent = await vscode.env.clipboard.readText();
       if (!clipboardContent || !clipboardContent.trim()) {
         void vscode.window.showWarningMessage(
-          vscode.l10n.t(
-            "Clipboard is empty or does not contain patch content.",
-          ),
+          t("Clipboard is empty or does not contain patch content."),
         );
         return { success: false };
       }
@@ -2605,9 +2585,7 @@ export async function activate(context: vscode.ExtensionContext) {
         !clipboardContent.includes("@@")
       ) {
         void vscode.window.showWarningMessage(
-          vscode.l10n.t(
-            "Clipboard content does not appear to be a valid patch.",
-          ),
+          t("Clipboard content does not appear to be a valid patch."),
         );
         return { success: false };
       }
@@ -2617,13 +2595,13 @@ export async function activate(context: vscode.ExtensionContext) {
 
       messageRouter.broadcastEvent("commitStateChanged", {});
       void vscode.window.showInformationMessage(
-        vscode.l10n.t("Imported patch from clipboard as shelf entry."),
+        t("Imported patch from clipboard as shelf entry."),
       );
       return { success: true };
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
       void vscode.window.showErrorMessage(
-        vscode.l10n.t("Failed to import patch from clipboard: {0}", msg),
+        t("Failed to import patch from clipboard: {0}", msg),
       );
       return { success: false };
     }
@@ -2653,9 +2631,9 @@ export async function activate(context: vscode.ExtensionContext) {
     const svc = gitService;
     const branchName = params.branchName as string;
     if (!branchName) return { success: false };
-    const del = vscode.l10n.t("Delete");
+    const del = t("Delete");
     const confirm = await vscode.window.showWarningMessage(
-      vscode.l10n.t('Delete branch "{0}"?', branchName),
+      t('Delete branch "{0}"?', branchName),
       { modal: true },
       del,
     );
@@ -2682,11 +2660,7 @@ export async function activate(context: vscode.ExtensionContext) {
     const patch = await svc.getDiffBetweenBranches(currentBranch, branchName);
     if (!patch.trim()) {
       void vscode.window.showInformationMessage(
-        vscode.l10n.t(
-          "No differences between {0} and {1}.",
-          currentBranch,
-          branchName,
-        ),
+        t("No differences between {0} and {1}.", currentBranch, branchName),
       );
       return { success: true };
     }
@@ -2703,7 +2677,7 @@ export async function activate(context: vscode.ExtensionContext) {
       "vscode.diff",
       emptyUri,
       patchUri,
-      vscode.l10n.t("{0} ↔ {1} (patch)", currentBranch, branchName),
+      t("{0} ↔ {1} (patch)", currentBranch, branchName),
     );
     return { success: true };
   });
@@ -2712,7 +2686,7 @@ export async function activate(context: vscode.ExtensionContext) {
     // Filter branches by current git user
     if (!gitService) return NOT_GIT_REPO;
     void vscode.window.showInformationMessage(
-      vscode.l10n.t("Show My Branches: filter applied in branch tree"),
+      t("Show My Branches: filter applied in branch tree"),
     );
     return { success: true };
   });
@@ -2732,7 +2706,7 @@ export async function activate(context: vscode.ExtensionContext) {
     const branchName = params.branchName as string;
     // Favorites are a UI-only concept, handled in webview state
     void vscode.window.showInformationMessage(
-      vscode.l10n.t("Toggled favorite: {0}", branchName),
+      t("Toggled favorite: {0}", branchName),
     );
     return { success: true };
   });
@@ -2809,8 +2783,8 @@ export async function activate(context: vscode.ExtensionContext) {
         const scriptResult = await runSetupScript(setupScript, worktreePath);
         if (!scriptResult.ok) {
           scriptError = scriptResult.started
-            ? scriptResult.output || vscode.l10n.t("The setup script failed.")
-            : vscode.l10n.t("Could not run {0}.", setupScript);
+            ? scriptResult.output || t("The setup script failed.")
+            : t("Could not run {0}.", setupScript);
         }
       }
 
@@ -2878,7 +2852,7 @@ export async function activate(context: vscode.ExtensionContext) {
     if (wt?.isMain) {
       return {
         success: false,
-        error: vscode.l10n.t("Cannot delete the main worktree"),
+        error: t("Cannot delete the main worktree"),
       };
     }
     try {
@@ -2942,13 +2916,10 @@ export async function activate(context: vscode.ExtensionContext) {
 
     // behavior === "ask"
     const worktreeName = worktreePath.split("/").pop() || worktreePath;
-    const newWindow = vscode.l10n.t("New Window");
-    const thisWindow = vscode.l10n.t("This Window");
+    const newWindow = t("New Window");
+    const thisWindow = t("This Window");
     const result = await vscode.window.showInformationMessage(
-      vscode.l10n.t(
-        "Where would you like to open the project '{0}'?",
-        worktreeName,
-      ),
+      t("Where would you like to open the project '{0}'?", worktreeName),
       { modal: true },
       newWindow,
       thisWindow,
@@ -3007,7 +2978,7 @@ export async function activate(context: vscode.ExtensionContext) {
       canSelectFiles: false,
       canSelectFolders: true,
       canSelectMany: false,
-      openLabel: vscode.l10n.t("Select"),
+      openLabel: t("Select"),
       defaultUri: defaultUri ? vscode.Uri.file(defaultUri) : undefined,
     });
     if (uri?.[0]) {

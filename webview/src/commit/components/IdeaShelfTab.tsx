@@ -241,9 +241,9 @@ function formatDate(isoDate: string): string {
   const diffHr = Math.floor(diffMs / 3600000);
   const diffDay = Math.floor(diffHr / 24);
 
-  if (diffHr < 1) return "just now";
-  if (diffHr < 24) return `${diffHr}h ago`;
-  if (diffDay < 7) return `${diffDay}d ago`;
+  if (diffHr < 1) return t("commit.time.justNow");
+  if (diffHr < 24) return t("commit.time.hoursAgo", { count: diffHr });
+  if (diffDay < 7) return t("commit.time.daysAgo", { count: diffDay });
 
   const d = date.getDate();
   const m = date.getMonth() + 1;
