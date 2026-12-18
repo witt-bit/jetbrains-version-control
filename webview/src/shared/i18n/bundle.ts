@@ -17,14 +17,13 @@ type JsonModule = LocaleDict | { default: LocaleDict };
 export function allDictionaries(): Record<string, LocaleDict> {
   const out: Record<string, LocaleDict> = {};
   for (const [path, module] of Object.entries(files)) {
-    const match = path.match(/([^/]+)\.json$/);
-    if (!match) continue;
     const mod = module as JsonModule;
     const dict =
       mod && typeof mod === "object" && "default" in mod
         ? (mod.default as LocaleDict)
         : (mod as LocaleDict);
-    out[match[1]] = dict;
+    const locale = path.slice(path.lastIndexOf("/") + 1, -".json".length);
+    out[locale] = dict;
   }
   return out;
 }

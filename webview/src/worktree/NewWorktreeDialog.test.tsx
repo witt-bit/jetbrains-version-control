@@ -420,4 +420,118 @@ describe("NewWorktreeDialog", () => {
     render(<NewWorktreeDialog onClose={vi.fn()} />);
     expect(screen.getByText("Loading...")).toBeTruthy();
   });
+
+  it("falls back to the root when reading the remembered location throws", async () => {
+    const originalGet = localStorage.getItem;
+    vi.stubGlobal("localStorage", {
+      getItem: () => {
+        throw new Error("denied");
+      },
+      setItem: () => {
+        throw new Error("denied");
+      },
+      removeItem: () => {},
+      clear: () => {},
+    });
+    await open();
+    expect(textInputs()[2].value).toBe(ROOT);
+    vi.stubGlobal("localStorage", {
+      getItem: originalGet,
+      setItem: () => {
+        throw new Error("denied");
+      },
+      removeItem: () => {},
+      clear: () => {},
+    });
+  });
+
+  it("picks a folder and remembers it, tolerating storage failures", async () => {
+    mockRequest.mockImplementation((command: string) => {
+      if (command === "getBranches") return Promise.resolve([]);
+      if (command === "getTags") return Promise.resolve([]);
+      if (command === "getWorkspaceRoot")
+        return Promise.resolve({ root: ROOT });
+      if (command === "getWorktrees") return Promise.resolve({ data: [] });
+      if (command === "pickFolder")
+        return Promise.resolve({ success: true, path: "/new/place" });
+      return Promise.resolve(undefined);
+    });
+    await open();
+    fireEvent.click(screen.getByTitle("Browse..."));
+    await waitFor(() => expect(textInputs()[2].value).toBe("/new/place"));
+
+    vi.stubGlobal("localStorage", {
+      getItem: () => null,
+      setItem: () => {
+        throw new Error("denied");
+      },
+      removeItem: () => {},
+      clear: () => {},
+    });
+    mockRequest.mockImplementation((command: string) => {
+      if (command === "getBranches") return Promise.resolve([]);
+      if (command === "getTags") return Promise.resolve([]);
+      if (command === "getWorkspaceRoot")
+        return Promise.resolve({ root: ROOT });
+      if (command === "getWorktrees") return Promise.resolve({ data: [] });
+      if (command === "pickFolder")
+        return Promise.resolve({ success: true, path: "/new/place" });
+      return Promise.resolve(undefined);
+    });
+    cleanup();
+    await open();
+    fireEvent.click(screen.getByTitle("Browse..."));
+    await waitFor(() => expect(textInputs()[2].value).toBe("/new/place"));
+  });
+
+  it("toggles the setup section, script checkbox and tolerates include errors", async () => {
+    mockRequest.mockImplementation((command: string) => {
+      if (command === "getBranches") return Promise.resolve([]);
+      if (command === "getTags") return Promise.resolve([]);
+      if (command === "getWorkspaceRoot")
+        return Promise.resolve({ root: ROOT });
+      if (command === "getWorktrees") return Promise.resolve({ data: [] });
+      if (command === "getWorktreeIncludeState")
+        return Promise.reject(new Error("no include"));
+      if (command === "openWorktreeIncludeFile")
+        return Promise.reject(new Error("cannot edit"));
+      return Promise.resolve(undefined);
+    });
+    await open();
+    const header = screen.getByText(/Copy local project setup/);
+    fireEvent.click(header);
+    await waitFor(() =>
+      expect(screen.getByText(/1 of 2 settings on/)).toBeTruthy(),
+    );
+    fireEvent.click(screen.getByText("Edit"));
+    await waitFor(() => expect(screen.getByText("cannot edit")).toBeTruthy());
+
+    const checkboxes = Array.from(
+      document.querySelectorAll(".worktree-setup-option input"),
+    ) as HTMLInputElement[];
+    fireEvent.click(checkboxes[1]);
+    expect(checkboxes[1].checked).toBe(true);
+    fireEvent.click(checkboxes[1]);
+    expect(checkboxes[1].checked).toBe(false);
+
+    fireEvent.click(header);
+    expect(screen.queryByText("Edit")).toBeNull();
+  });
+
+  it("updates the location text and the new branch toggle", async () => {
+    await open();
+    fireEvent.change(textInputs()[2], { target: { value: "/typed" } });
+    expect(textInputs()[2].value).toBe("/typed");
+    const checkboxes = Array.from(
+      document.querySelectorAll(".worktree-dialog-checkbox-label input"),
+    ) as HTMLInputElement[];
+    fireEvent.click(checkboxes[0]);
+    expect(checkboxes[0].checked).toBe(true);
+  });
+
+  it("ignores a create attempt when fields are missing", async () => {
+    await open();
+    fireEvent.click(createButton());
+    expect(commands("createWorktree")).toHaveLength(0);
+  });
 });

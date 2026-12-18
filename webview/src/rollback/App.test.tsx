@@ -132,4 +132,41 @@ describe("RollbackApp", () => {
     });
     expect(screen.getByText("1 file")).toBeTruthy();
   });
+
+  it("rechecks a file and a directory after unchecking", () => {
+    render(<RollbackApp />);
+    const boxes = checkboxes();
+    fireEvent.click(boxes[1]);
+    expect(boxes[1].checked).toBe(false);
+    fireEvent.click(boxes[1]);
+    expect(boxes[1].checked).toBe(true);
+
+    fireEvent.click(boxes[0]);
+    expect(boxes[1].checked).toBe(false);
+    fireEvent.click(boxes[0]);
+    expect(boxes[1].checked).toBe(true);
+  });
+
+  it("toggles a file from its row and collapses a directory", () => {
+    render(<RollbackApp />);
+    const row = screen.getByText("app.ts");
+    fireEvent.click(row);
+    expect(checkboxes()[1].checked).toBe(false);
+    fireEvent.click(row);
+    expect(checkboxes()[1].checked).toBe(true);
+    const srcRow = screen.getByText("src");
+    fireEvent.click(srcRow);
+    expect(screen.queryByText("app.ts")).toBeNull();
+  });
+
+  it("switches back from the flat list to the tree view", () => {
+    render(<RollbackApp />);
+    fireEvent.click(screen.getByTitle("Flat List"));
+    fireEvent.click(screen.getByTitle("Tree View"));
+    expect(
+      document
+        .querySelector(".rollback-view-toggle .active")
+        ?.getAttribute("title"),
+    ).toBe("Tree View");
+  });
 });

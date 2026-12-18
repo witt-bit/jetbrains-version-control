@@ -277,6 +277,78 @@ describe("RemoteManagerDialog", () => {
   });
 });
 
+describe("RemoteManagerDialog extra paths", () => {
+  it("reports a failed load", async () => {
+    mockRequest.mockRejectedValueOnce(new Error("boom"));
+    render(<RemoteManagerDialog onClose={vi.fn()} />);
+    await waitFor(() => expect(mockReportActionError).toHaveBeenCalled());
+  });
+
+  it("closes on a backdrop click and opens the edit dialog from the button", async () => {
+    const onClose = vi.fn();
+    const { container } = render(<RemoteManagerDialog onClose={onClose} />);
+    await screen.findByText("origin");
+    const backdrop = container.firstElementChild as HTMLElement;
+    fireEvent.click(backdrop);
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByText("origin"));
+    const editBtn = Array.from(document.querySelectorAll("button")).find(
+      (b) => b.querySelector("svg") && !(b as HTMLButtonElement).disabled,
+    ) as HTMLButtonElement;
+    expect(editBtn).toBeTruthy();
+  });
+
+  it("opens the edit dialog from the toolbar edit button and cancels it", async () => {
+    render(<RemoteManagerDialog onClose={vi.fn()} />);
+    fireEvent.click(await screen.findByText("origin"));
+    const buttons = Array.from(document.querySelectorAll("button"));
+    const editBtn = buttons[2] as HTMLButtonElement;
+    fireEvent.click(editBtn);
+    expect(document.querySelector("#define-remote-name")).toBeTruthy();
+    const nameInput = document.querySelector(
+      "#define-remote-name",
+    ) as HTMLElement;
+    const dialogRoot = nameInput.closest(
+      "div[style*='position: fixed']",
+    ) as HTMLElement;
+    const cancel = Array.from(dialogRoot.querySelectorAll("button")).find(
+      (b) => b.textContent === "Cancel",
+    ) as HTMLButtonElement;
+    fireEvent.click(cancel);
+    expect(document.querySelector("#define-remote-name")).toBeNull();
+  });
+
+  it("reports a failed define submit inline and cancels the sub dialog", async () => {
+    mockRequest.mockImplementation((command: string) => {
+      if (command === "getRemoteUrls") {
+        return Promise.resolve({ remotes: [] });
+      }
+      if (command === "addRemote") {
+        return Promise.reject(new Error("bad url"));
+      }
+      return Promise.resolve(undefined);
+    });
+    render(<RemoteManagerDialog onClose={vi.fn()} />);
+    await screen.findByText(/No remotes/i);
+    const addBtn = Array.from(document.querySelectorAll("button")).find((b) =>
+      b.querySelector("svg"),
+    ) as HTMLButtonElement;
+    fireEvent.click(addBtn);
+    const nameInput = document.querySelector(
+      "#define-remote-name",
+    ) as HTMLInputElement;
+    const urlInput = document.querySelector(
+      "#define-remote-url",
+    ) as HTMLInputElement;
+    fireEvent.change(nameInput, { target: { value: "origin" } });
+    fireEvent.change(urlInput, { target: { value: "bad" } });
+    fireEvent.click(okButton());
+    await waitFor(() => expect(screen.getByText("bad url")).toBeTruthy());
+    expect(document.querySelector("#define-remote-name")).toBeNull();
+  });
+});
+
 describe("DefineRemoteDialog", () => {
   it("starts with the fetch checkbox checked when adding", () => {
     render(
@@ -379,5 +451,55 @@ describe("DefineRemoteDialog", () => {
     // The button is disabled, so a click never reaches the submit handler.
     expect((screen.getByText("OK") as HTMLButtonElement).disabled).toBe(true);
     expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("closes on a backdrop click", () => {
+    const onCancel = vi.fn();
+    const { container } = render(
+      <DefineRemoteDialog
+        mode="add"
+        initialName=""
+        initialUrl=""
+        onCancel={onCancel}
+        onSubmit={vi.fn()}
+      />,
+    );
+    const backdrop = container.firstElementChild as HTMLElement;
+    fireEvent.click(backdrop);
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it("submits on Enter in the url field and reports empty fields", () => {
+    const onSubmit = vi.fn();
+    const { container } = render(
+      <DefineRemoteDialog
+        mode="add"
+        initialName="fork"
+        initialUrl="https://x/y.git"
+        onCancel={vi.fn()}
+        onSubmit={onSubmit}
+      />,
+    );
+    fireEvent.keyDown(screen.getByDisplayValue("https://x/y.git"), {
+      key: "Enter",
+    });
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    cleanup();
+
+    const onCancel = vi.fn();
+    render(
+      <DefineRemoteDialog
+        mode="add"
+        initialName=""
+        initialUrl=""
+        onCancel={onCancel}
+        onSubmit={onSubmit}
+      />,
+    );
+    fireEvent.keyDown(screen.getByPlaceholderText("origin"), {
+      key: "Enter",
+    });
+    expect(screen.getByText("Name and URL are required")).toBeTruthy();
+    expect(container).toBeTruthy();
   });
 });

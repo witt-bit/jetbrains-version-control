@@ -1,4 +1,10 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../shared/bridge", () => ({
@@ -58,6 +64,12 @@ beforeEach(() => {
   vi.stubGlobal(
     "ResizeObserver",
     class {
+      static instances: Array<{ cb: (e: unknown[]) => void }> = [];
+      cb: (e: unknown[]) => void;
+      constructor(cb: (e: unknown[]) => void) {
+        this.cb = cb;
+        ResizeObserver.instances.push(this);
+      }
       observe() {}
       unobserve() {}
       disconnect() {}
@@ -104,5 +116,30 @@ describe("GitGraphPanel", () => {
   it("observes the container size", () => {
     render(<GitGraphPanel />);
     expect(screen.getByTestId("commit-list")).toBeTruthy();
+  });
+
+  it("updates the container height from resize observer entries", () => {
+    render(<GitGraphPanel />);
+    const Observer = (
+      globalThis as unknown as {
+        ResizeObserver: { instances: Array<{ cb: (e: unknown[]) => void }> };
+      }
+    ).ResizeObserver;
+    const last = Observer.instances[Observer.instances.length - 1];
+    act(() => {
+      last.cb([{ contentRect: { height: 400 } }]);
+    });
+    expect(screen.getByTestId("graph-svg").dataset.height).toBe("400");
+    act(() => {
+      last.cb([{ contentRect: { height: 10 } }]);
+    });
+    expect(screen.getByTestId("graph-svg").dataset.height).toBe("10");
+  });
+
+  it("clamps the graph height to zero when the header is taller", () => {
+    render(<GitGraphPanel />);
+    fireEvent.click(screen.getByText("header"));
+    const height = Number(screen.getByTestId("graph-svg").dataset.height);
+    expect(height).toBeGreaterThanOrEqual(0);
   });
 });

@@ -286,4 +286,185 @@ describe("GitGraphSvg", () => {
     );
     expect(svg(container).getAttribute("aria-hidden")).toBe("true");
   });
+
+  it("draws diagonal lines when lanes change over multiple rows", () => {
+    const commits = [
+      commit("a", ["c"]),
+      commit("b", ["d"]),
+      commit("c", []),
+      commit("d", []),
+    ];
+    usePanelStore.setState({
+      commits: commits as never,
+      visibleCommits: commits as never,
+      graphLayout: {
+        a: {
+          column: 0,
+          color: 0,
+          lines: [
+            { fromColumn: 0, toColumn: 1, toCommit: "c", type: "branch" },
+          ],
+        },
+        b: {
+          column: 1,
+          color: 1,
+          lines: [{ fromColumn: 1, toColumn: 0, toCommit: "d", type: "merge" }],
+        },
+        c: lane(1, "c", 1),
+        d: lane(0, "d"),
+      },
+    });
+    const { container } = render(
+      <GitGraphSvg maxColumn={1} scrollTop={0} height={300} />,
+    );
+    const paths = Array.from(container.querySelectorAll("path")).map((p) =>
+      p.getAttribute("d"),
+    );
+    expect(paths).toContain("M 11 14 L 21 42 L 21 70");
+    expect(paths).toContain("M 21 42 L 21 70 L 11 98");
+  });
+
+  it("draws a short diagonal when there is not enough vertical space", () => {
+    const commits = [commit("a", ["b"]), commit("b", [])];
+    usePanelStore.setState({
+      commits: commits as never,
+      visibleCommits: commits as never,
+      graphLayout: {
+        a: {
+          column: 0,
+          color: 0,
+          lines: [
+            {
+              fromColumn: 0,
+              toColumn: 1,
+              toCommit: "b",
+              type: "branch",
+            },
+          ],
+        },
+        b: lane(1, "b"),
+      },
+    });
+    const { container } = render(
+      <GitGraphSvg maxColumn={1} scrollTop={0} height={300} />,
+    );
+    const paths = Array.from(container.querySelectorAll("path")).map((p) =>
+      p.getAttribute("d"),
+    );
+    expect(paths.some((d) => d === "M 11 14 L 21 42")).toBe(true);
+  });
+
+  it("draws a stub for a hidden non-straight parent", () => {
+    usePanelStore.setState({
+      commits: [commit("a")] as never,
+      visibleCommits: [commit("a")] as never,
+      graphLayout: {
+        a: {
+          column: 0,
+          color: 0,
+          lines: [
+            {
+              fromColumn: 0,
+              toColumn: 2,
+              toCommit: "gone",
+              type: "branch",
+            },
+          ],
+        },
+      },
+    });
+    const { container } = render(
+      <GitGraphSvg maxColumn={2} scrollTop={0} height={300} />,
+    );
+    const paths = Array.from(container.querySelectorAll("path")).map((p) =>
+      p.getAttribute("d"),
+    );
+    expect(paths.some((d) => d?.startsWith("M 11 14 L 16 "))).toBe(true);
+  });
+
+  it("treats a cyclic hidden parent chain as a stub", () => {
+    usePanelStore.setState({
+      commits: [commit("a")] as never,
+      visibleCommits: [commit("a")] as never,
+      graphLayout: {
+        a: lane(0, "x"),
+        x: lane(0, "y"),
+        y: lane(0, "x"),
+      },
+    });
+    const { container } = render(
+      <GitGraphSvg maxColumn={0} scrollTop={0} height={300} />,
+    );
+    expect(container.querySelectorAll(".graph-line-group")).toHaveLength(1);
+  });
+
+  it("does not collapse chains with merges, refs, missing parents or lane changes", () => {
+    const base = () => [
+      commit("head", ["a"]),
+      commit("a", ["b"]),
+      commit("b", ["tail"]),
+      commit("tail", []),
+    ];
+    const lanes = () => ({
+      head: lane(0, "a"),
+      a: lane(0, "b"),
+      b: lane(0, "tail"),
+      tail: lane(0, "tail"),
+    });
+    const renderChain = (
+      commits: ReturnType<typeof base>,
+      layout: Record<string, unknown>,
+    ) => {
+      usePanelStore.setState({
+        commits: commits as never,
+        visibleCommits: commits as never,
+        graphLayout: layout as never,
+      });
+      const r = render(
+        <GitGraphSvg maxColumn={1} scrollTop={0} height={400} />,
+      );
+      const count = r.container.querySelectorAll(
+        ".graph-sequence-line.interactive",
+      ).length;
+      cleanup();
+      return count;
+    };
+
+    // Two children on the same parent break the chain.
+    expect(
+      renderChain([commit("head2", ["a"]), ...base()], {
+        head2: lane(1, "a", 1),
+        ...lanes(),
+      }),
+    ).toBe(0);
+
+    // A ref on an intermediate breaks the chain.
+    const withRef = base().map((c) =>
+      c.hash === "a" ? { ...c, refs: [{ type: "branch", name: "x" }] } : c,
+    );
+    expect(renderChain(withRef, lanes())).toBe(0);
+
+    // A parent missing from the loaded commits.
+    expect(
+      renderChain([commit("head", ["a"]), commit("a", ["gone"])], {
+        head: lane(0, "a"),
+        a: lane(0, "gone"),
+      }),
+    ).toBe(0);
+
+    // A lane missing from the layout.
+    const noLane = lanes();
+    delete (noLane as Record<string, unknown>).a;
+    expect(renderChain(base(), noLane)).toBe(0);
+
+    // Column change in the middle of the chain.
+    const colChange = lanes();
+    colChange.a = lane(1, "b", 0);
+    expect(renderChain(base(), colChange)).toBe(0);
+
+    // Color change in the middle of the chain.
+    const colorChange = lanes();
+    colorChange.a = lane(0, "b", 1);
+    expect(renderChain(base(), colorChange)).toBe(0);
+  });
 });

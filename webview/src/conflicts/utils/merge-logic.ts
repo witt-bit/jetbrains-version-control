@@ -135,44 +135,17 @@ export function parseMergeBlocks(
     const lLines = region.aContent || [];
     const rLines = region.bContent || [];
 
-    // Determine the specific state
-    let state: MergeState = "conflict";
-
-    const leftChanged = JSON.stringify(bLines) !== JSON.stringify(lLines);
-    const rightChanged = JSON.stringify(bLines) !== JSON.stringify(rLines);
+    // An unstable region means both sides changed the base. If they made the
+    // same change it is already resolved; otherwise it is a conflict.
     const bothChangedSame =
-      leftChanged &&
-      rightChanged &&
-      JSON.stringify(lLines) === JSON.stringify(rLines);
+      JSON.stringify(lLines) === JSON.stringify(rLines) &&
+      JSON.stringify(lLines) !== JSON.stringify(bLines);
+    const state: MergeState = bothChangedSame ? "modified_both" : "conflict";
 
-    if (bothChangedSame) {
-      state = "modified_both";
-    } else if (leftChanged && !rightChanged) {
-      state = "modified_left";
-    } else if (!leftChanged && rightChanged) {
-      state = "modified_right";
-    } else if (leftChanged && rightChanged) {
-      state = "conflict";
-    } else {
-      // Fallback, should theoretically be stable if none changed
-      state = "equal";
-    }
-
-    // Default result lines for non-conflict is the changed side;
-    // For conflict, start with base content so the center column is not empty.
-    let defaultResultLines: string[] = [...bLines];
-    let implicitlyResolved = false;
-
-    if (state === "modified_left") {
-      defaultResultLines = [...lLines];
-      implicitlyResolved = true;
-    } else if (state === "modified_right") {
-      defaultResultLines = [...rLines];
-      implicitlyResolved = true;
-    } else if (state === "modified_both") {
-      defaultResultLines = [...lLines]; // either is fine
-      implicitlyResolved = true;
-    }
+    // Default result lines: the agreed change for modified_both, or the base
+    // content for conflicts so the center column is not empty.
+    const defaultResultLines = [...(bothChangedSame ? lLines : bLines)];
+    const implicitlyResolved = bothChangedSame;
 
     const block: MergeBlock = {
       id: generateBlockId(index, state),

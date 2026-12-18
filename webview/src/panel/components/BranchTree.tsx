@@ -1843,8 +1843,6 @@ function BranchContextMenu({
     items.push({ label: t("panel.menu.push"), action: handlePush });
   }
 
-  if (items.length === 0) return null;
-
   return (
     <div
       ref={menuRef}

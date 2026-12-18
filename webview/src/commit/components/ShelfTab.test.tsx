@@ -106,4 +106,32 @@ describe("ShelfTab", () => {
     ]);
     expect(await screen.findByText(/2h ago/)).toBeTruthy();
   });
+
+  it("formats older and missing dates", async () => {
+    const old = new Date(Date.now() - 30 * 24 * 3600 * 1000).toISOString();
+    const daysAgo = new Date(Date.now() - 3 * 24 * 3600 * 1000).toISOString();
+    setup([
+      entry("s1", { date: old }),
+      entry("s2", { date: daysAgo }),
+      entry("s3", { date: "" }),
+    ]);
+    expect(await screen.findByText(/3d ago/)).toBeTruthy();
+    expect(screen.getByText(/\d+\/\d+\/\d+ \d+:\d+/)).toBeTruthy();
+  });
+
+  it("closes the shelf and file context menus", async () => {
+    setup([entry("s1")]);
+    const row = (await screen.findByText("Work in progress")).parentElement;
+    if (!row) throw new Error("row missing");
+    fireEvent.contextMenu(row);
+    expect(document.querySelectorAll(".jgc-context-menu")).toHaveLength(1);
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(document.querySelectorAll(".jgc-context-menu")).toHaveLength(0);
+
+    fireEvent.click(row);
+    fireEvent.contextMenu(screen.getByText("app.ts"));
+    expect(document.querySelectorAll(".jgc-context-menu")).toHaveLength(1);
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(document.querySelectorAll(".jgc-context-menu")).toHaveLength(0);
+  });
 });

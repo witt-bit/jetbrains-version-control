@@ -266,4 +266,122 @@ describe("Toolbar", () => {
     render(<Toolbar />);
     expect(screen.queryByText("History:")).toBeNull();
   });
+
+  it("clears the date filter from the active filter button", () => {
+    usePanelStore.setState({
+      filter: {
+        searchQuery: "",
+        branch: "",
+        author: "",
+        dateRange: "today",
+        file: "",
+      },
+    });
+    render(<Toolbar />);
+    const clear = screen.getByText("Date: Today").parentElement
+      ?.lastElementChild as HTMLElement;
+    fireEvent.mouseEnter(clear);
+    fireEvent.mouseLeave(clear);
+    fireEvent.click(clear);
+    expect(usePanelStore.getState().filter.dateRange).toBe("");
+  });
+
+  it("closes the user and date dropdowns on Escape", () => {
+    render(<Toolbar />);
+    fireEvent.click(screen.getByText("User"));
+    fireEvent.keyDown(screen.getByPlaceholderText("Select user..."), {
+      key: "Escape",
+    });
+    expect(screen.queryByPlaceholderText("Select user...")).toBeNull();
+
+    fireEvent.click(screen.getByText("Date"));
+    fireEvent.keyDown(screen.getByPlaceholderText("Select date range..."), {
+      key: "Escape",
+    });
+    expect(screen.queryByPlaceholderText("Select date range...")).toBeNull();
+  });
+
+  it("closes a dropdown on outside scroll and window blur", () => {
+    render(<Toolbar />);
+    fireEvent.click(screen.getByText("Branch"));
+    fireEvent.scroll(document.body);
+    expect(screen.queryByPlaceholderText("Select branch...")).toBeNull();
+
+    fireEvent.click(screen.getByText("Branch"));
+    fireEvent.blur(window);
+    expect(screen.queryByPlaceholderText("Select branch...")).toBeNull();
+  });
+
+  it("styles the search input on hover, focus and blur", () => {
+    render(<Toolbar />);
+    const input = searchInput();
+    fireEvent.mouseEnter(input);
+    fireEvent.mouseLeave(input);
+    fireEvent.focus(input);
+    fireEvent.mouseLeave(input);
+    fireEvent.blur(input);
+    expect(input.style.borderColor).toBeTruthy();
+  });
+
+  it("clears the search box and handles its hover", () => {
+    render(<Toolbar />);
+    fireEvent.change(searchInput(), { target: { value: "fix" } });
+    const clear = searchInput().parentElement?.lastElementChild as HTMLElement;
+    fireEvent.mouseEnter(clear);
+    fireEvent.mouseLeave(clear);
+    fireEvent.click(clear);
+    act(() => {
+      vi.advanceTimersByTime(300);
+    });
+    expect(usePanelStore.getState().filter.searchQuery).toBe("");
+  });
+
+  it("handles hover on the view options button and its rows", () => {
+    render(<Toolbar />);
+    const eye = document.querySelectorAll("button")[0] as HTMLElement;
+    fireEvent.mouseEnter(eye);
+    fireEvent.mouseLeave(eye);
+    fireEvent.click(eye);
+    const row = screen.getByText("Author").parentElement as HTMLElement;
+    fireEvent.mouseEnter(row);
+    fireEvent.mouseLeave(row);
+    expect(screen.getByText("Columns")).toBeTruthy();
+  });
+
+  it("closes the view options menu on an outside click", () => {
+    render(<Toolbar />);
+    fireEvent.click(document.querySelectorAll("button")[0]);
+    fireEvent.mouseDown(document.body);
+    expect(screen.queryByText("Columns")).toBeNull();
+  });
+
+  it("handles hover on the file chip close button", () => {
+    usePanelStore.setState({
+      filter: {
+        searchQuery: "",
+        branch: "",
+        author: "",
+        dateRange: "",
+        file: "src/app.ts",
+      },
+    });
+    render(<Toolbar />);
+    const chip = screen.getByText("History:").parentElement as HTMLElement;
+    const close = chip.lastElementChild as HTMLElement;
+    fireEvent.mouseEnter(close);
+    fireEvent.mouseLeave(close);
+    expect(close.style.opacity).toBe("0.5");
+  });
+
+  it("handles hover on dropdown items and input blur", () => {
+    render(<Toolbar />);
+    fireEvent.click(screen.getByText("Branch"));
+    const input = screen.getByPlaceholderText("Select branch...");
+    fireEvent.focus(input);
+    fireEvent.blur(input);
+    const item = screen.getByText("main");
+    fireEvent.mouseEnter(item);
+    fireEvent.mouseLeave(item);
+    expect(item.style.background).toBe("transparent");
+  });
 });

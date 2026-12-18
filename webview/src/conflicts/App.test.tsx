@@ -27,14 +27,30 @@ vi.mock("../shared/components/FileTree", () => ({
     selectedFiles,
     onFileClick,
     onFileDoubleClick,
+    onToggle,
+    renderExtraColumns,
+    statusColorOverride,
   }: {
     files: Array<{ newPath: string; oldPath: string }>;
     viewMode: string;
     selectedFiles: string[];
     onFileClick: (e: React.MouseEvent, f: unknown) => void;
     onFileDoubleClick?: (f: unknown) => void;
+    onToggle?: (key: string) => void;
+    renderExtraColumns?: (f: unknown) => React.ReactNode;
+    statusColorOverride?: (f: unknown) => string;
   }) => (
     <div data-testid="tree" data-mode={viewMode}>
+      <button
+        type="button"
+        data-testid="toggle"
+        onClick={() => onToggle?.("src")}
+      >
+        toggle
+      </button>
+      <span data-testid="color">
+        {statusColorOverride?.(files[0] ?? { newPath: "" })}
+      </span>
       {files.map((f) => (
         <button
           key={f.newPath}
@@ -45,6 +61,7 @@ vi.mock("../shared/components/FileTree", () => ({
           onDoubleClick={() => onFileDoubleClick?.(f)}
         >
           {f.newPath}
+          {renderExtraColumns?.(f)}
         </button>
       ))}
     </div>
@@ -225,5 +242,38 @@ describe("ConflictsApp", () => {
     fireEvent.click(screen.getByText("Accept Yours"));
     await act(async () => {});
     expect(screen.getByText("All conflicts resolved")).toBeTruthy();
+  });
+
+  it("falls back to the generic state for an unrecognised merge message", async () => {
+    mockRequest.mockImplementation(async (command: string) => {
+      if (command === "getMergeState")
+        return { isMerging: true, mergeMsg: "custom message" };
+      if (command === "getConflictFiles") return [...FILES];
+      return undefined;
+    });
+    await ready();
+    expect(screen.getByText("Merge in progress")).toBeTruthy();
+  });
+
+  it("selects a single file when Shift+clicking without an anchor", async () => {
+    await ready();
+    fireEvent.click(screen.getByTestId("f-c.ts"), { shiftKey: true });
+    expect(selected()).toEqual(["f-c.ts"]);
+  });
+
+  it("falls back to a single selection when the anchor is gone", async () => {
+    await ready();
+    fireEvent.click(screen.getByTestId("f-c.ts"));
+    fireEvent.click(screen.getByText("Accept Yours"));
+    await act(async () => {});
+    fireEvent.click(screen.getByTestId("f-src/a.ts"), { shiftKey: true });
+    expect(selected()).toEqual(["f-src/a.ts"]);
+  });
+
+  it("toggles a tree node and renders the extra columns", async () => {
+    await ready();
+    fireEvent.click(screen.getByTestId("toggle"));
+    expect(screen.getByTestId("color").textContent).toBe("red");
+    expect(screen.getAllByText("Conflicts").length).toBeGreaterThan(0);
   });
 });

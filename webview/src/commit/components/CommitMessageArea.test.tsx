@@ -267,4 +267,80 @@ describe("CommitMessageArea", () => {
     expect(area.style.height).not.toBe("400px");
     expect(storage.has("jgc.commitMessageAreaHeight")).toBe(false);
   });
+
+  it("ignores the commit shortcut when nothing can be committed", () => {
+    render(<CommitMessageArea />);
+    fireEvent.keyDown(textarea(), { key: "Enter", ctrlKey: true });
+    expect(storeActions.commit).not.toHaveBeenCalled();
+  });
+
+  it("closes the history dropdown on a second click on the history button", async () => {
+    mockRequest.mockResolvedValueOnce(["feat: a"]);
+    render(<CommitMessageArea />);
+    const history = document.querySelector(
+      "[style*='cursor: pointer']",
+    ) as HTMLElement;
+    fireEvent.click(history);
+    await vi.waitFor(() => expect(screen.getByText("feat: a")).toBeTruthy());
+    fireEvent.click(history);
+    expect(screen.queryByText("feat: a")).toBeNull();
+  });
+
+  it("closes the history dropdown when clicking outside", async () => {
+    mockRequest.mockResolvedValueOnce(["feat: a"]);
+    render(<CommitMessageArea />);
+    fireEvent.click(
+      document.querySelector("[style*='cursor: pointer']") as HTMLElement,
+    );
+    await vi.waitFor(() => expect(screen.getByText("feat: a")).toBeTruthy());
+    await new Promise((r) => setTimeout(r, 10));
+    fireEvent.mouseDown(document.body);
+    expect(screen.queryByText("feat: a")).toBeNull();
+  });
+
+  it("keeps the history dropdown open when clicking inside it", async () => {
+    mockRequest.mockResolvedValueOnce(["feat: a"]);
+    render(<CommitMessageArea />);
+    const history = document.querySelector(
+      "[style*='cursor: pointer']",
+    ) as HTMLElement;
+    fireEvent.click(history);
+    await vi.waitFor(() => expect(screen.getByText("feat: a")).toBeTruthy());
+    await new Promise((r) => setTimeout(r, 10));
+    fireEvent.mouseDown(history);
+    fireEvent.mouseDown(screen.getByText("feat: a"));
+    expect(screen.getByText("feat: a")).toBeTruthy();
+  });
+
+  it("highlights the history button and its entries on hover", async () => {
+    mockRequest.mockResolvedValueOnce(["feat: a"]);
+    render(<CommitMessageArea />);
+    const history = document.querySelector(
+      "[style*='cursor: pointer']",
+    ) as HTMLElement;
+    fireEvent.mouseEnter(history);
+    expect(history.style.opacity).toBe("1");
+    fireEvent.mouseLeave(history);
+    expect(history.style.opacity).toBe("0.6");
+    fireEvent.mouseDown(history);
+    expect(history.style.background).toContain("toolbar-activeBackground");
+    fireEvent.mouseUp(history);
+    expect(history.style.background).toBe("transparent");
+
+    fireEvent.click(history);
+    await vi.waitFor(() => expect(screen.getByText("feat: a")).toBeTruthy());
+    const entry = screen.getByText("feat: a");
+    fireEvent.mouseEnter(entry);
+    expect(entry.style.background).toContain("list-hoverBackground");
+    fireEvent.mouseLeave(entry);
+    expect(entry.style.background).toBe("transparent");
+  });
+
+  it("ignores a pointer up on the resizer without a drag", () => {
+    render(<CommitMessageArea />);
+    fireEvent.pointerUp(
+      document.querySelector(".commit-message-resizer") as HTMLElement,
+    );
+    expect(storage.has("jgc.commitMessageAreaHeight")).toBe(false);
+  });
 });

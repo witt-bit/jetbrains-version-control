@@ -97,6 +97,20 @@ describe("parseMergeBlocks", () => {
     expect(right).toEqual(["a", "R", "c", ""]);
   });
 
+  it("splits a one-sided addition into a conflict with an empty left", () => {
+    const blocks = parseMergeBlocks("a\nb\n", "a\n", "a\nb\nc\n");
+    const conflict = blocks.find((b) => b.state === "conflict");
+    expect(conflict?.leftLines).toEqual([]);
+    expect(conflict?.rightLines).toEqual(["b", "c"]);
+  });
+
+  it("splits a one-sided deletion into a conflict with an empty right", () => {
+    const blocks = parseMergeBlocks("a\nb\n", "a\nb\nc\n", "a\n");
+    const conflict = blocks.find((b) => b.state === "conflict");
+    expect(conflict?.leftLines).toEqual(["b", "c"]);
+    expect(conflict?.rightLines).toEqual([]);
+  });
+
   it("handles empty inputs without throwing", () => {
     expect(parseMergeBlocks("", "", "")).toHaveLength(1);
     const blocks = parseMergeBlocks("", "left\n", "right\n");

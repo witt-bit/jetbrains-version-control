@@ -119,4 +119,43 @@ describe("IdeaShelfTab", () => {
     fireEvent.contextMenu(screen.getByText("app.ts"));
     expect(document.querySelectorAll(".jgc-context-menu")).toHaveLength(1);
   });
+
+  it("collapses an expanded shelf and formats older dates", async () => {
+    const old = new Date(Date.now() - 30 * 24 * 3600 * 1000).toISOString();
+    const hoursAgo = new Date(Date.now() - 5 * 3600 * 1000).toISOString();
+    const daysAgo = new Date(Date.now() - 3 * 24 * 3600 * 1000).toISOString();
+    setup([
+      { ...entry("s1", ["src/app.ts"]), date: old },
+      { ...entry("s2", ["a.ts"]), date: hoursAgo },
+      { ...entry("s3", ["b.ts"]), date: daysAgo },
+      { ...entry("s4", ["c.ts"]), date: "" },
+    ]);
+    expect(await screen.findByText(/5h ago/)).toBeTruthy();
+    expect(screen.getByText(/3d ago/)).toBeTruthy();
+    expect(screen.getByText(/\d+\/\d+\/\d+ \d+:\d+/)).toBeTruthy();
+
+    const rows = screen.getAllByText("My shelf");
+    const row = rows[0].parentElement;
+    if (!row) throw new Error("row missing");
+    fireEvent.click(row);
+    expect(screen.getByText("app.ts")).toBeTruthy();
+    fireEvent.click(row);
+    expect(screen.queryByText("app.ts")).toBeNull();
+  });
+
+  it("closes the shelf and file context menus", async () => {
+    setup([entry("s1", ["src/app.ts"])]);
+    const row = (await screen.findByText("My shelf")).parentElement;
+    if (!row) throw new Error("row missing");
+    fireEvent.contextMenu(row);
+    expect(document.querySelectorAll(".jgc-context-menu")).toHaveLength(1);
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(document.querySelectorAll(".jgc-context-menu")).toHaveLength(0);
+
+    fireEvent.click(row);
+    fireEvent.contextMenu(screen.getByText("app.ts"));
+    expect(document.querySelectorAll(".jgc-context-menu")).toHaveLength(1);
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(document.querySelectorAll(".jgc-context-menu")).toHaveLength(0);
+  });
 });

@@ -34,4 +34,51 @@ describe("createTextMeasurer", () => {
     expect(measure("abcd")).toBe(28);
     expect(measure("abcdef")).toBeGreaterThan(measure("abc"));
   });
+
+  it("measures text with the canvas when a 2D context is available", () => {
+    const originalAgent = navigator.userAgent;
+    const originalGetContext = HTMLCanvasElement.prototype.getContext;
+    Object.defineProperty(navigator, "userAgent", {
+      value: "Mozilla/5.0 Chrome/120",
+      configurable: true,
+    });
+    const ctx = {
+      font: "",
+      measureText: (text: string) => ({ width: text.length * 10 }),
+    };
+    HTMLCanvasElement.prototype.getContext = (() =>
+      ctx) as unknown as typeof HTMLCanvasElement.prototype.getContext;
+    try {
+      const measure = createTextMeasurer();
+      expect(ctx.font).not.toBe("");
+      expect(measure("abc")).toBe(30);
+    } finally {
+      Object.defineProperty(navigator, "userAgent", {
+        value: originalAgent,
+        configurable: true,
+      });
+      HTMLCanvasElement.prototype.getContext = originalGetContext;
+    }
+  });
+
+  it("falls back when getContext returns null", () => {
+    const originalAgent = navigator.userAgent;
+    const originalGetContext = HTMLCanvasElement.prototype.getContext;
+    Object.defineProperty(navigator, "userAgent", {
+      value: "Mozilla/5.0 Chrome/120",
+      configurable: true,
+    });
+    HTMLCanvasElement.prototype.getContext = (() =>
+      null) as unknown as typeof HTMLCanvasElement.prototype.getContext;
+    try {
+      const measure = createTextMeasurer();
+      expect(measure("abcd")).toBe(28);
+    } finally {
+      Object.defineProperty(navigator, "userAgent", {
+        value: originalAgent,
+        configurable: true,
+      });
+      HTMLCanvasElement.prototype.getContext = originalGetContext;
+    }
+  });
 });

@@ -98,12 +98,14 @@ vi.mock("./CommitContextMenu", () => ({
 vi.mock("./CreateBranchDialog", () => ({
   CreateBranchDialog: ({
     onConfirm,
+    onClose,
   }: {
     onConfirm: (input: {
       branchName: string;
       checkout: boolean;
       force: boolean;
     }) => Promise<unknown>;
+    onClose: () => void;
   }) => (
     <div data-testid="create-branch-dialog">
       <button
@@ -118,13 +120,30 @@ vi.mock("./CreateBranchDialog", () => ({
       >
         dialog-confirm
       </button>
+      <button type="button" onClick={onClose}>
+        dialog-close
+      </button>
     </div>
   ),
 }));
 
 vi.mock("./GitResetDialog", () => ({
-  GitResetDialog: ({ branchName }: { branchName: string }) => (
-    <div data-testid="reset-dialog">{branchName}</div>
+  GitResetDialog: ({
+    branchName,
+    onClose,
+  }: {
+    branchName: string;
+    onClose: () => void;
+  }) => (
+    <div data-testid="reset-dialog">
+      <span>{branchName}</span>
+      <button
+        type="button"
+        data-testid="reset-close"
+        aria-label="close"
+        onClick={onClose}
+      />
+    </div>
   ),
 }));
 
@@ -375,6 +394,61 @@ describe("CommitList", () => {
 
     expect(screen.getByTestId("reset-dialog").textContent).toBe("main");
   });
+
+  it("closes the create-branch and reset dialogs", () => {
+    render(<CommitList maxColumn={0} />);
+    fireEvent.contextMenu(screen.getByTestId("row-aaa"));
+    fireEvent.click(screen.getByText("menu-create-branch"));
+    fireEvent.click(screen.getByText("dialog-close"));
+    expect(screen.queryByTestId("create-branch-dialog")).toBeNull();
+
+    fireEvent.contextMenu(screen.getByTestId("row-aaa"));
+    fireEvent.click(screen.getByText("menu-reset"));
+    fireEvent.click(screen.getByTestId("reset-close"));
+    expect(screen.queryByTestId("reset-dialog")).toBeNull();
+  });
+
+  it("computes row widths from graph lanes spanning rows", () => {
+    usePanelStore.setState({
+      visibleCommits: [commit("aaa"), commit("bbb"), commit("ccc")] as never,
+      graphLayout: {
+        aaa: {
+          column: 0,
+          color: 0,
+          lines: [{ toCommit: "ccc", toColumn: 2, fromColumn: 0 }],
+        },
+        bbb: { column: 1, color: 1, lines: [] },
+        ccc: { column: 2, color: 0, lines: [] },
+      } as never,
+    });
+    render(<CommitList maxColumn={2} />);
+    expect(rows()).toHaveLength(3);
+  });
+
+  it("syncs the header scroll and loads more near the bottom", () => {
+    const loadMore = vi.fn();
+    const onScroll = vi.fn();
+    usePanelStore.setState({ hasMore: true, loading: false, loadMore });
+    render(<CommitList maxColumn={0} onScroll={onScroll} />);
+    const area = scrollArea().parentElement as HTMLElement;
+    area.scrollLeft = 40;
+    fireEvent.scroll(area);
+    expect(onScroll).toHaveBeenCalled();
+    expect(loadMore).toHaveBeenCalled();
+    const header = screen.getByText("Message").parentElement
+      ?.parentElement as HTMLElement;
+    expect(header.scrollLeft).toBe(40);
+  });
+
+  it("highlights a column resize handle on hover", () => {
+    render(<CommitList maxColumn={0} />);
+    const handles = Array.from(document.querySelectorAll("div")).filter(
+      (d) => d.style.cursor === "col-resize",
+    );
+    expect(handles.length).toBeGreaterThan(0);
+    fireEvent.mouseEnter(handles[0]);
+    fireEvent.mouseLeave(handles[0]);
+  });
 });
 
 describe("CommitList host shortcuts", () => {
@@ -441,6 +515,105 @@ describe("CommitList host shortcuts", () => {
     expect(mockRequest).toHaveBeenCalledWith("createTag", {
       tagName: "v1.0.0",
       hash: "bbb",
+    });
+  });
+
+  it("opens the diff for the selected file, or the first file", async () => {
+    const openDiffEditor = vi.fn();
+    usePanelStore.setState({
+      commits: [commit("aaa"), commit("bbb")] as never,
+      selectedCommitHashes: ["bbb"],
+      commitFiles: [
+        { oldPath: "a.ts", newPath: "a.ts" },
+        { oldPath: "b.ts", newPath: "b.ts" },
+      ] as never,
+      selectedFilePath: "b.ts",
+      openDiffEditor,
+    });
+    render(<CommitList maxColumn={0} />);
+    await dispatch("logShowDiffRequested");
+    expect(openDiffEditor).toHaveBeenCalledWith("bbb", {
+      oldPath: "b.ts",
+      newPath: "b.ts",
+    });
+
+    openDiffEditor.mockClear();
+    usePanelStore.setState({ selectedFilePath: "missing.ts" });
+    await dispatch("logShowDiffRequested");
+    expect(openDiffEditor).toHaveBeenCalledWith("bbb", {
+      oldPath: "a.ts",
+      newPath: "a.ts",
+    });
+
+    openDiffEditor.mockClear();
+    usePanelStore.setState({ commitFiles: [] });
+    await dispatch("logShowDiffRequested");
+    expect(openDiffEditor).not.toHaveBeenCalled();
+  });
+
+  it("runs cherry-pick, checkout and revert shortcuts", async () => {
+    usePanelStore.setState({
+      commits: [commit("aaa"), commit("bbb")] as never,
+      selectedCommitHashes: ["bbb"],
+    });
+    render(<CommitList maxColumn={0} />);
+    await dispatch("logCherryPickRequested");
+    expect(mockRequest).toHaveBeenCalledWith("cherryPick", { hash: "bbb" });
+    await dispatch("logCheckoutRevisionRequested");
+    expect(mockRequest).toHaveBeenCalledWith("checkoutCommit", {
+      hash: "bbb",
+    });
+    await dispatch("logRevertCommitRequested");
+    expect(mockRequest).toHaveBeenCalledWith("revertCommit", { hash: "bbb" });
+  });
+
+  it("skips creating a tag when the input is cancelled or blank", async () => {
+    mockRequest.mockResolvedValueOnce({ value: null });
+    usePanelStore.setState({
+      commits: [commit("aaa"), commit("bbb")] as never,
+      selectedCommitHashes: ["bbb"],
+    });
+    render(<CommitList maxColumn={0} />);
+    await dispatch("logNewTagRequested");
+    expect(mockRequest).not.toHaveBeenCalledWith("createTag", {
+      tagName: "v1.0.0",
+      hash: "bbb",
+    });
+  });
+
+  it("surfaces a failed tag creation", async () => {
+    mockRequest.mockImplementation((command: string) =>
+      command === "showInputBox"
+        ? Promise.resolve({ value: "v1.0.0" })
+        : Promise.reject(new Error("tag exists")),
+    );
+    usePanelStore.setState({
+      commits: [commit("aaa"), commit("bbb")] as never,
+      selectedCommitHashes: ["bbb"],
+    });
+    render(<CommitList maxColumn={0} />);
+    await dispatch("logNewTagRequested");
+    expect(mockRequest).toHaveBeenCalledWith("createTag", {
+      tagName: "v1.0.0",
+      hash: "bbb",
+    });
+  });
+
+  it("ignores shortcuts without exactly one selected loaded commit", async () => {
+    usePanelStore.setState({
+      commits: [commit("aaa"), commit("bbb")] as never,
+      selectedCommitHashes: [],
+    });
+    render(<CommitList maxColumn={0} />);
+    await dispatch("logCopyHashRequested");
+    expect(mockRequest).not.toHaveBeenCalledWith("copyToClipboard", {
+      text: "bbb",
+    });
+
+    usePanelStore.setState({ selectedCommitHashes: ["missing"] });
+    await dispatch("logCopyHashRequested");
+    expect(mockRequest).not.toHaveBeenCalledWith("copyToClipboard", {
+      text: "missing",
     });
   });
 

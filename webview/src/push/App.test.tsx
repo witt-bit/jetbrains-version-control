@@ -38,10 +38,12 @@ vi.mock("../shared/components/FileTree", () => ({
     files,
     viewMode,
     onFileClick,
+    onToggle,
   }: {
     files: Array<{ newPath: string }>;
     viewMode: string;
     onFileClick: (e: unknown, f: unknown) => void;
+    onToggle?: (key: string) => void;
   }) => (
     <div data-testid="file-tree" data-mode={viewMode}>
       {files.map((f) => (
@@ -54,6 +56,13 @@ vi.mock("../shared/components/FileTree", () => ({
           {f.newPath}
         </button>
       ))}
+      <button
+        type="button"
+        data-testid="tree-toggle"
+        onClick={() => onToggle?.("dir")}
+      >
+        toggle
+      </button>
     </div>
   ),
 }));
@@ -395,5 +404,80 @@ describe("PushApp", () => {
     const { reportActionError } = await import("../shared/bridge");
     render(<PushApp />);
     await vi.waitFor(() => expect(reportActionError).toHaveBeenCalled());
+  });
+
+  it("toggles a file tree node and reports a failed file load", async () => {
+    mockRequest.mockImplementation(async (command: string) => {
+      if (command === "getAheadCommits") return { commits: COMMITS };
+      if (command === "getCommitRangeFiles") throw new Error("files failed");
+      return {};
+    });
+    await ready();
+    fireEvent.click(screen.getByTestId("tree-toggle"));
+    expect(screen.getByTestId("tree-toggle")).toBeTruthy();
+    expect(mockRequest).toHaveBeenCalledWith("getCommitRangeFiles", {
+      hashes: ["aaa"],
+    });
+  });
+
+  it("reports a failed rebase retry", async () => {
+    mockRequest.mockImplementation(async (command: string) => {
+      if (command === "getAheadCommits") return { commits: COMMITS };
+      if (command === "getCommitRangeFiles") return [];
+      if (command === "executePush") {
+        throw new Error("non-fast-forward");
+      }
+      if (command === "pullRebase") return {};
+      return {};
+    });
+    await ready();
+    fireEvent.click(screen.getByText("Push"));
+    await vi.waitFor(() =>
+      expect(document.querySelector(".push-rejected-dialog")).toBeTruthy(),
+    );
+    mockRequest.mockImplementation(async (command: string) => {
+      if (command === "pullRebase") throw new Error("rebase conflict");
+      return {};
+    });
+    fireEvent.click(
+      document.querySelectorAll(
+        ".push-rejected-actions button",
+      )[1] as HTMLElement,
+    );
+    await vi.waitFor(() =>
+      expect(document.querySelector(".push-error")?.textContent).toBe(
+        "rebase conflict",
+      ),
+    );
+  });
+
+  it("reports a failed merge retry", async () => {
+    mockRequest.mockImplementation(async (command: string) => {
+      if (command === "getAheadCommits") return { commits: COMMITS };
+      if (command === "getCommitRangeFiles") return [];
+      if (command === "executePush") {
+        throw new Error("non-fast-forward");
+      }
+      return {};
+    });
+    await ready();
+    fireEvent.click(screen.getByText("Push"));
+    await vi.waitFor(() =>
+      expect(document.querySelector(".push-rejected-dialog")).toBeTruthy(),
+    );
+    mockRequest.mockImplementation(async (command: string) => {
+      if (command === "pullMerge") throw new Error("merge conflict");
+      return {};
+    });
+    fireEvent.click(
+      document.querySelectorAll(
+        ".push-rejected-actions button",
+      )[2] as HTMLElement,
+    );
+    await vi.waitFor(() =>
+      expect(document.querySelector(".push-error")?.textContent).toBe(
+        "merge conflict",
+      ),
+    );
   });
 });

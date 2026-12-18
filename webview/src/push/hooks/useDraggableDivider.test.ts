@@ -289,4 +289,96 @@ describe("useDraggableDivider", () => {
     expect(result.current.leftWidthPercent).toBe(60);
     expect(result.current.isDragging).toBe(false);
   });
+
+  it("ignores pointer moves before a drag or without a container", () => {
+    const containerRef = createMockContainerRef(800, 0);
+    const { result } = renderHook(() => useDraggableDivider(containerRef));
+    const listeners: Record<string, EventListener> = {};
+    const mockElement = {
+      setPointerCapture: vi.fn(),
+      releasePointerCapture: vi.fn(),
+      addEventListener: vi.fn((type: string, listener: EventListener) => {
+        listeners[type] = listener;
+      }),
+      removeEventListener: vi.fn(),
+    };
+    act(() => {
+      result.current.dividerProps.onPointerDown({
+        preventDefault: vi.fn(),
+        currentTarget: mockElement,
+        pointerId: 1,
+      } as unknown as React.PointerEvent);
+    });
+    act(() => {
+      listeners.pointerup?.({
+        pointerId: 1,
+        target: mockElement,
+      } as unknown as Event);
+      listeners.pointermove?.({
+        clientX: 400,
+        target: mockElement,
+      } as unknown as Event);
+    });
+    expect(result.current.leftWidthPercent).toBe(40);
+
+    act(() => {
+      result.current.dividerProps.onPointerDown({
+        preventDefault: vi.fn(),
+        currentTarget: mockElement,
+        pointerId: 2,
+      } as unknown as React.PointerEvent);
+    });
+    containerRef.current = null;
+    act(() => {
+      listeners.pointermove?.({
+        clientX: 400,
+        target: mockElement,
+      } as unknown as Event);
+    });
+    expect(result.current.leftWidthPercent).toBe(40);
+  });
+
+  it("cancels a pending frame and ignores zero-width containers", () => {
+    const containerRef = createMockContainerRef(800, 0);
+    const { result } = renderHook(() => useDraggableDivider(containerRef));
+    const listeners: Record<string, EventListener> = {};
+    const mockElement = {
+      setPointerCapture: vi.fn(),
+      releasePointerCapture: vi.fn(),
+      addEventListener: vi.fn((type: string, listener: EventListener) => {
+        listeners[type] = listener;
+      }),
+      removeEventListener: vi.fn(),
+    };
+    act(() => {
+      result.current.dividerProps.onPointerDown({
+        preventDefault: vi.fn(),
+        currentTarget: mockElement,
+        pointerId: 1,
+      } as unknown as React.PointerEvent);
+    });
+    act(() => {
+      listeners.pointermove?.({
+        clientX: 300,
+        target: mockElement,
+      } as unknown as Event);
+      listeners.pointermove?.({
+        clientX: 400,
+        target: mockElement,
+      } as unknown as Event);
+      flushRaf();
+    });
+    expect(cancelAnimationFrame).toHaveBeenCalled();
+    expect(result.current.leftWidthPercent).toBe(50);
+
+    containerRef.current = createMockContainerRef(0, 0).current;
+    act(() => {
+      listeners.pointermove?.({
+        clientX: 400,
+        target: mockElement,
+      } as unknown as Event);
+      flushRaf();
+    });
+    expect(result.current.leftWidthPercent).toBe(50);
+  });
 });

@@ -51,8 +51,22 @@ vi.mock("./CommitMessageArea", () => ({
 }));
 
 vi.mock("./CommitFileContextMenu", () => ({
-  CommitFileContextMenu: ({ file }: { file: { path: string } }) => (
-    <div data-testid="file-context-menu">{file.path}</div>
+  CommitFileContextMenu: ({
+    file,
+    onClose,
+  }: {
+    file: { path: string };
+    onClose: () => void;
+  }) => (
+    <div data-testid="file-context-menu">
+      {file.path}
+      <button
+        type="button"
+        data-testid="file-menu-close"
+        aria-label="close"
+        onClick={onClose}
+      />
+    </div>
   ),
 }));
 
@@ -162,6 +176,7 @@ const storeActions = {
   deleteHighlighted: vi.fn().mockResolvedValue(undefined),
   unshelveHighlighted: vi.fn().mockResolvedValue(undefined),
   toggleGroupByDirectory: vi.fn(),
+  toggleDir: vi.fn(),
 };
 
 function setState(overrides: Record<string, unknown> = {}) {
@@ -453,5 +468,224 @@ describe("CommitTab", () => {
     render(<CommitTab />);
     fireEvent.click(screen.getByTestId("diff-a.ts"));
     expect(storeActions.showDiff).toHaveBeenCalledWith("a.ts", false);
+  });
+
+  it("runs every row action from a flat file group", async () => {
+    setState({
+      changes: [
+        { path: "a.ts", status: "modified", staged: false },
+        { path: "b.ts", status: "added", staged: true },
+      ],
+    });
+    render(<CommitTab />);
+    fireEvent.click(screen.getByTestId("toggle-a.ts"));
+    expect(storeActions.toggleFileSelection).toHaveBeenCalledWith("a.ts:false");
+    await act(async () => {
+      fireEvent.click(screen.getByTestId("diff-a.ts"));
+    });
+    expect(storeActions.showDiff).toHaveBeenCalledWith("a.ts", false);
+    fireEvent.click(screen.getByTestId("source-a.ts"));
+    expect(storeActions.openSourceFile).toHaveBeenCalledWith("a.ts");
+    fireEvent.click(screen.getByTestId("open-a.ts"));
+    expect(storeActions.openSourceFile).toHaveBeenCalledWith("a.ts");
+    fireEvent.click(screen.getByTestId("unstage-b.ts"));
+    expect(storeActions.unstageFile).toHaveBeenCalledWith("b.ts");
+  });
+
+  it("closes the file context menu", () => {
+    setState({
+      changes: [{ path: "a.ts", status: "modified", staged: false }],
+    });
+    render(<CommitTab />);
+    fireEvent.contextMenu(screen.getByTestId("file-a.ts"));
+    expect(screen.getByTestId("file-context-menu")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("file-menu-close"));
+    expect(screen.queryByTestId("file-context-menu")).toBeNull();
+  });
+
+  it("toggles the staged, unversioned and conflict groups", () => {
+    setState({
+      changes: [
+        { path: "a.ts", status: "modified", staged: false },
+        { path: "b.ts", status: "added", staged: true },
+        { path: "c.ts", status: "untracked", staged: false },
+        { path: "d.ts", status: "conflicted", staged: false },
+      ],
+    });
+    render(<CommitTab />);
+    fireEvent.click(screen.getByText("Staged"));
+    fireEvent.click(screen.getByText("Unversioned Files"));
+    fireEvent.click(screen.getByText("Merge Conflicts"));
+    expect(storeActions.toggleGroup).toHaveBeenCalledWith("staged");
+    expect(storeActions.toggleGroup).toHaveBeenCalledWith("unversioned");
+    expect(storeActions.toggleGroup).toHaveBeenCalledWith("conflicts");
+  });
+
+  it("compacts nested directories and drives the directory tree actions", async () => {
+    setState({
+      groupByDirectory: true,
+      changes: [
+        { path: "src/git/x/a.ts", status: "modified", staged: false },
+        { path: "other/c.ts", status: "modified", staged: false },
+        { path: "root.ts", status: "modified", staged: false },
+      ],
+    });
+    render(<CommitTab />);
+    expect(screen.getByText("src/git/x")).toBeTruthy();
+    expect(screen.getByText("other")).toBeTruthy();
+
+    const dirRows = Array.from(document.querySelectorAll(".commit-dir-row"));
+    const srcRow = dirRows.find((r) =>
+      r.textContent?.includes("src/git/x"),
+    ) as HTMLElement;
+    expect(srcRow.textContent).toContain("1 file");
+    fireEvent.click(srcRow);
+    expect(storeActions.toggleDir).toHaveBeenCalledWith("src/git/x");
+
+    const checkbox = srcRow.querySelector(
+      ".commit-dir-checkbox",
+    ) as HTMLInputElement;
+    fireEvent.click(checkbox);
+    expect(storeActions.setFileKeys).toHaveBeenCalledWith(
+      ["src/git/x/a.ts:false"],
+      true,
+    );
+
+    const stageBtn = srcRow.querySelector(
+      ".commit-file-action-btn",
+    ) as HTMLElement;
+    fireEvent.click(stageBtn);
+    expect(storeActions.stageFiles).toHaveBeenCalledWith(["src/git/x/a.ts"]);
+
+    fireEvent.contextMenu(srcRow);
+    expect(screen.getByText("Rollback...")).toBeTruthy();
+    fireEvent.click(screen.getByText("Rollback..."));
+    expect(request).toHaveBeenCalledWith("rollbackFiles", {
+      filePaths: ["src/git/x/a.ts"],
+    });
+
+    fireEvent.contextMenu(srcRow);
+    fireEvent.click(screen.getByText("Open in System Folder"));
+    expect(request).toHaveBeenCalledWith("revealInSystemExplorer", {
+      filePath: "src/git/x/a.ts",
+    });
+
+    fireEvent.contextMenu(srcRow);
+    fireEvent.click(screen.getByText(/Delete/));
+    expect(request).toHaveBeenCalledWith("deleteFiles", {
+      filePaths: ["src/git/x/a.ts"],
+    });
+  });
+
+  it("selects and deselects a directory from its checkbox", () => {
+    setState({
+      groupByDirectory: true,
+      changes: [{ path: "src/a.ts", status: "modified", staged: false }],
+    });
+    const { rerender } = render(<CommitTab />);
+    const row = document.querySelector(".commit-dir-row") as HTMLElement;
+    fireEvent.click(row.querySelector(".commit-dir-checkbox") as HTMLElement);
+    expect(storeActions.setFileKeys).toHaveBeenCalledWith(
+      ["src/a.ts:false"],
+      true,
+    );
+
+    setState({
+      groupByDirectory: true,
+      selectedFiles: new Set(["src/a.ts:false"]),
+      changes: [{ path: "src/a.ts", status: "modified", staged: false }],
+    });
+    rerender(<CommitTab />);
+    const row2 = document.querySelector(".commit-dir-row") as HTMLElement;
+    fireEvent.click(row2.querySelector(".commit-dir-checkbox") as HTMLElement);
+    expect(storeActions.setFileKeys).toHaveBeenCalledWith(
+      ["src/a.ts:false"],
+      false,
+    );
+  });
+
+  it("unstages a whole staged directory", () => {
+    setState({
+      groupByDirectory: true,
+      changes: [{ path: "src/a.ts", status: "added", staged: true }],
+    });
+    render(<CommitTab />);
+    const row = document.querySelector(".commit-dir-row") as HTMLElement;
+    fireEvent.click(
+      row.querySelector(".commit-file-action-btn") as HTMLElement,
+    );
+    expect(storeActions.unstageFiles).toHaveBeenCalledWith(["src/a.ts"]);
+  });
+
+  it("runs file row callbacks inside the directory tree", async () => {
+    setState({
+      groupByDirectory: true,
+      changes: [
+        { path: "src/a.ts", status: "modified", staged: false },
+        { path: "src/b.ts", status: "added", staged: true },
+      ],
+    });
+    render(<CommitTab />);
+    fireEvent.click(screen.getByTestId("toggle-a.ts"));
+    expect(storeActions.toggleFileSelection).toHaveBeenCalledWith(
+      "src/a.ts:false",
+    );
+    await act(async () => {
+      fireEvent.click(screen.getByTestId("diff-a.ts"));
+    });
+    expect(storeActions.showDiff).toHaveBeenCalledWith("src/a.ts", false);
+    fireEvent.click(screen.getByTestId("source-a.ts"));
+    expect(storeActions.openSourceFile).toHaveBeenCalledWith("src/a.ts");
+    fireEvent.click(screen.getByTestId("open-a.ts"));
+    expect(storeActions.openSourceFile).toHaveBeenCalledWith("src/a.ts");
+    fireEvent.click(screen.getByTestId("file-a.ts"));
+    expect(storeActions.highlightFile).toHaveBeenCalledWith(
+      "src/a.ts:false",
+      "single",
+      expect.any(Array),
+    );
+    fireEvent.contextMenu(screen.getByTestId("file-a.ts"));
+    expect(screen.getByTestId("file-context-menu")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("unstage-b.ts"));
+    expect(storeActions.unstageFile).toHaveBeenCalledWith("src/b.ts");
+  });
+
+  it("navigates the file list with the keyboard", () => {
+    setState({
+      changes: [
+        { path: "a.ts", status: "modified", staged: false },
+        { path: "b.ts", status: "modified", staged: false },
+      ],
+      highlightedFiles: new Set(["a.ts:false"]),
+    });
+    render(<CommitTab />);
+    const list = document.querySelector(".commit-group-files") as HTMLElement;
+    fireEvent.keyDown(list, { key: "ArrowDown" });
+    const keys = ["a.ts:false", "b.ts:false"];
+    expect(storeActions.highlightFile).toHaveBeenLastCalledWith(
+      "b.ts:false",
+      "single",
+      keys,
+    );
+    fireEvent.keyDown(list, { key: "ArrowDown", shiftKey: true });
+    expect(storeActions.highlightFile).toHaveBeenLastCalledWith(
+      "b.ts:false",
+      "range",
+      keys,
+    );
+    fireEvent.keyDown(list, { key: "ArrowUp" });
+    expect(storeActions.highlightFile).toHaveBeenLastCalledWith(
+      "a.ts:false",
+      "single",
+      keys,
+    );
+    fireEvent.keyDown(list, { key: "ArrowUp", shiftKey: true });
+    expect(storeActions.highlightFile).toHaveBeenLastCalledWith(
+      "a.ts:false",
+      "range",
+      keys,
+    );
+    fireEvent.keyDown(list, { key: "Enter" });
+    expect(storeActions.highlightFile).toHaveBeenCalledTimes(4);
   });
 });

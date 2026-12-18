@@ -403,4 +403,103 @@ describe("GitService operations against a real repository", () => {
     assert.equal(lines.length, 3);
     assert.ok(lines.every((l) => l.authorName === "Test"));
   });
+
+  // ---------------------------------------------------------------- coverage
+
+  it("filters the log by skip, author, date, file and branch", async () => {
+    const bySkip = await service.getLog({ skip: 1, maxCount: 5 });
+    assert.ok(bySkip.length >= 1);
+    const byAuthor = await service.getLog({ author: "Test" });
+    assert.ok(byAuthor.length >= 1);
+    const bySince = await service.getLog({ since: "2000-01-01" });
+    assert.ok(bySince.length >= 1);
+    const byUntil = await service.getLog({ until: "2099-01-01" });
+    assert.ok(byUntil.length >= 1);
+    const byFile = await service.getLog({ file: "a.txt" });
+    assert.ok(byFile.length >= 1);
+    const byBranch = await service.getLog({ branch: "main" });
+    assert.ok(byBranch.length >= 1);
+  });
+
+  it("resolves a hash search and ignores a hash-looking miss", async () => {
+    const byHash = await service.getLog({ search: base.slice(0, 7) });
+    assert.equal(byHash.length, 1);
+    const missing = await service.getLog({ search: "deadbeef" });
+    assert.deepEqual(missing, []);
+  });
+
+  it("computes the graph topology with a narrowing filter", async () => {
+    const topology = await service.getGraphTopology({ search: "second" });
+    assert.ok(topology.graphData.commits.length >= 1);
+  });
+
+  it("blames a file at a revision", async () => {
+    const lines = await service.blameAt(base, "a.txt");
+    assert.equal(lines.length, 3);
+  });
+
+  it("reports when a commit is not an ancestor of HEAD", async () => {
+    await service.createBranch("side-ancestor", base);
+    await service.checkout("side-ancestor");
+    await write("side.txt", "side\n");
+    await service.stageFile("side.txt");
+    await service.commit("side commit");
+    const sideHash = (await run(["rev-parse", "HEAD"])).trim();
+    await service.checkout("main");
+    await run(["reset", "-q", "--hard", base]);
+    assert.equal(await service.isAncestorOfHead(sideHash), false);
+  });
+
+  it("reports git as unavailable outside a repository", async () => {
+    const plain = await fs.mkdtemp(path.join(os.tmpdir(), "jgc-plain-"));
+    try {
+      assert.equal(await new GitService(plain).checkGitAvailable(), false);
+    } finally {
+      await fs.rm(plain, { recursive: true, force: true });
+    }
+  });
+
+  it("returns no remote branches when no remote is configured", async () => {
+    const plain = await fs.mkdtemp(path.join(os.tmpdir(), "jgc-noremote-"));
+    try {
+      await git(plain, ["init", "-q", "-b", "main"]);
+      assert.deepEqual(await new GitService(plain).getRemoteBranches(), []);
+    } finally {
+      await fs.rm(plain, { recursive: true, force: true });
+    }
+  });
+
+  it("treats an empty stage list as a no-op", async () => {
+    await service.stageFiles([]);
+    assert.deepEqual(await service.getWorkingTreeChanges(), []);
+  });
+
+  it("recognises the local-changes conflict message", () => {
+    assert.equal(
+      GitService.isLocalChangesConflict(
+        "error: Your local changes to the following files would be overwritten",
+      ),
+      true,
+    );
+    assert.equal(GitService.isLocalChangesConflict("other error"), false);
+  });
+
+  it("refuses to undo a non-head commit and the initial commit", async () => {
+    const first = (await run(["rev-list", "--max-parents=0", base])).trim();
+    await assert.rejects(
+      () => service.undoCommit(first),
+      /Can only undo the HEAD commit/,
+    );
+    await service.createBranch("undo-initial", first);
+    await service.checkout("undo-initial");
+    await assert.rejects(() => service.undoCommit(first), /initial commit/);
+  });
+
+  it("refuses to push a detached HEAD", async () => {
+    await service.checkoutCommit(base);
+    await assert.rejects(
+      () => service.pushAllUpToHere(base, "origin"),
+      /detached HEAD/,
+    );
+  });
 });
