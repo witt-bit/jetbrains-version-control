@@ -4,6 +4,7 @@
   "contrib.view.gitLog": "Git Log",
   "contrib.view.worktrees": "Worktrees",
   "contrib.view.commitPanel": "Commit",
+  "contrib.view.repositories": "Repositories",
   "contrib.cmd.category": "JGC",
   "contrib.cmd.refreshLog": "Refresh Git Log",
   "contrib.cmd.openMergeEditor": "Open Merge Editor",
@@ -77,5 +78,6 @@
   "contrib.config.caretBlame.enabled.desc": "Enable the caret line-end blame: `Who, date * summary` at the end of the line the caret is on. Turn off to hide it and keep the full inline blame annotations.",
   "contrib.config.caretBlame.format.desc": "Template for the caret blame text. Tokens: ${who} (author name, or You for your own commits and uncommitted lines), ${date} (formatted by jgc.blame.dateFormat, default yyyy-MM-dd HH:mm), ${message} (commit summary), ${hash} (short hash).",
   "contrib.config.caretBlame.messageMaxLength.desc": "Maximum number of characters of the commit summary (${message}); longer summaries end with an ellipsis. Other parts of the template are never truncated.",
-  "contrib.cmd.openPanel": "Open Git Control Panel"
+  "contrib.cmd.openPanel": "Open Git Control Panel",
+  "contrib.cmd.selectRepository": "Select Repository"
 }

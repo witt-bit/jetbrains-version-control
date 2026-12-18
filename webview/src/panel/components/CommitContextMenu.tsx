@@ -21,6 +21,15 @@ import {
 } from "../../shared/components/icons";
 import "../../shared/components/ContextMenu.css";
 import { t } from "../../shared/i18n";
+import {
+  useCheckoutRevisionShortcutLabel,
+  useCherryPickShortcutLabel,
+  useCopyHashShortcutLabel,
+  useNewBranchShortcutLabel,
+  useNewTagShortcutLabel,
+  useResetShortcutLabel,
+  useRevertCommitShortcutLabel,
+} from "../../shared/shortcuts";
 import { usePanelStore } from "../../shared/store/panel-store";
 import type { Commit } from "../../shared/types/git";
 
@@ -42,6 +51,13 @@ export function CommitContextMenu({
   onReset,
 }: CommitContextMenuProps) {
   const currentBranch = usePanelStore((s) => s.currentBranch);
+  const copyHashLabel = useCopyHashShortcutLabel();
+  const cherryPickLabel = useCherryPickShortcutLabel();
+  const checkoutRevisionLabel = useCheckoutRevisionShortcutLabel();
+  const revertCommitLabel = useRevertCommitShortcutLabel();
+  const newBranchLabel = useNewBranchShortcutLabel();
+  const newTagLabel = useNewTagShortcutLabel();
+  const resetLabel = useResetShortcutLabel();
   const [isRebasing, setIsRebasing] = useState(false);
   const [isMerging, setIsMerging] = useState(false);
   const [isCherryPicking, setIsCherryPicking] = useState(false);
@@ -222,17 +238,28 @@ export function CommitContextMenu({
 
   return (
     <ContextMenu x={x} y={y} minWidth={200} onClose={onClose}>
-      <ContextMenuItem onClick={handleCopyHash} icon={<IconCopy />}>
+      <ContextMenuItem
+        onClick={handleCopyHash}
+        icon={<IconCopy />}
+        shortcut={copyHashLabel}
+      >
         {t("panel.menu.copyRevision")}
       </ContextMenuItem>
-      <ContextMenuItem onClick={handleCherryPick} icon={<IconCherryPick />}>
+      <ContextMenuItem
+        onClick={handleCherryPick}
+        icon={<IconCherryPick />}
+        shortcut={cherryPickLabel}
+      >
         {t("panel.menu.cherryPick")}
       </ContextMenuItem>
       <ContextMenuItem onClick={handleCreatePatch} icon={<IconPatch />}>
         {t("panel.menu.createPatch")}
       </ContextMenuItem>
       <ContextMenuSeparator />
-      <ContextMenuItem onClick={handleCheckoutRevision}>
+      <ContextMenuItem
+        onClick={handleCheckoutRevision}
+        shortcut={checkoutRevisionLabel}
+      >
         {t("panel.menu.checkoutRevision")}
       </ContextMenuItem>
       <ContextMenuItem onClick={handleShowRepoAtRevision}>
@@ -242,10 +269,18 @@ export function CommitContextMenu({
         {t("panel.menu.compareWithLocal")}
       </ContextMenuItem>
       <ContextMenuSeparator />
-      <ContextMenuItem onClick={handleOpenResetDialog} icon={<IconRevert />}>
+      <ContextMenuItem
+        onClick={handleOpenResetDialog}
+        icon={<IconRevert />}
+        shortcut={resetLabel}
+      >
         {t("panel.menu.reset")}
       </ContextMenuItem>
-      <ContextMenuItem onClick={handleRevert} icon={<IconRevert />}>
+      <ContextMenuItem
+        onClick={handleRevert}
+        icon={<IconRevert />}
+        shortcut={revertCommitLabel}
+      >
         {t("panel.menu.revertCommit")}
       </ContextMenuItem>
       <ContextMenuItem
@@ -267,10 +302,18 @@ export function CommitContextMenu({
         {t("panel.menu.pushAllUpToHere")}
       </ContextMenuItem>
       <ContextMenuSeparator />
-      <ContextMenuItem onClick={handleNewBranch} icon={<IconBranch />}>
+      <ContextMenuItem
+        onClick={handleNewBranch}
+        icon={<IconBranch />}
+        shortcut={newBranchLabel}
+      >
         {t("panel.menu.newBranch")}
       </ContextMenuItem>
-      <ContextMenuItem onClick={handleNewTag} icon={<IconTag />}>
+      <ContextMenuItem
+        onClick={handleNewTag}
+        icon={<IconTag />}
+        shortcut={newTagLabel}
+      >
         {t("panel.menu.newTag")}
       </ContextMenuItem>
       <ContextMenuSeparator />

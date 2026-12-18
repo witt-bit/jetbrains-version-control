@@ -88,6 +88,7 @@ export type CommandType =
   | "getRecentCommitMessages"
   | "getRemoteBranches"
   | "getRemoteUrls"
+  | "getRepositories"
   | "getShelves"
   | "getStatus"
   | "getTags"
@@ -136,6 +137,7 @@ export type CommandType =
   | "rollbackFile"
   | "rollbackFiles"
   | "saveMergedContent"
+  | "selectRepository"
   | "setContext"
   | "setRemoteUrl"
   | "setPanelDialogOpen"
@@ -196,6 +198,14 @@ export type EventType =
   | "unshelveChangesRequested"
   /** Toggle group-by-directory (host → webview) */
   | "toggleGroupByDirectoryRequested"
+  | "logShowDiffRequested"
+  | "logCopyHashRequested"
+  | "logCherryPickRequested"
+  | "logCheckoutRevisionRequested"
+  | "logRevertCommitRequested"
+  | "logNewBranchRequested"
+  | "logNewTagRequested"
+  | "logResetRequested"
   /** data: { text: string } — a streamed chunk of the AI commit message */
   | "aiCommitMessageDelta";
 

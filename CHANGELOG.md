@@ -8,6 +8,9 @@ Releases before 1.0.0 are archived in [CHANGELOG-archive.md](https://github.com/
 
 ### Added
 
+- **Repository selector** — a Repositories view at the top of the Commit panel lists every Git repository found in the workspace, including nested ones. Selecting one switches the Git Log, Commit panel, blame, decorations and status bar to it, and a repository can be dragged out of the list as a folder path.
+- **Git Log keyboard shortcuts** — Show Diff, Copy Revision Number, Cherry-Pick, Checkout Revision, Revert Commit, New Branch, New Tag, Reset Current Branch and Refresh Git Log are bound while the Git Log has focus, and the bindings are shown in the commit context menu.
+- **Keyboard navigation in context menus** — a menu takes focus when it opens; Up/Down move between items, Home/End jump to the ends and Enter/Space runs the focused item.
 - **Multi-language support (i18n)** — The extension follows the VS Code display language on every surface.
   - Webview panels (Git Log / Commit / Push / Rollback / Conflicts / Worktree) are localized through a custom `t()/tpl()` helper whose dictionaries ship inside the extension.
   - VS Code contribution points (views, commands and the configuration title) are localized through `package.nls.<locale>.json`.

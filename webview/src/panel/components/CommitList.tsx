@@ -1,7 +1,12 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { bridge } from "../../shared/bridge";
+import {
+  bridge,
+  bridgeWithProgress,
+  reportActionError,
+  runMenuAction,
+} from "../../shared/bridge";
 import {
   ContextMenu,
   ContextMenuHeader,
@@ -118,6 +123,77 @@ export function CommitList({
 
   const closeContextMenu = useCallback(() => {
     setContextMenu(null);
+  }, []);
+
+  // Keyboard shortcuts from the host (git-brains.log.*). The host only knows
+  // that a key was pressed, so the selected commit is resolved here, against
+  // the same store the context menu reads from.
+  useEffect(() => {
+    return bridge.onEvent((event) => {
+      if (!document.hasFocus()) return;
+      const state = usePanelStore.getState();
+      const hashes = state.selectedCommitHashes;
+      if (hashes.length !== 1) return;
+      const commit = state.commits.find((c) => c.hash === hashes[0]);
+      if (!commit) return;
+      const shortHash = commit.shortHash || commit.hash.slice(0, 8);
+      const run = (what: string, fn: () => Promise<unknown>) => {
+        void runMenuAction(() => {}, what, fn);
+      };
+      switch (event) {
+        case "logShowDiffRequested": {
+          const selected = state.commitFiles.find(
+            (f) => (f.newPath || f.oldPath) === state.selectedFilePath,
+          );
+          const file = selected ?? state.commitFiles[0];
+          if (file) void state.openDiffEditor(commit.hash, file);
+          break;
+        }
+        case "logCopyHashRequested":
+          run(t("panel.menu.copyRevision"), () =>
+            bridge.request("copyToClipboard", { text: commit.hash }),
+          );
+          break;
+        case "logCherryPickRequested":
+          run(t("panel.menu.cherryPick"), () =>
+            bridgeWithProgress("cherryPick", { hash: commit.hash }),
+          );
+          break;
+        case "logCheckoutRevisionRequested":
+          run(t("panel.menu.checkoutRevision"), () =>
+            bridgeWithProgress("checkoutCommit", { hash: commit.hash }),
+          );
+          break;
+        case "logRevertCommitRequested":
+          run(t("panel.action.revertCommit"), () =>
+            bridgeWithProgress("revertCommit", { hash: commit.hash }),
+          );
+          break;
+        case "logNewBranchRequested":
+          setCreateBranchDialog({ hash: commit.hash, shortHash });
+          break;
+        case "logNewTagRequested":
+          void (async () => {
+            try {
+              const result = (await bridge.request("showInputBox", {
+                prompt: t("panel.menu.createTagPrompt", { hash: shortHash }),
+                placeHolder: t("panel.placeholderTagName"),
+              })) as { value: string | null };
+              if (!result.value || !result.value.trim()) return;
+              await bridge.request("createTag", {
+                tagName: result.value.trim(),
+                hash: commit.hash,
+              });
+            } catch (err) {
+              void reportActionError(t("panel.action.createTag"), err);
+            }
+          })();
+          break;
+        case "logResetRequested":
+          setResetDialog({ commit, branchName: state.currentBranch });
+          break;
+      }
+    });
   }, []);
 
   const graphWidth = (maxColumn + 1) * COLUMN_WIDTH + GRAPH_PADDING * 2;

@@ -48,3 +48,44 @@ export function useToggleGroupByDirectoryShortcutLabel(): string {
   const platform = usePlatform();
   return platform === "macos" ? "⌘P" : "Ctrl + P";
 }
+
+/** Format a Git Log binding `cmd+alt+shift+<key>` / `ctrl+alt+shift+<key>`. */
+function useLogActionShortcutLabel(key: string): string {
+  const platform = usePlatform();
+  return platform === "macos" ? `⌥⇧⌘${key}` : `Ctrl + Alt + Shift + ${key}`;
+}
+
+/** Copy Revision Hash — `cmd+alt+shift+c` / `ctrl+alt+shift+c` */
+export function useCopyHashShortcutLabel(): string {
+  return useLogActionShortcutLabel("C");
+}
+
+/** Cherry-Pick — `cmd+alt+shift+p` / `ctrl+alt+shift+p` */
+export function useCherryPickShortcutLabel(): string {
+  return useLogActionShortcutLabel("P");
+}
+
+/** Checkout Revision — `cmd+alt+shift+o` / `ctrl+alt+shift+o` */
+export function useCheckoutRevisionShortcutLabel(): string {
+  return useLogActionShortcutLabel("O");
+}
+
+/** Revert Commit — `cmd+alt+shift+v` / `ctrl+alt+shift+v` */
+export function useRevertCommitShortcutLabel(): string {
+  return useLogActionShortcutLabel("V");
+}
+
+/** New Branch from commit — `cmd+alt+shift+b` / `ctrl+alt+shift+b` */
+export function useNewBranchShortcutLabel(): string {
+  return useLogActionShortcutLabel("B");
+}
+
+/** New Tag on commit — `cmd+alt+shift+t` / `ctrl+alt+shift+t` */
+export function useNewTagShortcutLabel(): string {
+  return useLogActionShortcutLabel("T");
+}
+
+/** Reset Current Branch to Here — `cmd+alt+shift+r` / `ctrl+alt+shift+r` */
+export function useResetShortcutLabel(): string {
+  return useLogActionShortcutLabel("R");
+}

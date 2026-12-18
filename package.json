@@ -90,6 +90,11 @@
       ],
       "git-brains-commit": [
         {
+          "type": "tree",
+          "id": "git-brains.repositories",
+          "name": "%contrib.view.repositories%"
+        },
+        {
           "type": "webview",
           "id": "git-brains.commitPanel",
           "name": "%contrib.view.commitPanel%"
@@ -154,6 +159,11 @@
         "title": "%contrib.cmd.openPanel%",
         "icon": "$(git-commit)",
         "category": "JGC"
+      },
+      {
+        "command": "git-brains.selectRepository",
+        "title": "%contrib.cmd.selectRepository%",
+        "category": "%contrib.cmd.category%"
       },
       {
         "command": "git-brains.refreshLog",
@@ -448,6 +458,60 @@
         "key": "ctrl+p",
         "mac": "cmd+p",
         "when": "jgc.commitPanelFocused"
+      },
+      {
+        "command": "git-brains.log.showDiff",
+        "key": "ctrl+d",
+        "mac": "cmd+d",
+        "when": "jgc.gitLogPanelFocused"
+      },
+      {
+        "command": "git-brains.log.copyHash",
+        "key": "ctrl+alt+shift+c",
+        "mac": "cmd+alt+shift+c",
+        "when": "jgc.gitLogPanelFocused"
+      },
+      {
+        "command": "git-brains.log.cherryPick",
+        "key": "ctrl+alt+shift+p",
+        "mac": "cmd+alt+shift+p",
+        "when": "jgc.gitLogPanelFocused"
+      },
+      {
+        "command": "git-brains.log.checkoutRevision",
+        "key": "ctrl+alt+shift+o",
+        "mac": "cmd+alt+shift+o",
+        "when": "jgc.gitLogPanelFocused"
+      },
+      {
+        "command": "git-brains.log.revertCommit",
+        "key": "ctrl+alt+shift+v",
+        "mac": "cmd+alt+shift+v",
+        "when": "jgc.gitLogPanelFocused"
+      },
+      {
+        "command": "git-brains.log.newBranch",
+        "key": "ctrl+alt+shift+b",
+        "mac": "cmd+alt+shift+b",
+        "when": "jgc.gitLogPanelFocused"
+      },
+      {
+        "command": "git-brains.log.newTag",
+        "key": "ctrl+alt+shift+t",
+        "mac": "cmd+alt+shift+t",
+        "when": "jgc.gitLogPanelFocused"
+      },
+      {
+        "command": "git-brains.log.reset",
+        "key": "ctrl+alt+shift+r",
+        "mac": "cmd+alt+shift+r",
+        "when": "jgc.gitLogPanelFocused"
+      },
+      {
+        "command": "git-brains.refreshLog",
+        "key": "ctrl+alt+r",
+        "mac": "cmd+alt+r",
+        "when": "jgc.gitLogPanelFocused"
       }
     ],
     "colors": [

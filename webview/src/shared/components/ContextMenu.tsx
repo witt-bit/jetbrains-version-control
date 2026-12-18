@@ -5,6 +5,7 @@ import {
   Fragment,
   isValidElement,
   type ReactElement,
+  type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
   type RefObject,
   useContext,
@@ -229,6 +230,63 @@ export function ContextMenu({
   const { ref, position } = useContextMenuPosition(x, y);
   useContextMenuDismiss(ref, onClose);
   const autoReserve = useMemo(() => menuHasIcons(children), [children]);
+
+  // Move keyboard focus into the menu once it is on screen, so arrows and
+  // Enter work without the user having to click a row first.
+  useEffect(() => {
+    if (!position) return;
+    const menu = ref.current;
+    if (!menu || menu.contains(document.activeElement)) return;
+    menu
+      .querySelector<HTMLButtonElement>(".jgc-context-menu-item:not(:disabled)")
+      ?.focus();
+  }, [position, ref]);
+
+  const handleKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    const menu = ref.current;
+    if (!menu) return;
+    const items = Array.from(
+      menu.querySelectorAll<HTMLButtonElement>(
+        ".jgc-context-menu-item:not(:disabled)",
+      ),
+    );
+    if (items.length === 0) return;
+    const currentIndex = items.indexOf(
+      document.activeElement as HTMLButtonElement,
+    );
+    let nextIndex: number | null = null;
+    switch (e.key) {
+      case "ArrowDown":
+        nextIndex =
+          currentIndex < 0 ? 0 : Math.min(currentIndex + 1, items.length - 1);
+        break;
+      case "ArrowUp":
+        nextIndex =
+          currentIndex < 0 ? items.length - 1 : Math.max(currentIndex - 1, 0);
+        break;
+      case "Home":
+        nextIndex = 0;
+        break;
+      case "End":
+        nextIndex = items.length - 1;
+        break;
+      case "Enter":
+      case " ": {
+        const active = document.activeElement;
+        if (active instanceof HTMLButtonElement && menu.contains(active)) {
+          e.preventDefault();
+          e.stopPropagation();
+          active.click();
+        }
+        return;
+      }
+      default:
+        return;
+    }
+    e.preventDefault();
+    e.stopPropagation();
+    items[nextIndex]?.focus();
+  };
   const showIconColumn = reserveIconColumn ?? autoReserve;
   const style: CSSProperties = {
     position: "fixed",
@@ -238,7 +296,12 @@ export function ContextMenu({
     visibility: position ? "visible" : "hidden",
   };
   return createPortal(
-    <div ref={ref} className="jgc-context-menu" style={{ ...style, minWidth }}>
+    <div
+      ref={ref}
+      className="jgc-context-menu"
+      style={{ ...style, minWidth }}
+      onKeyDown={handleKeyDown}
+    >
       <IconColumnContext.Provider value={showIconColumn}>
         {children}
       </IconColumnContext.Provider>
@@ -273,7 +336,7 @@ export function ContextMenuItem({
       {reserveIcon && (
         <span className="jgc-context-menu-icon">{icon ?? null}</span>
       )}
-      <span>{children}</span>
+      <span className="jgc-context-menu-label">{children}</span>
       {shortcut && (
         <span className="jgc-context-menu-shortcut">{shortcut}</span>
       )}

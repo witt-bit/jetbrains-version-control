@@ -245,6 +245,7 @@
   "contrib.view.gitLog": "Git Log",
   "contrib.view.worktrees": "Worktrees",
   "contrib.view.commitPanel": "Commit",
+  "contrib.view.repositories": "Repositories",
   "contrib.cmd.category": "JGC",
   "contrib.cmd.refreshLog": "Refresh Git Log",
   "contrib.cmd.openMergeEditor": "Open Merge Editor",
@@ -491,5 +492,6 @@
   "checkout.conflict.force": "Force Checkout",
   "checkout.worktreeConflict.title": "Branch Is Checked Out Elsewhere — \"{branch}\"",
   "checkout.worktreeConflict.message": "Another worktree already has this branch checked out.",
-  "checkout.worktreeConflict.open": "Open Worktree"
+  "checkout.worktreeConflict.open": "Open Worktree",
+  "contrib.cmd.selectRepository": "Select Repository"
 }

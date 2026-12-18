@@ -16,6 +16,7 @@ import { loadMarkerIcons } from "./decorations/markerHover.ts";
 import { registerMarkerHoverProvider } from "./decorations/markerHoverProvider.ts";
 import { createMarkerPopup } from "./decorations/markerPopup.ts";
 import { registerAiProbe } from "./dev/aiProbe.ts";
+import { discoverRepositoryRoots } from "./git/discoverRepositories.ts";
 import { patchFileName } from "./git/exportFileName.ts";
 import { GitService } from "./git/gitService.ts";
 import { parseIdeaPatchForFile } from "./git/ideaPatch.ts";
@@ -41,6 +42,10 @@ import {
 import { GitLogViewProvider } from "./views/gitLogViewProvider.ts";
 import { MergeEditorManager } from "./views/mergeEditorManager.ts";
 import { PushPanel } from "./views/pushPanel.ts";
+import {
+  RepositoriesViewProvider,
+  type RepositoryViewEntry,
+} from "./views/repositoriesViewProvider.ts";
 import type { RollbackFileInfo } from "./views/rollbackPanel.ts";
 import { RollbackPanel } from "./views/rollbackPanel.ts";
 import { WorktreeViewProvider } from "./views/worktreeViewProvider.ts";
@@ -72,7 +77,7 @@ function withProgress(
   });
 }
 
-export function activate(context: vscode.ExtensionContext) {
+export async function activate(context: vscode.ExtensionContext) {
   const log = vscode.window.createOutputChannel("JGC", { log: true });
   context.subscriptions.push(log);
   log.info("activating");
@@ -112,14 +117,20 @@ export function activate(context: vscode.ExtensionContext) {
     ),
   );
 
-  // 2b. Git services for all workspace folders
-  const workspaceRoot = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
-  const allWorkspaceRoots = (vscode.workspace.workspaceFolders ?? []).map(
+  // 2b. Git services for every repository in the workspace. A workspace folder
+  // that is itself a repository is used as-is; a folder that only contains
+  // repositories yields each one below it.
+  const folderRoots = (vscode.workspace.workspaceFolders ?? []).map(
     (f) => f.uri.fsPath,
   );
+  const discoveredRoots = await discoverRepositoryRoots(folderRoots);
+  const allWorkspaceRoots =
+    discoveredRoots.length > 0 ? discoveredRoots : folderRoots;
+  let workspaceRoot: string | undefined = allWorkspaceRoots[0];
   let gitService: GitService | null = null;
   let diffManager: DiffEditorManager | null = null;
   let gutterMarkers: GutterMarkers | undefined;
+  let contentProvider: GitContentProvider | null = null;
 
   const allGitServices: GitService[] = [];
   for (const root of allWorkspaceRoots) {
@@ -130,7 +141,7 @@ export function activate(context: vscode.ExtensionContext) {
     gitService = allGitServices[0] ?? new GitService(workspaceRoot);
 
     // Register virtual document provider for git file content
-    const contentProvider = new GitContentProvider(gitService);
+    contentProvider = new GitContentProvider(gitService);
     contentProvider.setExternalContentMap(shelfDiffContent);
     context.subscriptions.push(
       vscode.workspace.registerTextDocumentContentProvider(
@@ -146,6 +157,40 @@ export function activate(context: vscode.ExtensionContext) {
 
     diffManager = new DiffEditorManager(gitService);
   }
+
+  // 2b'. Repository selector. One row per repository; selecting a row switches
+  // the active repository, dragging it hands the folder URI to VS Code.
+  const repositories: RepositoryViewEntry[] = allWorkspaceRoots.map((root) => ({
+    name: path.basename(root) || root,
+    root,
+  }));
+  const repositoriesProvider = new RepositoriesViewProvider(
+    repositories,
+    () => workspaceRoot ?? null,
+  );
+  context.subscriptions.push(
+    repositoriesProvider,
+    vscode.window.createTreeView("git-brains.repositories", {
+      treeDataProvider: repositoriesProvider,
+      dragAndDropController: repositoriesProvider,
+      canSelectMany: true,
+    }),
+  );
+
+  const switchRepository = (root: string): boolean => {
+    const index = allWorkspaceRoots.indexOf(root);
+    const service = allGitServices[index];
+    if (index < 0 || !service) return false;
+    workspaceRoot = root;
+    gitService = service;
+    service.cache.invalidate();
+    contentProvider?.setGitService(service);
+    diffManager?.setGitService(service);
+    repositoriesProvider.refresh();
+    messageRouter.broadcastEvent("commitStateChanged", {});
+    messageRouter.broadcastEvent("gitStateChanged", { scope: "all" });
+    return true;
+  };
 
   // 2b. AI commit-message controller (needs a repository, so inside the guard)
   const aiCommit = gitService
@@ -304,6 +349,34 @@ export function activate(context: vscode.ExtensionContext) {
       "git-brains.commit.toggleGroupByDirectory",
       () => messageRouter.broadcastEvent("toggleGroupByDirectoryRequested", {}),
     ),
+
+    // Shortcut commands for the Git Log panel. Like the Commit-panel ones,
+    // the host only knows a key was pressed, so it broadcasts and the webview
+    // resolves the selected commit/file against its own store.
+    vscode.commands.registerCommand("git-brains.log.showDiff", () =>
+      messageRouter.broadcastEvent("logShowDiffRequested", {}),
+    ),
+    vscode.commands.registerCommand("git-brains.log.copyHash", () =>
+      messageRouter.broadcastEvent("logCopyHashRequested", {}),
+    ),
+    vscode.commands.registerCommand("git-brains.log.cherryPick", () =>
+      messageRouter.broadcastEvent("logCherryPickRequested", {}),
+    ),
+    vscode.commands.registerCommand("git-brains.log.checkoutRevision", () =>
+      messageRouter.broadcastEvent("logCheckoutRevisionRequested", {}),
+    ),
+    vscode.commands.registerCommand("git-brains.log.revertCommit", () =>
+      messageRouter.broadcastEvent("logRevertCommitRequested", {}),
+    ),
+    vscode.commands.registerCommand("git-brains.log.newBranch", () =>
+      messageRouter.broadcastEvent("logNewBranchRequested", {}),
+    ),
+    vscode.commands.registerCommand("git-brains.log.newTag", () =>
+      messageRouter.broadcastEvent("logNewTagRequested", {}),
+    ),
+    vscode.commands.registerCommand("git-brains.log.reset", () =>
+      messageRouter.broadcastEvent("logResetRequested", {}),
+    ),
   );
 
   // 5. Register VSCode commands (always registered)
@@ -330,14 +403,23 @@ export function activate(context: vscode.ExtensionContext) {
         }
       },
     ),
+    vscode.commands.registerCommand(
+      "git-brains.selectRepository",
+      (root?: unknown) => {
+        if (typeof root !== "string") return;
+        switchRepository(root);
+      },
+    ),
     vscode.commands.registerCommand("git-brains.refreshLog", () => {
       gitService?.invalidateCache();
+      repositoriesProvider.refresh();
       messageRouter.broadcastEvent("gitStateChanged", { scope: "all" });
     }),
     vscode.commands.registerCommand("git-brains.commitPanel.refresh", () => {
       // Same refresh as the Commit toolbar button: one broadcast makes both
       // the Commit panel and the Git Log webviews refetch.
       gitService?.invalidateCache();
+      repositoriesProvider.refresh();
       messageRouter.broadcastEvent("gitStateChanged", { scope: "all" });
     }),
     vscode.commands.registerCommand("git-brains.nextDiff", async () => {
@@ -392,8 +474,21 @@ export function activate(context: vscode.ExtensionContext) {
       "git-brains.showFileHistory",
       async (uri?: vscode.Uri) => {
         const fileUri = uri ?? vscode.window.activeTextEditor?.document.uri;
-        if (!fileUri || !workspaceRoot) return;
-        const relativePath = vscode.workspace.asRelativePath(fileUri, false);
+        if (!fileUri) return;
+        const filePath = fileUri.fsPath;
+        // A file may belong to a repository that is not the active one.
+        const owner = allWorkspaceRoots
+          .filter(
+            (root) =>
+              filePath === root || filePath.startsWith(`${root}${path.sep}`),
+          )
+          .sort((a, b) => b.length - a.length)[0];
+        if (!owner) return;
+        if (owner !== workspaceRoot) switchRepository(owner);
+        const relativePath = path
+          .relative(owner, filePath)
+          .split(path.sep)
+          .join("/");
         // Ensure the Git Log panel is visible before sending the event
         await vscode.commands.executeCommand("git-brains.gitLog.focus");
         // Send file filter to webview
@@ -689,7 +784,8 @@ export function activate(context: vscode.ExtensionContext) {
 
   messageRouter.handle("getMergeState", async () => {
     if (!gitService) return NOT_GIT_REPO;
-    return gitService.getMergeState();
+    const svc = gitService;
+    return svc.getMergeState();
   });
 
   messageRouter.handle("getCherryPickState", async () => {
@@ -699,9 +795,10 @@ export function activate(context: vscode.ExtensionContext) {
 
   messageRouter.handle("cherryPickAction", async (params) => {
     if (!gitService) return NOT_GIT_REPO;
+    const svc = gitService;
     const action = params.action as "continue" | "abort" | "skip";
     return withProgress(messageRouter, async () => {
-      await gitService.cherryPickAction(action);
+      await svc.cherryPickAction(action);
       messageRouter.broadcastEvent("gitStateChanged", { scope: "all" });
       messageRouter.broadcastEvent("commitStateChanged", {});
       return { success: true };
@@ -715,9 +812,10 @@ export function activate(context: vscode.ExtensionContext) {
 
   messageRouter.handle("rebaseAction", async (params) => {
     if (!gitService) return NOT_GIT_REPO;
+    const svc = gitService;
     const action = params.action as "continue" | "abort" | "skip";
     return withProgress(messageRouter, async () => {
-      await gitService.rebaseAction(action);
+      await svc.rebaseAction(action);
       messageRouter.broadcastEvent("gitStateChanged", { scope: "all" });
       messageRouter.broadcastEvent("commitStateChanged", {});
       return { success: true };
@@ -726,12 +824,13 @@ export function activate(context: vscode.ExtensionContext) {
 
   messageRouter.handle("mergeAction", async (params) => {
     if (!gitService) return NOT_GIT_REPO;
+    const svc = gitService;
     const action = params.action as "continue" | "abort";
     return withProgress(messageRouter, async () => {
       if (action === "continue") {
-        await gitService.mergeContinue();
+        await svc.mergeContinue();
       } else {
-        await gitService.mergeAbort();
+        await svc.mergeAbort();
       }
       messageRouter.broadcastEvent("gitStateChanged", { scope: "all" });
       messageRouter.broadcastEvent("commitStateChanged", {});
@@ -741,7 +840,8 @@ export function activate(context: vscode.ExtensionContext) {
 
   messageRouter.handle("getConflictFiles", async () => {
     if (!gitService) return NOT_GIT_REPO;
-    return gitService.getConflictFiles();
+    const svc = gitService;
+    return svc.getConflictFiles();
   });
 
   messageRouter.handle("openConflictsPanel", async () => {
@@ -751,9 +851,10 @@ export function activate(context: vscode.ExtensionContext) {
 
   messageRouter.handle("getFileVersions", async (params) => {
     if (!gitService) return NOT_GIT_REPO;
+    const svc = gitService;
     const filePath = params.filePath as string;
-    const versions = await gitService.getFileVersions(filePath);
-    const mergeState = await gitService.getMergeState();
+    const versions = await svc.getFileVersions(filePath);
+    const mergeState = await svc.getMergeState();
     const ext = filePath.split(".").pop() ?? "";
     return {
       ...versions,
@@ -764,7 +865,8 @@ export function activate(context: vscode.ExtensionContext) {
 
   messageRouter.handle("saveMergedContent", async (params) => {
     if (!gitService) return NOT_GIT_REPO;
-    await gitService.saveMergedContent(
+    const svc = gitService;
+    await svc.saveMergedContent(
       params.filePath as string,
       params.content as string,
     );
@@ -773,16 +875,18 @@ export function activate(context: vscode.ExtensionContext) {
 
   messageRouter.handle("stageFile", async (params) => {
     if (!gitService) return NOT_GIT_REPO;
-    await gitService.stageFile(params.filePath as string);
+    const svc = gitService;
+    await svc.stageFile(params.filePath as string);
     messageRouter.broadcastEvent("commitStateChanged", {});
     return { success: true };
   });
 
   messageRouter.handle("stageFiles", async (params) => {
     if (!gitService) return NOT_GIT_REPO;
+    const svc = gitService;
     const filePaths = params.filePaths as string[];
     if (Array.isArray(filePaths) && filePaths.length > 0) {
-      await gitService.stageFiles(filePaths);
+      await svc.stageFiles(filePaths);
     }
     messageRouter.broadcastEvent("commitStateChanged", {});
     return { success: true };
@@ -790,13 +894,15 @@ export function activate(context: vscode.ExtensionContext) {
 
   messageRouter.handle("acceptOurs", async (params) => {
     if (!gitService) return NOT_GIT_REPO;
-    await gitService.acceptOurs(params.filePath as string);
+    const svc = gitService;
+    await svc.acceptOurs(params.filePath as string);
     return { success: true };
   });
 
   messageRouter.handle("acceptTheirs", async (params) => {
     if (!gitService) return NOT_GIT_REPO;
-    await gitService.acceptTheirs(params.filePath as string);
+    const svc = gitService;
+    await svc.acceptTheirs(params.filePath as string);
     return { success: true };
   });
 
@@ -882,10 +988,11 @@ export function activate(context: vscode.ExtensionContext) {
 
   messageRouter.handle("checkoutBranch", async (params) => {
     if (!gitService) return NOT_GIT_REPO;
+    const svc = gitService;
     const branchName = params.branchName as string;
     return withProgress(messageRouter, async () => {
       try {
-        await gitService.checkout(branchName);
+        await svc.checkout(branchName);
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
         // IDEA lets the user pick between stashing and discarding local
@@ -916,13 +1023,14 @@ export function activate(context: vscode.ExtensionContext) {
 
   messageRouter.handle("checkoutResolveLocalChanges", async (params) => {
     if (!gitService) return NOT_GIT_REPO;
+    const svc = gitService;
     const branchName = params.branchName as string;
     const mode = params.mode as string;
     return withProgress(messageRouter, async () => {
       if (mode === "force") {
-        await gitService.forceCheckout(branchName);
+        await svc.forceCheckout(branchName);
       } else {
-        await gitService.smartCheckout(branchName);
+        await svc.smartCheckout(branchName);
       }
       messageRouter.broadcastEvent("gitStateChanged", { scope: "all" });
       return { success: true };
@@ -931,16 +1039,17 @@ export function activate(context: vscode.ExtensionContext) {
 
   messageRouter.handle("checkoutRemoteBranch", async (params) => {
     if (!gitService) return NOT_GIT_REPO;
+    const svc = gitService;
     const remoteRef = params.remoteRef as string;
     const localName = params.localName as string;
     return withProgress(messageRouter, async () => {
       // A local branch of the same name already exists: just switch to it
       // instead of failing with "a branch named X already exists".
-      if (!(await gitService.branchExists(localName))) {
-        await gitService.createBranch(localName, remoteRef, false);
+      if (!(await svc.branchExists(localName))) {
+        await svc.createBranch(localName, remoteRef, false);
       }
       try {
-        await gitService.checkout(localName);
+        await svc.checkout(localName);
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
         if (GitService.isLocalChangesConflict(message)) {
@@ -967,13 +1076,14 @@ export function activate(context: vscode.ExtensionContext) {
 
   messageRouter.handle("createBranch", async (params) => {
     if (!gitService) return NOT_GIT_REPO;
+    const svc = gitService;
     const newBranchName = params.newBranchName as string;
     const startPoint = params.startPoint as string;
     const checkout = params.checkout as boolean | undefined;
     const force = params.force as boolean | undefined;
-    await gitService.createBranch(newBranchName, startPoint, force ?? false);
+    await svc.createBranch(newBranchName, startPoint, force ?? false);
     if (checkout) {
-      await gitService.checkout(newBranchName);
+      await svc.checkout(newBranchName);
     }
     messageRouter.broadcastEvent("gitStateChanged", { scope: "all" });
     return { success: true };
@@ -981,52 +1091,58 @@ export function activate(context: vscode.ExtensionContext) {
 
   messageRouter.handle("getRemoteUrls", async () => {
     if (!gitService) return NOT_GIT_REPO;
-    return { remotes: await gitService.getRemoteUrls() };
+    const svc = gitService;
+    return { remotes: await svc.getRemoteUrls() };
   });
 
   messageRouter.handle("addRemote", async (params) => {
     if (!gitService) return NOT_GIT_REPO;
+    const svc = gitService;
     const name = params.name as string;
     const url = params.url as string;
-    await gitService.addRemote(name, url);
+    await svc.addRemote(name, url);
     messageRouter.broadcastEvent("gitStateChanged", { scope: "all" });
     return { success: true };
   });
 
   messageRouter.handle("removeRemote", async (params) => {
     if (!gitService) return NOT_GIT_REPO;
+    const svc = gitService;
     const name = params.name as string;
-    await gitService.removeRemote(name);
+    await svc.removeRemote(name);
     messageRouter.broadcastEvent("gitStateChanged", { scope: "all" });
     return { success: true };
   });
 
   messageRouter.handle("setRemoteUrl", async (params) => {
     if (!gitService) return NOT_GIT_REPO;
+    const svc = gitService;
     const name = params.name as string;
     const url = params.url as string;
-    await gitService.setRemoteUrl(name, url);
+    await svc.setRemoteUrl(name, url);
     return { success: true };
   });
 
   messageRouter.handle("renameRemote", async (params) => {
     if (!gitService) return NOT_GIT_REPO;
+    const svc = gitService;
     const oldName = params.oldName as string;
     const newName = params.newName as string;
-    await gitService.renameRemote(oldName, newName);
+    await svc.renameRemote(oldName, newName);
     messageRouter.broadcastEvent("gitStateChanged", { scope: "all" });
     return { success: true };
   });
 
   messageRouter.handle("deleteBranch", async (params) => {
     if (!gitService) return NOT_GIT_REPO;
+    const svc = gitService;
     const branchName = params.branchName as string;
     const isRemote = params.isRemote as boolean;
     const force = params.force as boolean | undefined;
     if (isRemote) {
-      await gitService.deleteRemoteBranch(branchName);
+      await svc.deleteRemoteBranch(branchName);
     } else {
-      await gitService.deleteBranch(branchName, force ?? false);
+      await svc.deleteBranch(branchName, force ?? false);
     }
     messageRouter.broadcastEvent("gitStateChanged", { scope: "all" });
     return { success: true };
@@ -1034,18 +1150,20 @@ export function activate(context: vscode.ExtensionContext) {
 
   messageRouter.handle("renameBranch", async (params) => {
     if (!gitService) return NOT_GIT_REPO;
+    const svc = gitService;
     const oldName = params.oldName as string;
     const newName = params.newName as string;
-    await gitService.renameBranch(oldName, newName);
+    await svc.renameBranch(oldName, newName);
     messageRouter.broadcastEvent("gitStateChanged", { scope: "all" });
     return { success: true };
   });
 
   messageRouter.handle("mergeBranch", async (params) => {
     if (!gitService) return NOT_GIT_REPO;
+    const svc = gitService;
     const branchName = params.branchName as string;
     return withProgress(messageRouter, async () => {
-      await gitService.merge(branchName);
+      await svc.merge(branchName);
       messageRouter.broadcastEvent("gitStateChanged", { scope: "all" });
       return { success: true };
     });
@@ -1053,9 +1171,10 @@ export function activate(context: vscode.ExtensionContext) {
 
   messageRouter.handle("rebaseBranch", async (params) => {
     if (!gitService) return NOT_GIT_REPO;
+    const svc = gitService;
     const onto = params.onto as string;
     return withProgress(messageRouter, async () => {
-      await gitService.rebase(onto);
+      await svc.rebase(onto);
       messageRouter.broadcastEvent("gitStateChanged", { scope: "all" });
       return { success: true };
     });
@@ -1063,10 +1182,11 @@ export function activate(context: vscode.ExtensionContext) {
 
   messageRouter.handle("checkoutAndRebase", async (params) => {
     if (!gitService) return NOT_GIT_REPO;
+    const svc = gitService;
     const branchToCheckout = params.branchToCheckout as string;
     const rebaseOnto = params.rebaseOnto as string;
     return withProgress(messageRouter, async () => {
-      await gitService.checkoutAndRebase(branchToCheckout, rebaseOnto);
+      await svc.checkoutAndRebase(branchToCheckout, rebaseOnto);
       messageRouter.broadcastEvent("gitStateChanged", { scope: "all" });
       return { success: true };
     });
@@ -1074,10 +1194,11 @@ export function activate(context: vscode.ExtensionContext) {
 
   messageRouter.handle("pushBranch", async (params) => {
     if (!gitService) return NOT_GIT_REPO;
+    const svc = gitService;
     const branchName = params.branchName as string;
     const force = params.force as boolean | undefined;
     return withProgress(messageRouter, async () => {
-      await gitService.push(branchName, force ?? false);
+      await svc.push(branchName, force ?? false);
       messageRouter.broadcastEvent("gitStateChanged", { scope: "all" });
       return { success: true };
     });
@@ -1085,20 +1206,22 @@ export function activate(context: vscode.ExtensionContext) {
 
   messageRouter.handle("getAheadCommits", async (params) => {
     if (!gitService) return NOT_GIT_REPO;
+    const svc = gitService;
     const branchName = params.branchName as string;
     const remote = params.remote as string | undefined;
-    const commits = await gitService.getAheadCommits(branchName, remote);
+    const commits = await svc.getAheadCommits(branchName, remote);
     return { commits };
   });
 
   messageRouter.handle("executePush", async (params) => {
     if (!gitService) return NOT_GIT_REPO;
+    const svc = gitService;
     const branchName = params.branchName as string;
     const force = params.force as boolean | undefined;
     const remote = (params.remote as string) || "origin";
     const targetBranch = (params.targetBranch as string) || branchName;
     return withProgress(messageRouter, async () => {
-      const output = await gitService.push(
+      const output = await svc.push(
         branchName,
         force ?? false,
         remote,
@@ -1121,9 +1244,10 @@ export function activate(context: vscode.ExtensionContext) {
 
   messageRouter.handle("openPushPanel", async () => {
     if (!gitService) return NOT_GIT_REPO;
-    const branch = await gitService.getCurrentBranch();
+    const svc = gitService;
+    const branch = await svc.getCurrentBranch();
     if (!branch) return { error: vscode.l10n.t("No current branch") };
-    const remote = await gitService.getDefaultRemote(branch);
+    const remote = await svc.getDefaultRemote(branch);
     pushPanel.open(branch, remote);
     return { success: true };
   });
@@ -1138,6 +1262,7 @@ export function activate(context: vscode.ExtensionContext) {
 
   messageRouter.handle("executeRollback", async (params) => {
     if (!gitService) return NOT_GIT_REPO;
+    const svc = gitService;
     const filePaths = params.filePaths as string[];
     const deleteLocalCopies = params.deleteLocalCopies as boolean;
 
@@ -1153,14 +1278,14 @@ export function activate(context: vscode.ExtensionContext) {
           .catch(() => true);
         if (existsInHead) {
           // Tracked file: restore the HEAD version (index and working tree).
-          await gitService.rollbackFile(filePath);
+          await svc.rollbackFile(filePath);
         } else if (deleteLocalCopies && workspaceRoot) {
           // New file: drop it from index and disk entirely.
-          await gitService.rollbackFile(filePath);
+          await svc.rollbackFile(filePath);
         } else {
           // New file kept on disk: still take it out of the commit by
           // unstaging, leaving it as a plain untracked file.
-          await gitService.unstageFile(filePath).catch(() => {
+          await svc.unstageFile(filePath).catch(() => {
             // Untracked file — nothing in the index to remove.
           });
         }
@@ -1182,9 +1307,10 @@ export function activate(context: vscode.ExtensionContext) {
 
   messageRouter.handle("pullBranch", async (params) => {
     if (!gitService) return NOT_GIT_REPO;
+    const svc = gitService;
     const branchName = params.branchName as string | undefined;
     return withProgress(messageRouter, async () => {
-      await gitService.pull(branchName);
+      await svc.pull(branchName);
       messageRouter.broadcastEvent("gitStateChanged", { scope: "all" });
       return { success: true };
     });
@@ -1192,9 +1318,10 @@ export function activate(context: vscode.ExtensionContext) {
 
   messageRouter.handle("pullRebase", async (params) => {
     if (!gitService) return NOT_GIT_REPO;
+    const svc = gitService;
     const branchName = params.branchName as string | undefined;
     return withProgress(messageRouter, async () => {
-      await gitService.pullRebase(branchName);
+      await svc.pullRebase(branchName);
       messageRouter.broadcastEvent("gitStateChanged", { scope: "all" });
       return { success: true };
     });
@@ -1202,9 +1329,10 @@ export function activate(context: vscode.ExtensionContext) {
 
   messageRouter.handle("pullMerge", async (params) => {
     if (!gitService) return NOT_GIT_REPO;
+    const svc = gitService;
     const branchName = params.branchName as string | undefined;
     return withProgress(messageRouter, async () => {
-      await gitService.pull(branchName);
+      await svc.pull(branchName);
       messageRouter.broadcastEvent("gitStateChanged", { scope: "all" });
       return { success: true };
     });
@@ -1212,8 +1340,9 @@ export function activate(context: vscode.ExtensionContext) {
 
   messageRouter.handle("fetchBranch", async () => {
     if (!gitService) return NOT_GIT_REPO;
+    const svc = gitService;
     return withProgress(messageRouter, async () => {
-      await gitService.fetch();
+      await svc.fetch();
       messageRouter.broadcastEvent("gitStateChanged", { scope: "all" });
       return { success: true };
     });
@@ -1221,9 +1350,10 @@ export function activate(context: vscode.ExtensionContext) {
 
   messageRouter.handle("cherryPick", async (params) => {
     if (!gitService) return NOT_GIT_REPO;
+    const svc = gitService;
     const hash = params.hash as string;
     return withProgress(messageRouter, async () => {
-      await gitService.cherryPick(hash);
+      await svc.cherryPick(hash);
       messageRouter.broadcastEvent("gitStateChanged", { scope: "all" });
       return { success: true };
     });
@@ -1231,37 +1361,41 @@ export function activate(context: vscode.ExtensionContext) {
 
   messageRouter.handle("checkoutCommit", async (params) => {
     if (!gitService) return NOT_GIT_REPO;
+    const svc = gitService;
     const hash = params.hash as string;
-    await gitService.checkoutCommit(hash);
+    await svc.checkoutCommit(hash);
     messageRouter.broadcastEvent("gitStateChanged", { scope: "all" });
     return { success: true };
   });
 
   messageRouter.handle("revertFileChanges", async (params) => {
     if (!gitService) return NOT_GIT_REPO;
+    const svc = gitService;
     const hash = params.hash as string;
     const filePath = params.filePath as string;
     const status = params.status as string | undefined;
-    await gitService.checkoutFileFromParent(hash, filePath, status);
+    await svc.checkoutFileFromParent(hash, filePath, status);
     messageRouter.broadcastEvent("gitStateChanged", { scope: "all" });
     return { success: true };
   });
 
   messageRouter.handle("cherryPickFileChanges", async (params) => {
     if (!gitService) return NOT_GIT_REPO;
+    const svc = gitService;
     const hash = params.hash as string;
     const filePath = params.filePath as string;
-    await gitService.checkoutFileFromCommit(hash, filePath);
+    await svc.checkoutFileFromCommit(hash, filePath);
     messageRouter.broadcastEvent("gitStateChanged", { scope: "all" });
     return { success: true };
   });
 
   messageRouter.handle("resetToCommit", async (params) => {
     if (!gitService) return NOT_GIT_REPO;
+    const svc = gitService;
     const hash = params.hash as string;
     const mode = params.mode as "soft" | "mixed" | "hard" | "keep";
     return withProgress(messageRouter, async () => {
-      await gitService.resetToCommit(hash, mode);
+      await svc.resetToCommit(hash, mode);
       messageRouter.broadcastEvent("gitStateChanged", { scope: "all" });
       return { success: true };
     });
@@ -1269,9 +1403,10 @@ export function activate(context: vscode.ExtensionContext) {
 
   messageRouter.handle("revertCommit", async (params) => {
     if (!gitService) return NOT_GIT_REPO;
+    const svc = gitService;
     const hash = params.hash as string;
     return withProgress(messageRouter, async () => {
-      await gitService.revertCommit(hash);
+      await svc.revertCommit(hash);
       messageRouter.broadcastEvent("gitStateChanged", { scope: "all" });
       return { success: true };
     });
@@ -1279,6 +1414,7 @@ export function activate(context: vscode.ExtensionContext) {
 
   messageRouter.handle("dropCommit", async (params) => {
     if (!gitService) return NOT_GIT_REPO;
+    const svc = gitService;
 
     const hash = params.hash as string;
 
@@ -1323,7 +1459,7 @@ export function activate(context: vscode.ExtensionContext) {
     }
 
     return withProgress(messageRouter, async () => {
-      await gitService.dropCommit(hash);
+      await svc.dropCommit(hash);
       messageRouter.broadcastEvent("gitStateChanged", { scope: "all" });
       messageRouter.broadcastEvent("commitStateChanged", {});
       return { success: true };
@@ -1378,11 +1514,12 @@ export function activate(context: vscode.ExtensionContext) {
 
   messageRouter.handle("showRepositoryAtRevision", async (params) => {
     if (!gitService) return NOT_GIT_REPO;
+    const svc = gitService;
     const hash = params.hash as string;
     try {
       const [paths, label] = await Promise.all([
-        gitService.getRepoTreeAtRevision(hash),
-        gitService.getCommitLabel(hash),
+        svc.getRepoTreeAtRevision(hash),
+        svc.getCommitLabel(hash),
       ]);
       if (paths.length === 0) {
         void vscode.window.showInformationMessage(
@@ -1413,11 +1550,12 @@ export function activate(context: vscode.ExtensionContext) {
 
   messageRouter.handle("compareWithLocal", async (params) => {
     if (!gitService) return NOT_GIT_REPO;
+    const svc = gitService;
     const hash = params.hash as string;
     try {
       const [diff, label] = await Promise.all([
-        gitService.getDiffWithLocal(hash),
-        gitService.getCommitLabel(hash),
+        svc.getDiffWithLocal(hash),
+        svc.getCommitLabel(hash),
       ]);
       if (!diff.trim()) {
         void vscode.window.showInformationMessage(
@@ -1445,8 +1583,9 @@ export function activate(context: vscode.ExtensionContext) {
 
   messageRouter.handle("undoCommit", async (params) => {
     if (!gitService) return NOT_GIT_REPO;
+    const svc = gitService;
     const hash = params.hash as string;
-    await gitService.undoCommit(hash);
+    await svc.undoCommit(hash);
     messageRouter.broadcastEvent("gitStateChanged", { scope: "all" });
     messageRouter.broadcastEvent("commitStateChanged", {});
     return { success: true };
@@ -1454,6 +1593,7 @@ export function activate(context: vscode.ExtensionContext) {
 
   messageRouter.handle("pushAllUpToHere", async (params) => {
     if (!gitService) return NOT_GIT_REPO;
+    const svc = gitService;
     const hash = params.hash as string;
     // Never hardcode `origin` — repos can have several remotes or none.
     const remotes = (await gitService.getRemoteUrls().catch(() => [])) ?? [];
@@ -1473,7 +1613,7 @@ export function activate(context: vscode.ExtensionContext) {
       remote = picked;
     }
     return withProgress(messageRouter, async () => {
-      await gitService.pushAllUpToHere(hash, remote);
+      await svc.pushAllUpToHere(hash, remote);
       messageRouter.broadcastEvent("gitStateChanged", { scope: "all" });
       return { success: true };
     });
@@ -1481,13 +1621,14 @@ export function activate(context: vscode.ExtensionContext) {
 
   messageRouter.handle("createBranchFromCommit", async (params) => {
     if (!gitService) return NOT_GIT_REPO;
+    const svc = gitService;
     const branchName = params.branchName as string;
     const hash = params.hash as string;
     const checkout = params.checkout as boolean | undefined;
     const force = params.force as boolean | undefined;
-    await gitService.createBranchFromCommit(branchName, hash, force ?? false);
+    await svc.createBranchFromCommit(branchName, hash, force ?? false);
     if (checkout) {
-      await gitService.checkout(branchName);
+      await svc.checkout(branchName);
     }
     messageRouter.broadcastEvent("gitStateChanged", { scope: "all" });
     return { success: true };
@@ -1495,19 +1636,21 @@ export function activate(context: vscode.ExtensionContext) {
 
   messageRouter.handle("createTag", async (params) => {
     if (!gitService) return NOT_GIT_REPO;
+    const svc = gitService;
     const tagName = params.tagName as string;
     const hash = params.hash as string;
     const message = params.message as string | undefined;
-    await gitService.createTag(tagName, hash, message);
+    await svc.createTag(tagName, hash, message);
     messageRouter.broadcastEvent("gitStateChanged", { scope: "all" });
     return { success: true };
   });
 
   messageRouter.handle("checkoutTag", async (params) => {
     if (!gitService) return NOT_GIT_REPO;
+    const svc = gitService;
     const tagName = params.tagName as string;
     return withProgress(messageRouter, async () => {
-      await gitService.checkoutTag(tagName);
+      await svc.checkoutTag(tagName);
       messageRouter.broadcastEvent("gitStateChanged", { scope: "all" });
       return { success: true };
     });
@@ -1515,9 +1658,10 @@ export function activate(context: vscode.ExtensionContext) {
 
   messageRouter.handle("deleteTag", async (params) => {
     if (!gitService) return NOT_GIT_REPO;
+    const svc = gitService;
     const tagName = params.tagName as string;
     return withProgress(messageRouter, async () => {
-      await gitService.deleteTag(tagName);
+      await svc.deleteTag(tagName);
       messageRouter.broadcastEvent("gitStateChanged", { scope: "all" });
       return { success: true };
     });
@@ -1525,10 +1669,11 @@ export function activate(context: vscode.ExtensionContext) {
 
   messageRouter.handle("pushTag", async (params) => {
     if (!gitService) return NOT_GIT_REPO;
+    const svc = gitService;
     const tagName = params.tagName as string;
     const remote = (params.remote as string) || "origin";
     return withProgress(messageRouter, async () => {
-      await gitService.pushTag(tagName, remote);
+      await svc.pushTag(tagName, remote);
       messageRouter.broadcastEvent("gitStateChanged", { scope: "all" });
       return { success: true };
     });
@@ -1536,9 +1681,10 @@ export function activate(context: vscode.ExtensionContext) {
 
   messageRouter.handle("mergeTag", async (params) => {
     if (!gitService) return NOT_GIT_REPO;
+    const svc = gitService;
     const tagName = params.tagName as string;
     return withProgress(messageRouter, async () => {
-      await gitService.mergeTag(tagName);
+      await svc.mergeTag(tagName);
       messageRouter.broadcastEvent("gitStateChanged", { scope: "all" });
       return { success: true };
     });
@@ -1658,17 +1804,19 @@ export function activate(context: vscode.ExtensionContext) {
 
   messageRouter.handle("unstageFile", async (params) => {
     if (!gitService) return NOT_GIT_REPO;
-    await gitService.unstageFile(params.filePath as string);
+    const svc = gitService;
+    await svc.unstageFile(params.filePath as string);
     messageRouter.broadcastEvent("commitStateChanged", {});
     return { success: true };
   });
 
   messageRouter.handle("unstageFiles", async (params) => {
     if (!gitService) return NOT_GIT_REPO;
+    const svc = gitService;
     const filePaths = params.filePaths as string[];
     if (Array.isArray(filePaths)) {
       for (const filePath of filePaths) {
-        await gitService.unstageFile(filePath);
+        await svc.unstageFile(filePath);
       }
     }
     messageRouter.broadcastEvent("commitStateChanged", {});
@@ -1677,14 +1825,16 @@ export function activate(context: vscode.ExtensionContext) {
 
   messageRouter.handle("stageAll", async () => {
     if (!gitService) return NOT_GIT_REPO;
-    await gitService.stageAll();
+    const svc = gitService;
+    await svc.stageAll();
     messageRouter.broadcastEvent("commitStateChanged", {});
     return { success: true };
   });
 
   messageRouter.handle("unstageAll", async () => {
     if (!gitService) return NOT_GIT_REPO;
-    await gitService.unstageAll();
+    const svc = gitService;
+    await svc.unstageAll();
     messageRouter.broadcastEvent("commitStateChanged", {});
     return { success: true };
   });
@@ -1732,13 +1882,14 @@ export function activate(context: vscode.ExtensionContext) {
 
   messageRouter.handle("commitChanges", async (params) => {
     if (!gitService) return NOT_GIT_REPO;
+    const svc = gitService;
     const message = params.message as string;
     const amend = params.amend as boolean | undefined;
     const filePaths = params.filePaths as string[] | undefined;
     const keepStagedPaths = params.keepStagedPaths as string[] | undefined;
 
-    await commitWithSelection(gitService, filePaths, keepStagedPaths, () =>
-      gitService.commit(message, amend ?? false),
+    await commitWithSelection(svc, filePaths, keepStagedPaths, () =>
+      svc.commit(message, amend ?? false),
     );
     messageRouter.broadcastEvent("commitStateChanged", {});
     messageRouter.broadcastEvent("gitStateChanged", { scope: "all" });
@@ -1747,14 +1898,15 @@ export function activate(context: vscode.ExtensionContext) {
 
   messageRouter.handle("commitAndPush", async (params) => {
     if (!gitService) return NOT_GIT_REPO;
+    const svc = gitService;
     const message = params.message as string;
     const amend = params.amend as boolean | undefined;
     const filePaths = params.filePaths as string[] | undefined;
     const keepStagedPaths = params.keepStagedPaths as string[] | undefined;
 
     return withProgress(messageRouter, async () => {
-      await commitWithSelection(gitService, filePaths, keepStagedPaths, () =>
-        gitService.commitAndPush(message, amend ?? false),
+      await commitWithSelection(svc, filePaths, keepStagedPaths, () =>
+        svc.commitAndPush(message, amend ?? false),
       );
       messageRouter.broadcastEvent("commitStateChanged", {});
       messageRouter.broadcastEvent("gitStateChanged", { scope: "all" });
@@ -1764,8 +1916,9 @@ export function activate(context: vscode.ExtensionContext) {
 
   messageRouter.handle("amendCommit", async (params) => {
     if (!gitService) return NOT_GIT_REPO;
+    const svc = gitService;
     const message = params.message as string;
-    await gitService.commit(message, true);
+    await svc.commit(message, true);
     messageRouter.broadcastEvent("commitStateChanged", {});
     messageRouter.broadcastEvent("gitStateChanged", { scope: "all" });
     return { success: true };
@@ -1881,13 +2034,15 @@ export function activate(context: vscode.ExtensionContext) {
 
   messageRouter.handle("getAmendMessage", async () => {
     if (!gitService) return NOT_GIT_REPO;
-    const message = await gitService.getLastCommitMessage();
+    const svc = gitService;
+    const message = await svc.getLastCommitMessage();
     return { message };
   });
 
   messageRouter.handle("getRecentCommitMessages", async () => {
     if (!gitService) return NOT_GIT_REPO;
-    return gitService.getRecentCommitMessages(20);
+    const svc = gitService;
+    return svc.getRecentCommitMessages(20);
   });
 
   messageRouter.handle("refreshGitState", async () => {
@@ -1900,6 +2055,7 @@ export function activate(context: vscode.ExtensionContext) {
 
   messageRouter.handle("rollbackFile", async (params) => {
     if (!gitService) return NOT_GIT_REPO;
+    const svc = gitService;
     const filePath = params.filePath as string;
     const rollback = vscode.l10n.t("Rollback");
     const choice = await vscode.window.showWarningMessage(
@@ -1911,13 +2067,14 @@ export function activate(context: vscode.ExtensionContext) {
       rollback,
     );
     if (choice !== rollback) return { success: false };
-    await gitService.rollbackFile(filePath);
+    await svc.rollbackFile(filePath);
     messageRouter.broadcastEvent("commitStateChanged", {});
     return { success: true };
   });
 
   messageRouter.handle("rollbackFiles", async (params) => {
     if (!gitService) return NOT_GIT_REPO;
+    const svc = gitService;
     const filePaths = params.filePaths as string[];
     if (!filePaths || filePaths.length === 0) return { success: false };
     const rollback = vscode.l10n.t("Rollback");
@@ -1931,7 +2088,7 @@ export function activate(context: vscode.ExtensionContext) {
     );
     if (choice !== rollback) return { success: false };
     for (const filePath of filePaths) {
-      await gitService.rollbackFile(filePath);
+      await svc.rollbackFile(filePath);
     }
     messageRouter.broadcastEvent("commitStateChanged", {});
     return { success: true };
@@ -2157,23 +2314,26 @@ export function activate(context: vscode.ExtensionContext) {
 
   messageRouter.handle("getShelves", async () => {
     if (!gitService) return NOT_GIT_REPO;
-    return gitService.getShelves();
+    const svc = gitService;
+    return svc.getShelves();
   });
 
   messageRouter.handle("shelveChanges", async (params) => {
     if (!gitService) return NOT_GIT_REPO;
+    const svc = gitService;
     const message = params.message as string | undefined;
     const filePaths = params.filePaths as string[] | undefined;
-    await gitService.shelveChanges(message ?? "", filePaths);
+    await svc.shelveChanges(message ?? "", filePaths);
     messageRouter.broadcastEvent("commitStateChanged", {});
     return { success: true };
   });
 
   messageRouter.handle("unshelveChanges", async (params) => {
     if (!gitService) return NOT_GIT_REPO;
+    const svc = gitService;
     const stashId = params.stashId as string;
     const drop = (params.drop as boolean) ?? true;
-    await gitService.unshelveChanges(stashId, drop);
+    await svc.unshelveChanges(stashId, drop);
     messageRouter.broadcastEvent("commitStateChanged", {});
     messageRouter.broadcastEvent("gitStateChanged", { scope: "all" });
     return { success: true };
@@ -2181,6 +2341,7 @@ export function activate(context: vscode.ExtensionContext) {
 
   messageRouter.handle("deleteShelve", async (params) => {
     if (!gitService) return NOT_GIT_REPO;
+    const svc = gitService;
     const stashId = params.stashId as string;
     const del = vscode.l10n.t("Delete");
     const choice = await vscode.window.showWarningMessage(
@@ -2192,7 +2353,7 @@ export function activate(context: vscode.ExtensionContext) {
       del,
     );
     if (choice !== del) return { success: false };
-    await gitService.deleteShelve(stashId);
+    await svc.deleteShelve(stashId);
     messageRouter.broadcastEvent("commitStateChanged", {});
     return { success: true };
   });
@@ -2241,29 +2402,33 @@ export function activate(context: vscode.ExtensionContext) {
 
   messageRouter.handle("getIdeaShelves", async () => {
     if (!gitService) return NOT_GIT_REPO;
-    return gitService.getIdeaShelves();
+    const svc = gitService;
+    return svc.getIdeaShelves();
   });
 
   messageRouter.handle("ideaShelveChanges", async (params) => {
     if (!gitService) return NOT_GIT_REPO;
+    const svc = gitService;
     const message = params.message as string | undefined;
     const filePaths = params.filePaths as string[] | undefined;
-    await gitService.ideaShelveChanges(message ?? "", filePaths);
+    await svc.ideaShelveChanges(message ?? "", filePaths);
     messageRouter.broadcastEvent("commitStateChanged", {});
     return { success: true };
   });
 
   messageRouter.handle("ideaUnshelveChanges", async (params) => {
     if (!gitService) return NOT_GIT_REPO;
+    const svc = gitService;
     const shelfName = params.shelfName as string;
     const drop = (params.drop as boolean) ?? true;
-    await gitService.ideaUnshelveChanges(shelfName, drop);
+    await svc.ideaUnshelveChanges(shelfName, drop);
     messageRouter.broadcastEvent("commitStateChanged", {});
     return { success: true };
   });
 
   messageRouter.handle("deleteIdeaShelf", async (params) => {
     if (!gitService) return NOT_GIT_REPO;
+    const svc = gitService;
     const shelfName = params.shelfName as string;
     const del = vscode.l10n.t("Delete");
     const choice = await vscode.window.showWarningMessage(
@@ -2272,7 +2437,7 @@ export function activate(context: vscode.ExtensionContext) {
       del,
     );
     if (choice !== del) return { success: false };
-    await gitService.deleteIdeaShelf(shelfName);
+    await svc.deleteIdeaShelf(shelfName);
     messageRouter.broadcastEvent("commitStateChanged", {});
     return { success: true };
   });
@@ -2468,14 +2633,15 @@ export function activate(context: vscode.ExtensionContext) {
 
   messageRouter.handle("createBranchPrompt", async (params) => {
     if (!gitService) return NOT_GIT_REPO;
+    const svc = gitService;
     const name = params.branchName as string | undefined;
     const checkout = params.checkout as boolean | undefined;
     const force = params.force as boolean | undefined;
     if (!name) return { success: false };
     return withProgress(messageRouter, async () => {
-      await gitService.createBranch(name, "HEAD", force ?? false);
+      await svc.createBranch(name, "HEAD", force ?? false);
       if (checkout) {
-        await gitService.checkout(name);
+        await svc.checkout(name);
       }
       messageRouter.broadcastEvent("gitStateChanged", { scope: "all" });
       return { success: true };
@@ -2484,6 +2650,7 @@ export function activate(context: vscode.ExtensionContext) {
 
   messageRouter.handle("deleteBranchPrompt", async (params) => {
     if (!gitService) return NOT_GIT_REPO;
+    const svc = gitService;
     const branchName = params.branchName as string;
     if (!branchName) return { success: false };
     const del = vscode.l10n.t("Delete");
@@ -2494,7 +2661,7 @@ export function activate(context: vscode.ExtensionContext) {
     );
     if (confirm !== del) return { success: false };
     return withProgress(messageRouter, async () => {
-      await gitService.deleteBranch(branchName);
+      await svc.deleteBranch(branchName);
       messageRouter.broadcastEvent("gitStateChanged", { scope: "all" });
       return { success: true };
     });
@@ -2502,19 +2669,17 @@ export function activate(context: vscode.ExtensionContext) {
 
   messageRouter.handle("compareWithCurrent", async (params) => {
     if (!gitService) return NOT_GIT_REPO;
+    const svc = gitService;
     const branchName = params.branchName as string;
     if (!branchName) return { success: false };
-    const currentBranch = await gitService.getCurrentBranch();
+    const currentBranch = await svc.getCurrentBranch();
     if (!currentBranch) return { success: false };
 
     // A branch has no single file to diff, so show the merge-base patch:
     // everything `branchName` carries that the current branch does not. The
     // patch rides the external content map (the same mechanism as shelf
     // diffs); a plain `git-brains:/x` URI without a `ref` would render empty.
-    const patch = await gitService.getDiffBetweenBranches(
-      currentBranch,
-      branchName,
-    );
+    const patch = await svc.getDiffBetweenBranches(currentBranch, branchName);
     if (!patch.trim()) {
       void vscode.window.showInformationMessage(
         vscode.l10n.t(
@@ -2554,9 +2719,10 @@ export function activate(context: vscode.ExtensionContext) {
 
   messageRouter.handle("fetchAll", async () => {
     if (!gitService) return NOT_GIT_REPO;
+    const svc = gitService;
     return withProgress(messageRouter, async () => {
-      await gitService.fetch();
-      gitService.invalidateCache();
+      await svc.fetch();
+      svc.invalidateCache();
       messageRouter.broadcastEvent("gitStateChanged", { scope: "all" });
       return { success: true };
     });
@@ -2601,12 +2767,14 @@ export function activate(context: vscode.ExtensionContext) {
 
   messageRouter.handle("getWorktrees", async () => {
     if (!gitService) return NOT_GIT_REPO;
-    const worktrees = await gitService.listWorktrees();
+    const svc = gitService;
+    const worktrees = await svc.listWorktrees();
     return { success: true, data: worktrees };
   });
 
   messageRouter.handle("addWorktree", async (params) => {
     if (!gitService) return NOT_GIT_REPO;
+    const svc = gitService;
     const worktreePath = params.path as string;
     const branch = params.branch as string;
     const newBranch = params.newBranch as string | undefined;
@@ -2621,14 +2789,14 @@ export function activate(context: vscode.ExtensionContext) {
     // caller opens the project.
     const setupScript = (params.setupScript as string | undefined)?.trim();
     try {
-      await gitService.addWorktree(worktreePath, branch, newBranch, force);
+      await svc.addWorktree(worktreePath, branch, newBranch, force);
 
       let copied = 0;
       let failed: string[] = [];
       if (copyIncludes) {
-        const relativePaths = await gitService.listWorktreeIncludeFiles();
+        const relativePaths = await svc.listWorktreeIncludeFiles();
         const result = await copyIncludedFiles(
-          gitService.root,
+          svc.root,
           worktreePath,
           relativePaths,
         );
@@ -2659,7 +2827,8 @@ export function activate(context: vscode.ExtensionContext) {
 
   messageRouter.handle("getWorktreeIncludeState", async (params) => {
     if (!gitService) return NOT_GIT_REPO;
-    const includePath = gitService.worktreeIncludePath;
+    const svc = gitService;
+    const includePath = svc.worktreeIncludePath;
     let content: string | null = null;
     try {
       content = await nodefs.readFile(includePath, "utf-8");
@@ -2688,7 +2857,8 @@ export function activate(context: vscode.ExtensionContext) {
   // once and never overwritten.
   messageRouter.handle("openWorktreeIncludeFile", async () => {
     if (!gitService) return NOT_GIT_REPO;
-    const includePath = gitService.worktreeIncludePath;
+    const svc = gitService;
+    const includePath = svc.worktreeIncludePath;
     try {
       await nodefs.stat(includePath);
     } catch {
@@ -2701,8 +2871,9 @@ export function activate(context: vscode.ExtensionContext) {
 
   messageRouter.handle("removeWorktree", async (params) => {
     if (!gitService) return NOT_GIT_REPO;
+    const svc = gitService;
     const worktreePath = params.path as string;
-    const worktrees = await gitService.listWorktrees();
+    const worktrees = await svc.listWorktrees();
     const wt = worktrees.find((w) => w.path === worktreePath);
     if (wt?.isMain) {
       return {
@@ -2711,7 +2882,7 @@ export function activate(context: vscode.ExtensionContext) {
       };
     }
     try {
-      await gitService.removeWorktree(worktreePath);
+      await svc.removeWorktree(worktreePath);
       messageRouter.broadcastEvent("gitStateChanged", { scope: "all" });
       return { success: true };
     } catch (err: unknown) {
@@ -2722,8 +2893,9 @@ export function activate(context: vscode.ExtensionContext) {
 
   messageRouter.handle("pruneWorktrees", async () => {
     if (!gitService) return NOT_GIT_REPO;
+    const svc = gitService;
     try {
-      await gitService.pruneWorktrees();
+      await svc.pruneWorktrees();
       messageRouter.broadcastEvent("gitStateChanged", { scope: "all" });
       return { success: true };
     } catch (err: unknown) {
@@ -2801,6 +2973,16 @@ export function activate(context: vscode.ExtensionContext) {
     return { root: workspaceRoot || null };
   });
 
+  messageRouter.handle("getRepositories", async () => {
+    return { repositories, currentRoot: workspaceRoot ?? null };
+  });
+
+  messageRouter.handle("selectRepository", async (params) => {
+    const root = params.root;
+    if (typeof root !== "string") return { success: false };
+    return { success: switchRepository(root) };
+  });
+
   // Chooses the setup script for a new worktree. Any file is accepted: the
   // script can be a shell script, a batch file or an executable.
   messageRouter.handle("pickFile", async (params) => {
@@ -2839,11 +3021,16 @@ export function activate(context: vscode.ExtensionContext) {
   if (gitService && allWorkspaceRoots.length > 0) {
     // Every root is watched, and every root's cache is dropped on a change:
     // a multi-root workspace has one GitService per folder.
-    watcher = new GitWatcher(allWorkspaceRoots, messageRouter, () => {
-      for (const service of allGitServices) {
-        service.cache.invalidate();
-      }
-    });
+    watcher = new GitWatcher(
+      allWorkspaceRoots,
+      messageRouter,
+      () => {
+        for (const service of allGitServices) {
+          service.cache.invalidate();
+        }
+      },
+      () => repositoriesProvider.refresh(),
+    );
     context.subscriptions.push(watcher);
   }
 

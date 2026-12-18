@@ -85,6 +85,7 @@ export type CommandType =
   | "getRecentCommitMessages"
   | "getRemoteBranches"
   | "getRemoteUrls"
+  | "getRepositories"
   | "getShelves"
   | "getStatus"
   | "getTags"
@@ -133,6 +134,7 @@ export type CommandType =
   | "rollbackFile"
   | "rollbackFiles"
   | "saveMergedContent"
+  | "selectRepository"
   | "setContext"
   | "setRemoteUrl"
   | "setPanelDialogOpen"
@@ -185,6 +187,14 @@ export type EventType =
   | "deleteFileRequested"
   | "unshelveChangesRequested"
   | "toggleGroupByDirectoryRequested"
+  | "logShowDiffRequested"
+  | "logCopyHashRequested"
+  | "logCherryPickRequested"
+  | "logCheckoutRevisionRequested"
+  | "logRevertCommitRequested"
+  | "logNewBranchRequested"
+  | "logNewTagRequested"
+  | "logResetRequested"
   | "aiCommitMessageDelta";
 
 export interface Bridge {

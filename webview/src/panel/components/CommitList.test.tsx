@@ -1,13 +1,35 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockRequest = vi.fn();
 const storage = new Map<string, string>();
+let eventHandlers: Array<(event: string, data: unknown) => void> = [];
 
 vi.mock("../../shared/bridge", () => ({
   bridge: {
     request: (...args: unknown[]) => mockRequest(...args),
-    onEvent: () => () => {},
+    onEvent: (handler: (event: string, data: unknown) => void) => {
+      eventHandlers.push(handler);
+      return () => {
+        eventHandlers = eventHandlers.filter((h) => h !== handler);
+      };
+    },
+  },
+  bridgeWithProgress: (...args: unknown[]) => mockRequest(...args),
+  reportActionError: vi.fn(),
+  runMenuAction: (
+    onClose: () => void,
+    _what: string,
+    fn: () => Promise<unknown>,
+  ) => {
+    onClose();
+    return fn();
   },
 }));
 
@@ -352,5 +374,86 @@ describe("CommitList", () => {
     fireEvent.click(screen.getByText("menu-reset"));
 
     expect(screen.getByTestId("reset-dialog").textContent).toBe("main");
+  });
+});
+
+describe("CommitList host shortcuts", () => {
+  beforeEach(() => {
+    eventHandlers = [];
+    vi.spyOn(document, "hasFocus").mockReturnValue(true);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  function dispatch(event: string) {
+    return act(async () => {
+      for (const handler of eventHandlers) handler(event, {});
+    });
+  }
+
+  it("copies the selected commit hash", async () => {
+    usePanelStore.setState({
+      commits: [commit("aaa"), commit("bbb")] as never,
+      selectedCommitHashes: ["bbb"],
+    });
+    render(<CommitList maxColumn={0} />);
+    await dispatch("logCopyHashRequested");
+    expect(mockRequest).toHaveBeenCalledWith("copyToClipboard", {
+      text: "bbb",
+    });
+  });
+
+  it("opens the branch dialog for the selected commit", async () => {
+    usePanelStore.setState({
+      commits: [commit("aaa"), commit("bbb")] as never,
+      selectedCommitHashes: ["bbb"],
+    });
+    render(<CommitList maxColumn={0} />);
+    await dispatch("logNewBranchRequested");
+    expect(screen.getByTestId("create-branch-dialog")).toBeTruthy();
+  });
+
+  it("opens the reset dialog for the selected commit", async () => {
+    usePanelStore.setState({
+      commits: [commit("aaa"), commit("bbb")] as never,
+      selectedCommitHashes: ["bbb"],
+      currentBranch: "main",
+    });
+    render(<CommitList maxColumn={0} />);
+    await dispatch("logResetRequested");
+    expect(screen.getByTestId("reset-dialog").textContent).toBe("main");
+  });
+
+  it("asks for a tag name and creates the tag", async () => {
+    mockRequest.mockImplementation((command: string) =>
+      command === "showInputBox"
+        ? Promise.resolve({ value: "v1.0.0" })
+        : Promise.resolve(undefined),
+    );
+    usePanelStore.setState({
+      commits: [commit("aaa"), commit("bbb")] as never,
+      selectedCommitHashes: ["bbb"],
+    });
+    render(<CommitList maxColumn={0} />);
+    await dispatch("logNewTagRequested");
+    expect(mockRequest).toHaveBeenCalledWith("createTag", {
+      tagName: "v1.0.0",
+      hash: "bbb",
+    });
+  });
+
+  it("ignores shortcut events when the webview is not focused", async () => {
+    vi.spyOn(document, "hasFocus").mockReturnValue(false);
+    usePanelStore.setState({
+      commits: [commit("aaa"), commit("bbb")] as never,
+      selectedCommitHashes: ["bbb"],
+    });
+    render(<CommitList maxColumn={0} />);
+    await dispatch("logCopyHashRequested");
+    expect(mockRequest).not.toHaveBeenCalledWith("copyToClipboard", {
+      text: "bbb",
+    });
   });
 });

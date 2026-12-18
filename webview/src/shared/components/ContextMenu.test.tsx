@@ -1,4 +1,10 @@
-import { cleanup, render } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   CONTEXT_MENU_Z_INDEX,
@@ -95,5 +101,53 @@ describe("ContextMenu stacking", () => {
     // once the menu has already closed.
     expect(CONTEXT_MENU_Z_INDEX).toBeGreaterThan(10000);
     expect(CONTEXT_MENU_Z_INDEX).toBeLessThan(99999);
+  });
+});
+
+describe("ContextMenu keyboard navigation", () => {
+  it("focuses the first enabled item and moves with arrow keys", async () => {
+    renderMenu(
+      <>
+        <ContextMenuItem onClick={() => {}}>First</ContextMenuItem>
+        <ContextMenuItem onClick={() => {}} disabled>
+          Disabled
+        </ContextMenuItem>
+        <ContextMenuItem onClick={() => {}}>Second</ContextMenuItem>
+      </>,
+    );
+
+    const menu = document.querySelector<HTMLElement>(".jgc-context-menu");
+    expect(menu).not.toBeNull();
+    await waitFor(() => expect(menu?.style.visibility).toBe("visible"));
+    const first = screen.getByRole("button", { name: "First" });
+    const second = screen.getByRole("button", { name: "Second" });
+    await waitFor(() => expect(document.activeElement).toBe(first));
+
+    fireEvent.keyDown(menu as HTMLElement, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(second);
+    // Disabled row is skipped; the last enabled row stays focused.
+    fireEvent.keyDown(menu as HTMLElement, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(second);
+    fireEvent.keyDown(menu as HTMLElement, { key: "ArrowUp" });
+    expect(document.activeElement).toBe(first);
+    fireEvent.keyDown(menu as HTMLElement, { key: "End" });
+    expect(document.activeElement).toBe(second);
+    fireEvent.keyDown(menu as HTMLElement, { key: "Home" });
+    expect(document.activeElement).toBe(first);
+  });
+
+  it("activates the focused item with Enter", async () => {
+    let clicked = 0;
+    renderMenu(
+      <ContextMenuItem onClick={() => clicked++}>Run action</ContextMenuItem>,
+    );
+
+    const menu = document.querySelector<HTMLElement>(".jgc-context-menu");
+    await waitFor(() => expect(menu?.style.visibility).toBe("visible"));
+    const item = screen.getByRole("button", { name: "Run action" });
+    await waitFor(() => expect(document.activeElement).toBe(item));
+
+    fireEvent.keyDown(item, { key: "Enter" });
+    expect(clicked).toBe(1);
   });
 });

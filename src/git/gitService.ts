@@ -76,7 +76,7 @@ const LOG_FORMAT = [
 
 export class GitService {
   readonly cache = new GitCache();
-  private readonly cwd: string;
+  private cwd: string;
 
   constructor(cwd: string) {
     this.cwd = cwd;
@@ -85,6 +85,16 @@ export class GitService {
   /** The repository root every git command runs against. */
   get root(): string {
     return this.cwd;
+  }
+
+  /**
+   * Point this service at another repository root. Used by the repository
+   * selector so every bridge handler keeps sharing one service instance.
+   */
+  switchRepository(cwd: string): void {
+    if (cwd === this.cwd) return;
+    this.cwd = cwd;
+    this.cache.invalidate();
   }
 
   private async execGit(

@@ -50,6 +50,7 @@ Working-tree changes with a JetBrains layout.
 - **Jump to Source** — `F4`, or `Cmd+↓` / `Ctrl+↓`, from the file list, the Git Log changed files and inside a diff editor
 - **AI commit message** — see below
 - **Group by directory**, show or hide unversioned files, and a pending-changes badge on the activity bar icon
+- **Repositories view** — lists every Git repository in the workspace; click to switch, drag a repository out to drop its folder path elsewhere
 
 ### AI Commit Message
 
@@ -210,6 +211,40 @@ JetBrains-style worktree management in the activity bar sidebar.
 - On the Remote section header: Manage Remotes...
 
 </details>
+
+---
+
+## Keyboard Shortcuts
+
+Shortcuts are active while their panel has focus and can be rebound in VS Code's Keyboard Shortcuts editor (search for `JGC`).
+
+**Commit panel**
+
+| Action | macOS | Windows / Linux |
+|---|---|---|
+| Jump to Source | `F4` / `⌘↓` | `F4` / `Ctrl+↓` |
+| Show Diff | `⌘D` | `Ctrl + D` |
+| Add to VCS (Stage) | `⌥⌘A` | `Alt + Ctrl + A` |
+| Rollback | `⌥⌘Z` | `Alt + Ctrl + Z` |
+| Delete | `⌘⌫` | `Ctrl + ⌫` |
+| Unshelve | `⇧⌘U` | `Shift + Ctrl + U` |
+| Toggle group by directory | `⌘P` | `Ctrl + P` |
+
+**Git Log**
+
+| Action | macOS | Windows / Linux |
+|---|---|---|
+| Show Diff | `⌘D` | `Ctrl + D` |
+| Copy Revision Number | `⌥⇧⌘C` | `Ctrl + Alt + Shift + C` |
+| Cherry-Pick | `⌥⇧⌘P` | `Ctrl + Alt + Shift + P` |
+| Checkout Revision | `⌥⇧⌘O` | `Ctrl + Alt + Shift + O` |
+| Revert Commit | `⌥⇧⌘V` | `Ctrl + Alt + Shift + V` |
+| New Branch | `⌥⇧⌘B` | `Ctrl + Alt + Shift + B` |
+| New Tag | `⌥⇧⌘T` | `Ctrl + Alt + Shift + T` |
+| Reset Current Branch | `⌥⇧⌘R` | `Ctrl + Alt + Shift + R` |
+| Refresh Git Log | `⌥⌘R` | `Alt + Ctrl + R` |
+
+Context menus can be driven from the keyboard as well: Up/Down move between items, Home/End jump to the ends and Enter/Space run the focused item.
 
 ---
 

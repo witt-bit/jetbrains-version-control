@@ -16,7 +16,10 @@ import {
 } from "../../shared/components/icons";
 import "../../shared/components/ContextMenu.css";
 import { t } from "../../shared/i18n";
-import { useJumpToSourceShortcutLabel } from "../../shared/shortcuts";
+import {
+  useJumpToSourceShortcutLabel,
+  useShowDiffShortcutLabel,
+} from "../../shared/shortcuts";
 import { usePanelStore } from "../../shared/store/panel-store";
 import type { DiffFile } from "../../shared/types/git";
 
@@ -29,6 +32,7 @@ interface FileContextMenuProps {
 
 export function FileContextMenu({ x, y, file, onClose }: FileContextMenuProps) {
   const jumpToSourceLabel = useJumpToSourceShortcutLabel();
+  const showDiffLabel = useShowDiffShortcutLabel();
   const selectedCommitHash = usePanelStore((s) => s.selectedCommitHash);
   const openDiffEditor = usePanelStore((s) => s.openDiffEditor);
 
@@ -116,7 +120,11 @@ export function FileContextMenu({ x, y, file, onClose }: FileContextMenuProps) {
 
   return (
     <ContextMenu x={x} y={y} minWidth={200} onClose={onClose}>
-      <ContextMenuItem onClick={handleShowDiff} icon={<IconDiff />}>
+      <ContextMenuItem
+        onClick={handleShowDiff}
+        icon={<IconDiff />}
+        shortcut={showDiffLabel}
+      >
         {t("panel.filesMenu.showDiff")}
       </ContextMenuItem>
       <ContextMenuSeparator />

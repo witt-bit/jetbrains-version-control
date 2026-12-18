@@ -38,9 +38,11 @@
   height: auto;
 }
 
-.jgc-context-menu-item:hover:not(:disabled) {
+.jgc-context-menu-item:hover:not(:disabled),
+.jgc-context-menu-item:focus-visible:not(:disabled) {
   background: var(--vscode-menu-selectionBackground, #04395e);
   color: var(--vscode-menu-selectionForeground, #fff);
+  outline: none;
 }
 
 .jgc-context-menu-item:disabled {

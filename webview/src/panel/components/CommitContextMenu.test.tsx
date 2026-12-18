@@ -101,9 +101,9 @@ function setup(
 }
 
 function labels() {
-  return Array.from(document.querySelectorAll(".jgc-context-menu-item")).map(
-    (el) => el.textContent,
-  );
+  return Array.from(
+    document.querySelectorAll(".jgc-context-menu-item .jgc-context-menu-label"),
+  ).map((el) => el.textContent);
 }
 
 function menuItem(label: string) {

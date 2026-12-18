@@ -50,6 +50,7 @@ JetBrains 布局的工作区变更列表。
 - **Jump to Source** — `F4`，或 `Cmd+↓` / `Ctrl+↓`，在文件列表、Git Log 的变更文件与 diff 编辑器内均可用
 - **AI 生成提交信息** — 见下
 - **按目录分组**、显示或隐藏未跟踪文件，活动栏图标上显示待提交数量角标
+- **仓库视图** — 列出工作区中的所有 Git 仓库；点击切换，拖出条目可把仓库文件夹路径放到其他位置
 
 ### AI 生成提交信息
 
@@ -210,6 +211,40 @@ JetBrains 风格的工作树管理面板，位于活动栏侧边栏。
 - Remote 区块标题上：Manage Remotes...
 
 </details>
+
+---
+
+## 快捷键
+
+快捷键仅在其面板聚焦时生效，可在 VS Code 的键盘快捷方式编辑器中重新绑定（搜索 `JGC`）。
+
+**提交面板**
+
+| 操作 | macOS | Windows / Linux |
+|---|---|---|
+| Jump to Source | `F4` / `⌘↓` | `F4` / `Ctrl+↓` |
+| 显示差异 | `⌘D` | `Ctrl + D` |
+| 添加到版本控制（暂存） | `⌥⌘A` | `Alt + Ctrl + A` |
+| 回滚 | `⌥⌘Z` | `Alt + Ctrl + Z` |
+| 删除 | `⌘⌫` | `Ctrl + ⌫` |
+| 取消搁置 | `⇧⌘U` | `Shift + Ctrl + U` |
+| 按目录分组开关 | `⌘P` | `Ctrl + P` |
+
+**Git Log**
+
+| 操作 | macOS | Windows / Linux |
+|---|---|---|
+| 显示差异 | `⌘D` | `Ctrl + D` |
+| 复制修订号 | `⌥⇧⌘C` | `Ctrl + Alt + Shift + C` |
+| Cherry-Pick | `⌥⇧⌘P` | `Ctrl + Alt + Shift + P` |
+| 检出修订 | `⌥⇧⌘O` | `Ctrl + Alt + Shift + O` |
+| 还原提交 | `⌥⇧⌘V` | `Ctrl + Alt + Shift + V` |
+| 新建分支 | `⌥⇧⌘B` | `Ctrl + Alt + Shift + B` |
+| 新建标签 | `⌥⇧⌘T` | `Ctrl + Alt + Shift + T` |
+| 重置当前分支 | `⌥⇧⌘R` | `Ctrl + Alt + Shift + R` |
+| 刷新 Git Log | `⌥⌘R` | `Alt + Ctrl + R` |
+
+右键菜单也支持键盘操作：上下方向键移动、Home/End 跳到首尾、Enter/空格执行当前项。
 
 ---
 

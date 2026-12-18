@@ -245,6 +245,7 @@
   "contrib.view.gitLog": "Git 历史",
   "contrib.view.worktrees": "工作树",
   "contrib.view.commitPanel": "提交",
+  "contrib.view.repositories": "仓库",
   "contrib.cmd.category": "JGC",
   "contrib.cmd.refreshLog": "刷新 Git 历史",
   "contrib.cmd.openMergeEditor": "打开合并编辑器",
@@ -491,5 +492,6 @@
   "checkout.conflict.force": "强制检出",
   "checkout.worktreeConflict.title": "分支已在别处检出 — “{branch}”",
   "checkout.worktreeConflict.message": "另一个 worktree 已检出该分支。",
-  "checkout.worktreeConflict.open": "打开 worktree"
+  "checkout.worktreeConflict.open": "打开 worktree",
+  "contrib.cmd.selectRepository": "选择仓库"
 }

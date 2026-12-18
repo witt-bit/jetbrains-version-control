@@ -225,3 +225,56 @@ describe("GitService against a real repository", () => {
     assert.equal(parents.length, 1);
   });
 });
+
+describe("GitService.switchRepository", () => {
+  let first: string;
+  let second: string;
+
+  before(async () => {
+    first = await fs.mkdtemp(path.join(os.tmpdir(), "jgc-switch-a-"));
+    second = await fs.mkdtemp(path.join(os.tmpdir(), "jgc-switch-b-"));
+    for (const [dir, branch] of [
+      [first, "main"],
+      [second, "other"],
+    ] as const) {
+      await git(dir, ["init", "-q", "-b", branch]);
+      await git(dir, ["config", "user.email", "test@example.com"]);
+      await git(dir, ["config", "user.name", "Test"]);
+      await fs.writeFile(path.join(dir, "a.txt"), "one\n");
+      await git(dir, ["add", "."]);
+      await git(dir, ["commit", "-qm", "first"]);
+    }
+  });
+
+  after(async () => {
+    await fs.rm(first, { recursive: true, force: true });
+    await fs.rm(second, { recursive: true, force: true });
+  });
+
+  it("points every git command at the new repository", async () => {
+    const service = new GitService(first);
+    assert.equal(await service.getCurrentBranch(), "main");
+
+    service.switchRepository(second);
+    assert.equal(service.root, second);
+    assert.equal(await service.getCurrentBranch(), "other");
+    assert.equal((await service.getLog())[0].subject, "first");
+  });
+
+  it("drops the cached data of the previous repository", async () => {
+    const service = new GitService(first);
+    await service.getBranches();
+    service.switchRepository(second);
+    const branches = await service.getBranches();
+    assert.deepEqual(
+      branches.map((b) => b.name),
+      ["other"],
+    );
+  });
+
+  it("is a no-op for the same root", () => {
+    const service = new GitService(first);
+    service.switchRepository(first);
+    assert.equal(service.root, first);
+  });
+});

@@ -11,9 +11,14 @@ export class DiffEditorManager {
   private diffBaseRef?: string;
   private diffCherryPickHashes?: string[];
 
-  private readonly gitService: GitService;
+  private gitService: GitService;
 
   constructor(gitService: GitService) {
+    this.gitService = gitService;
+  }
+
+  /** Follow the repository selector to another repository. */
+  setGitService(gitService: GitService): void {
     this.gitService = gitService;
   }
 

@@ -83,6 +83,21 @@ const STUB_SOURCE = `
     constructor(id) { this.id = id; }
   };
 
+  export const ThemeIcon = class {
+    constructor(id) { this.id = id; }
+  };
+
+  export const TreeItem = class {
+    constructor(label, collapsibleState) {
+      this.label = label;
+      this.collapsibleState = collapsibleState;
+    }
+  };
+
+  export const DataTransferItem = class {
+    constructor(value) { this.value = value; }
+  };
+
   export const Position = class {
     constructor(line, character) {
       this.line = line;
@@ -236,6 +251,9 @@ const STUB_SOURCE = `
     MarkdownString,
     Hover,
     ThemeColor,
+    ThemeIcon,
+    TreeItem,
+    DataTransferItem,
     Range,
     Position,
     Selection,
